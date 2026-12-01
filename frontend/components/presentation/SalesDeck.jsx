@@ -5,10 +5,35 @@ import { Icon, Empty } from "./slides.jsx";
 import { buildClusterData, collectByDept, toNum, formatRupiah, fmtAch, pctDelta, isEmptyValue } from "../../lib/presentation/index.js";
 import { productsOf } from "../../lib/presentation/commercialData.js";
 
-/* Palet khusus deck Sales (identitas Commercial: navy + lime). Panggung selalu terang. */
-const NAVY = "#12324A", BLUE = "#2B6285", LIME = "#A3C400", LIME_D = "#7FA800", GREEN = "#2F7A45", AMBER = "#C98A00";
-const YEAR_COLORS = [BLUE, GREEN, AMBER];
-const PIE_COLORS = [BLUE, LIME, GREEN, "#5B8DB8", "#94A3B8"];
+/* Palet deck Sales per entitas (plant). Panggung selalu terang; warna identitas ikut nama plant. */
+const GREEN = "#2F7A45";
+const THEMES = {
+  default: { navy: "#12324A", blue: "#2B6285", accent: "#A3C400", accentD: "#7FA800", years: ["#2B6285", GREEN, "#C98A00"], tile2: ["#6A9A1E", "#356B1B"], ringLight: "#E4F28A", onAccent: "#1B2A02", onAccent2: "#2E4A00", stage: "#EEF3F0", warn: "#d97706", warnTrack: "#F59E0B", warnBg: "#fef3c7", warnText: "#92400e", warnG: ["#7A5600", "#C98A00"] },
+  ugo: { navy: "#111111", blue: "#3F3F46", accent: "#93B4D6", accentD: "#3B5F85", years: ["#3F3F46", GREEN, "#71717A"], tile2: ["#3A3A3A", "#0D0D0D"], ringLight: "#C9DBEE", onAccent: "#0B1B2E", onAccent2: "#374151", stage: "#F0F0F0", warn: "#BE123C", warnTrack: "#E11D48", warnBg: "#ffe4e6", warnText: "#9f1239", warnG: ["#3F3F46", "#71717A"] },
+  cikarang: { navy: "#5B1117", blue: "#B3202A", accent: "#FF8A80", accentD: "#E5524A", years: ["#B3202A", GREEN, "#C98A00"], tile2: ["#C62F38", "#6E1017"], ringLight: "#FFB0A8", onAccent: "#3A0A08", onAccent2: "#5E1712", stage: "#F8EFEF", warn: "#d97706", warnTrack: "#F59E0B", warnBg: "#fef3c7", warnText: "#92400e", warnG: ["#7A5600", "#C98A00"] },
+  internusa: { navy: "#0B2A5B", blue: "#1F5FBF", accent: "#7CC4FF", accentD: "#3E9BEA", years: ["#1F5FBF", GREEN, "#C98A00"], tile2: ["#2F7AD6", "#123F85"], ringLight: "#BFE3FF", onAccent: "#04223F", onAccent2: "#0B3A66", stage: "#EDF2F9", warn: "#d97706", warnTrack: "#F59E0B", warnBg: "#fef3c7", warnText: "#92400e", warnG: ["#7A5600", "#C98A00"] },
+  semarang: { navy: "#4A3600", blue: "#B88700", accent: "#FFD84D", accentD: "#E8B400", years: ["#B88700", "#2B6285", GREEN], tile2: ["#D9A400", "#8A6200"], ringLight: "#FFE58A", onAccent: "#3A2A00", onAccent2: "#5E4600", stage: "#F8F5EA", warn: "#d97706", warnTrack: "#F59E0B", warnBg: "#fef3c7", warnText: "#92400e", warnG: ["#7A5600", "#C98A00"] },
+  surabaya: { navy: "#0F3D26", blue: "#1E7A4A", accent: "#7EE0A0", accentD: "#34B768", years: ["#1E7A4A", "#2B6285", "#C98A00"], tile2: ["#2FA05F", "#14562F"], ringLight: "#B6F0CB", onAccent: "#062A14", onAccent2: "#0E4724", stage: "#EDF5F0", warn: "#d97706", warnTrack: "#F59E0B", warnBg: "#fef3c7", warnText: "#92400e", warnG: ["#7A5600", "#C98A00"] },
+  bali: { navy: "#2E1A5C", blue: "#6D3FD1", accent: "#C9A7FF", accentD: "#9D6BF5", years: ["#6D3FD1", GREEN, "#C98A00"], tile2: ["#8A55E6", "#4A2699"], ringLight: "#E0CCFF", onAccent: "#1E0A45", onAccent2: "#3A1D78", stage: "#F3F0F9", warn: "#d97706", warnTrack: "#F59E0B", warnBg: "#fef3c7", warnText: "#92400e", warnG: ["#7A5600", "#C98A00"] },
+};
+/** tema dari nama plant: UGO hitam, Cikarang merah, Internusa biru, Semarang kuning, Surabaya hijau, Bali ungu; selain itu palet bawaan */
+export const themeKeyFor = (name) => {
+  const n = String(name || "").toLowerCase();
+  if (/\bugo\b/.test(n)) return "ugo";
+  if (n.includes("cikarang")) return "cikarang";
+  if (/inter\s*nusa/.test(n)) return "internusa";
+  if (n.includes("semarang")) return "semarang";
+  if (n.includes("surabaya")) return "surabaya";
+  if (n.includes("bali")) return "bali";
+  return "default";
+};
+let T = THEMES.default, NAVY = T.navy, BLUE = T.blue, LIME = T.accent, LIME_D = T.accentD, YEAR_COLORS = T.years, PIE_COLORS = [BLUE, LIME, GREEN, "#5B8DB8", "#94A3B8"], ENTITY = "";
+function applyTheme(plantName) {
+  T = THEMES[themeKeyFor(plantName)]; NAVY = T.navy; BLUE = T.blue; LIME = T.accent; LIME_D = T.accentD; YEAR_COLORS = T.years;
+  PIE_COLORS = [BLUE, LIME, GREEN, "#5B8DB8", "#94A3B8"]; ENTITY = String(plantName || "").trim();
+}
+/** menyetel palet tepat sebelum isi slide dirender (komponen kecil membaca warna saat render) */
+const Scoped = ({ plant, children }) => { applyTheme(plant); return children; };
 const YEARS = [2024, 2025, 2026];
 const SLATE = { 50: "#f8fafc", 100: "#f1f5f9", 200: "#e2e8f0", 300: "#cbd5e1", 400: "#94a3b8", 500: "#64748b", 600: "#475569", 700: "#334155", 800: "#1e293b" };
 const RING_R = 58, RING_C = 2 * Math.PI * RING_R;
@@ -18,6 +43,19 @@ const card = { background: "#fff", borderRadius: 16, border: `1px solid ${SLATE[
 const clamp = (n) => ({ display: "-webkit-box", WebkitLineClamp: n, WebkitBoxOrient: "vertical", overflow: "hidden", whiteSpace: "pre-line" });
 const ellipsis = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 const rp = (v) => formatRupiah(v);
+/* Angka Sales Support (per tahun): kosong = null, 0 yang diisi tetap tampil */
+const spNum = (v) => (isEmptyValue(v) ? null : (Number.isFinite(toNum(v)) ? toNum(v) : null));
+const spOf = (m) => {
+  const so = spNum(m.spSalesOrder), hk = spNum(m.spWorkDays);
+  return {
+    quotation: spNum(m.spQuotation), quotationNote: txt(m.spQuotationNote),
+    so, hk, perDay: so !== null && hk ? Math.round(so / hk) : null,
+    pr: spNum(m.spPurchaseRequest), sample: spNum(m.spSampleRequest), newCust: spNum(m.spNewCustomer),
+    sat: txt(m.spSatisfaction),
+  };
+};
+const nf = (v) => (v === null || v === undefined ? "-" : Number(v).toLocaleString("id-ID"));
+
 
 /* ───────── komponen kecil ───────── */
 function DeltaChip({ cur, prev, base = "Baseline" }) {
@@ -39,7 +77,7 @@ function SlideHeader({ icon, title, subtitle }) {
           {subtitle && <div style={{ fontSize: 16, color: SLATE[500], marginTop: 4 }}>{subtitle}</div>}
         </div>
       </div>
-      <div style={{ display: "flex", gap: 8 }}>{YEARS.map((y, i) => <span key={y} style={{ padding: "4px 12px", borderRadius: 99, fontSize: 15, fontWeight: 900, color: "#fff", background: YEAR_COLORS[i] }}>{y}</span>)}</div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>{ENTITY && <span style={{ padding: "4px 14px", borderRadius: 99, fontSize: 15, fontWeight: 900, color: T.onAccent, background: `linear-gradient(135deg, ${LIME}, ${LIME_D})`, marginRight: 6, whiteSpace: "nowrap" }}>{ENTITY}</span>}{YEARS.map((y, i) => <span key={y} style={{ padding: "4px 12px", borderRadius: 99, fontSize: 15, fontWeight: 900, color: "#fff", background: YEAR_COLORS[i] }}>{y}</span>)}</div>
     </div>
   );
 }
@@ -97,7 +135,7 @@ function RowIdentity({ name, rank, total, extra, compact = false, suffix = "" })
     <div style={{ display: "flex", alignItems: "center", gap: compact ? 8 : 12, padding: "0 8px 0 4px", minWidth: 0 }}>
       <div style={{ position: "relative", flex: "none" }}>
         <div style={{ width: compact ? 32 : 48, height: compact ? 32 : 48, borderRadius: compact ? 11 : 16, display: "grid", placeItems: "center", fontSize: compact ? 18 : 22, fontWeight: 900, color: "#fff", background: `linear-gradient(135deg, ${NAVY}, ${BLUE})`, boxShadow: "0 6px 12px -6px rgba(0,0,0,.4)" }}>{(name || "?").trim().charAt(0).toUpperCase()}</div>
-        {rank === 0 && <span style={{ position: "absolute", top: -9, right: -9, fontSize: 18 }}>🏆</span>}
+        {rank === 0 && <span style={{ position: "absolute", top: -9, right: -9, width: 22, height: 22, borderRadius: 99, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 900, lineHeight: 1, background: T.accent, color: T.onAccent, border: `2px solid ${T.navy}` }}>★</span>}
       </div>
       <div style={{ minWidth: 0 }}>
         <div title={name} style={{ ...ellipsis, fontSize: compact ? 17 : 19, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{name}</div>
@@ -190,10 +228,10 @@ function YearTimeline({ yearData }) {
             <div key={d.yr} style={{ ...card, borderTop: `4px solid ${c}`, padding: "10px 16px 8px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 4, minHeight: 0, overflow: "hidden" }}>
               <div>
                 <SectionTitle color={BLUE} right={`${sales.length} personel`}>Tim Sales</SectionTitle>
-                {sales.length ? <MiniList items={sales.map((x) => ({ name: x.name, right: fmtAch(x.ach), color: x.ach >= 100 ? GREEN : "#d97706" }))} /> : <Dash text={d.rep ? "Belum diisi" : "Belum ada laporan"} />}
+                {sales.length ? <MiniList items={sales.map((x) => ({ name: x.name, right: fmtAch(x.ach), color: x.ach >= 100 ? GREEN : T.warn }))} /> : <Dash text={d.rep ? "Belum diisi" : "Belum ada laporan"} />}
               </div>
               <div>
-                <SectionTitle color="#5B6B00">Inovasi</SectionTitle>
+                <SectionTitle color={BLUE}>Inovasi</SectionTitle>
                 {d.innovations
                   ? <div style={{ borderRadius: 10, padding: "5px 10px", fontSize: 15.5, color: SLATE[700], lineHeight: 1.3, background: `${c}14`, borderLeft: `3px solid ${c}`, ...clamp(2) }} title={d.innovations}>{d.innovations}</div>
                   : <Dash text={d.rep ? "Belum diisi" : "Belum ada laporan"} />}
@@ -211,6 +249,7 @@ function YearTimeline({ yearData }) {
 export const densityOf = (n) => (n <= 5 ? 0 : n <= 7 ? 1 : 2);
 
 export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) {
+  applyTheme(plantName); // warna identitas per entitas
   if (data.needsPlant) {
     return [{ id: "plant", label: "Pilih plant", node: <div style={{ height: "100%", display: "grid", placeItems: "center" }}><Empty hint="Data berisi lebih dari satu plant — pilih plant dulu agar angka tidak tercampur.">Plant belum dipilih</Empty></div> }];
   }
@@ -224,7 +263,8 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     const target = sList.reduce((a, s) => a + toNum(s.targetProfit || s.targetVal), 0);
     return {
       yr, rep: y[yr].hasData, sList, products: productsOf(m), actual, target, ach: target > 0 ? (actual / target) * 100 : 0,
-      innovations: txt(m.branchInnovations), supportPo: txt(m.salesSupportPo), supportCoord: txt(m.salesSupportCoord), supportEval: txt(m.salesSupportEvaluation), notes: txt(m.generalNotes),
+      innovations: txt(m.branchInnovations), supportEval: txt(m.salesSupportEvaluation), supportTarget: txt(m.salesSupportTarget), supportDist: txt(m.spDistribution).split(/\n+/).map((x) => x.trim()).filter(Boolean).join(" · "), notes: txt(m.generalNotes),
+      sp: spOf(m),
       outlook: txt(m.strategicOutlook2027),
     };
   });
@@ -276,7 +316,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   const BigStat = ({ icon, value, label }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
       <div style={{ width: 44, height: 44, borderRadius: 99, background: "rgba(255,255,255,.15)", display: "grid", placeItems: "center", flex: "none" }}><Icon name={icon} size={22} color="#fff" /></div>
-      <div><div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{value}</div><div style={{ fontSize: 16, color: "#e0f2fe", marginTop: 4 }}>{label}</div></div>
+      <div><div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{value}</div><div style={{ fontSize: 16, color: "rgba(255,255,255,.85)", marginTop: 4 }}>{label}</div></div>
     </div>
   );
 
@@ -284,26 +324,26 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     <div style={{ display: "flex", flexDirection: "column", gap: 16, height: "100%" }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16, height: 250, flex: "none" }}>
         <div style={{ background: BLUE, color: "#fff", borderRadius: 16, boxShadow: "0 8px 18px -8px rgba(0,0,0,.4)", padding: 20, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-          <BigStat icon="target" value={<>{names.size} <span style={{ fontSize: 17, fontWeight: 500, color: "#e0f2fe" }}>Personel</span></>} label="Total sales aktif" />
+          <BigStat icon="target" value={<>{names.size} <span style={{ fontSize: 17, fontWeight: 500, color: "rgba(255,255,255,.85)" }}>Personel</span></>} label="Total sales aktif" />
           <BigStat icon="trendUp" value={rp(totalAct)} label="Total revenue (2024-2026)" />
           <BigStat icon="chart" value={rp(totalTgt)} label="Total target (2024-2026)" />
         </div>
-        <div style={{ background: "linear-gradient(135deg,#6A9A1E,#356B1B)", color: "#fff", borderRadius: 16, boxShadow: "0 8px 18px -8px rgba(0,0,0,.4)", padding: 20, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ background: `linear-gradient(135deg, ${T.tile2[0]}, ${T.tile2[1]})`, color: "#fff", borderRadius: 16, boxShadow: "0 8px 18px -8px rgba(0,0,0,.4)", padding: 20, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ position: "relative", width: 136, height: 136 }}>
             <svg viewBox="0 0 140 140" style={{ width: "100%", height: "100%", transform: "rotate(-90deg)" }}>
               <circle cx="70" cy="70" r={RING_R} fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="14" />
-              <circle cx="70" cy="70" r={RING_R} fill="none" stroke="#E4F28A" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(Math.min(totalAch, 100) / 100) * RING_C} ${RING_C}`} />
+              <circle cx="70" cy="70" r={RING_R} fill="none" stroke={T.ringLight} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(Math.min(totalAch, 100) / 100) * RING_C} ${RING_C}`} />
             </svg>
             <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 36, fontWeight: 900 }}>{fmtAch(totalAch)}</span>
           </div>
-          <div style={{ textAlign: "center" }}><div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{rp(totalAct)}</div><div style={{ fontSize: 16, color: "#ecfccb", marginTop: 2 }}>Pencapaian vs target 2024-2026</div></div>
+          <div style={{ textAlign: "center" }}><div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{rp(totalAct)}</div><div style={{ fontSize: 16, color: T.ringLight, marginTop: 2 }}>Pencapaian vs target 2024-2026</div></div>
         </div>
-        <div style={{ gridColumn: "span 2", background: `linear-gradient(135deg, ${LIME}, ${LIME_D})`, color: "#1B2A02", borderRadius: 16, boxShadow: "0 8px 18px -8px rgba(0,0,0,.4)", padding: 20, display: "flex", flexDirection: "column" }}>
+        <div style={{ gridColumn: "span 2", background: `linear-gradient(135deg, ${LIME}, ${LIME_D})`, color: T.onAccent, borderRadius: 16, boxShadow: "0 8px 18px -8px rgba(0,0,0,.4)", padding: 20, display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-            <div><div style={{ fontSize: 32, fontWeight: 900, lineHeight: 1 }}>{rp(totalAct)}</div><div style={{ fontSize: 16, fontWeight: 500, color: "#2E4A00", marginTop: 4 }}>{salesType} vs target per tahun</div></div>
-            <div style={{ display: "flex", gap: 12, fontSize: 15, fontWeight: 600, color: "#2E4A00" }}>
+            <div><div style={{ fontSize: 32, fontWeight: 900, lineHeight: 1 }}>{rp(totalAct)}</div><div style={{ fontSize: 16, fontWeight: 500, color: T.onAccent2, marginTop: 4 }}>{salesType} vs target per tahun</div></div>
+            <div style={{ display: "flex", gap: 12, fontSize: 15, fontWeight: 600, color: T.onAccent2 }}>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 3, background: "rgba(255,255,255,.7)" }} />Target</span>
-              <span style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 3, background: "#1B3A00" }} />Aktual</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 3, background: T.onAccent }} />Aktual</span>
             </div>
           </div>
           <div style={{ flex: 1, display: "flex", alignItems: "flex-end", justifyContent: "space-around", gap: 24, paddingTop: 12, minHeight: 0 }}>
@@ -312,7 +352,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                 <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{rp(d.actual)}</div>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: 8, width: "100%", justifyContent: "center", height: 96 }}>
                   <div style={{ width: 36, borderRadius: "6px 6px 0 0", background: "rgba(255,255,255,.7)", height: `${Math.max((d.target / maxYearVal) * 100, 2)}%` }} />
-                  <div style={{ width: 36, borderRadius: "6px 6px 0 0", background: "#1B3A00", height: `${Math.max((d.actual / maxYearVal) * 100, 2)}%` }} />
+                  <div style={{ width: 36, borderRadius: "6px 6px 0 0", background: T.onAccent, height: `${Math.max((d.actual / maxYearVal) * 100, 2)}%` }} />
                 </div>
                 <div style={{ fontSize: 17, fontWeight: 900, marginTop: 6 }}>{d.yr}</div>
               </div>))}
@@ -327,7 +367,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
             {yearData.map((d, i) => (
               <div key={d.yr} style={{ display: "flex", alignItems: "center", gap: 20, padding: "8px 0", borderTop: i > 0 ? `1px solid ${SLATE[200]}` : "none" }}>
                 <div style={{ width: 190, flex: "none" }}>
-                  <div style={{ fontSize: 32, fontWeight: 900, lineHeight: 1, color: GREEN }}>{d.rep ? rp(d.actual) : "-"}</div>
+                  <div style={{ fontSize: 32, fontWeight: 900, lineHeight: 1, color: BLUE }}>{d.rep ? rp(d.actual) : "-"}</div>
                   <div style={{ fontSize: 16, color: SLATE[600], marginTop: 4 }}>{salesType} aktual {d.yr}</div>
                 </div>
                 {d.rep ? (<>
@@ -336,10 +376,10 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                       <div key={l} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ width: 48, fontSize: 15, color: SLATE[500] }}>{l}</span>
                         <Track pct={(v / maxYearVal) * 100} color={col} h={12} />
-                        <span style={{ width: 104, textAlign: "right", whiteSpace: "nowrap", fontSize: 14, fontWeight: 800, color: col === BLUE ? BLUE : GREEN }}>{rp(v)}</span>
+                        <span style={{ width: 104, textAlign: "right", whiteSpace: "nowrap", fontSize: 14, fontWeight: 800, color: col === BLUE ? BLUE : T.accentD }}>{rp(v)}</span>
                       </div>))}
                   </div>
-                  <span style={{ flex: "none", padding: "6px 12px", borderRadius: 8, fontSize: 19, fontWeight: 900, background: d.ach >= 100 ? "#d1fae5" : "#fef3c7", color: d.ach >= 100 ? "#065f46" : "#92400e" }}>{fmtAch(d.ach)}</span>
+                  <span style={{ flex: "none", padding: "6px 12px", borderRadius: 8, fontSize: 19, fontWeight: 900, background: d.ach >= 100 ? "#d1fae5" : T.warnBg, color: d.ach >= 100 ? "#065f46" : T.warnText }}>{fmtAch(d.ach)}</span>
                 </>) : <div style={{ flex: 1, fontSize: 17, fontStyle: "italic", color: SLATE[400] }}>Belum ada data laporan.</div>}
               </div>))}
           </div>
@@ -352,9 +392,9 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
             {topSales.length ? topSales.map((s) => (
               <div key={s.name}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 17, fontWeight: 700, color: SLATE[800] }}>
-                  <span title={s.name} style={{ ...ellipsis, maxWidth: 190 }}>{s.name}</span><span style={{ color: s.ach >= 100 ? GREEN : "#d97706" }}>{fmtAch(s.ach)}</span>
+                  <span title={s.name} style={{ ...ellipsis, maxWidth: 190 }}>{s.name}</span><span style={{ color: s.ach >= 100 ? GREEN : T.warn }}>{fmtAch(s.ach)}</span>
                 </div>
-                <div style={{ display: "flex", marginTop: topSales.length > 7 ? 2 : 4 }}><Track pct={s.ach} color={s.ach >= 100 ? LIME_D : "#F59E0B"} h={topSales.length > 7 ? 6 : 8} /></div>
+                <div style={{ display: "flex", marginTop: topSales.length > 7 ? 2 : 4 }}><Track pct={s.ach} color={s.ach >= 100 ? LIME_D : T.warnTrack} h={topSales.length > 7 ? 6 : 8} /></div>
               </div>)) : <Dash text="Belum ada data sales." />}
           </div>
         </div>
@@ -398,24 +438,24 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
               const ach = cell.tgt > 0 ? (cell.act / cell.tgt) * 100 : 0, ok = ach >= 100, prev = yi > 0 ? row.cells[yi - 1] : null;
               if (teamLvl > 0) return (
                 <div key={yi} style={{ borderRadius: 10, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "0 10px", display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                  <MiniRing pct={ach} color={ok ? GREEN : "#D97706"} size={teamLvl === 1 ? 50 : 42} fs={teamLvl === 1 ? 13 : 11} />
+                  <MiniRing pct={ach} color={ok ? GREEN : T.warn} size={teamLvl === 1 ? 50 : 42} fs={teamLvl === 1 ? 13 : 11} />
                   <div style={{ minWidth: 0, flex: 1 }} title={cell.note || undefined}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
                       <span style={{ ...ellipsis, fontSize: teamLvl === 1 ? 20 : 18, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip cur={cell.act} prev={prev ? prev.act : 0} />
                     </div>
-                    <div style={{ ...ellipsis, fontSize: 14, color: SLATE[500] }}>Target {rp(cell.tgt)} · <b style={{ color: ok ? "#065f46" : "#92400e" }}>{ok ? "Tercapai" : "Belum tercapai"}</b></div>
+                    <div style={{ ...ellipsis, fontSize: 14, color: SLATE[500] }}>Target {rp(cell.tgt)} · <b style={{ color: ok ? "#065f46" : T.warnText }}>{ok ? "Tercapai" : "Belum tercapai"}</b></div>
                     {cell.note && teamLvl === 1 && <div style={{ ...ellipsis, fontSize: 14, fontStyle: "italic", color: SLATE[500] }}>“{cell.note}”</div>}
                   </div>
                 </div>);
               return (
                 <div key={yi} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "0 12px", display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                  <MiniRing pct={ach} color={ok ? GREEN : "#D97706"} />
+                  <MiniRing pct={ach} color={ok ? GREEN : T.warn} />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                       <span style={{ ...ellipsis, fontSize: 21, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip cur={cell.act} prev={prev ? prev.act : 0} />
                     </div>
                     <div style={{ fontSize: 15, color: SLATE[500] }}>Target {rp(cell.tgt)}</div>
-                    <span style={{ display: "inline-block", marginTop: 2, padding: "1px 8px", borderRadius: 99, fontSize: 14, fontWeight: 800, background: ok ? "#d1fae5" : "#fef3c7", color: ok ? "#065f46" : "#92400e" }}>{ok ? "Tercapai" : "Belum tercapai"}</span>
+                    <span style={{ display: "inline-block", marginTop: 2, padding: "1px 8px", borderRadius: 99, fontSize: 14, fontWeight: 800, background: ok ? "#d1fae5" : T.warnBg, color: ok ? "#065f46" : T.warnText }}>{ok ? "Tercapai" : "Belum tercapai"}</span>
                     {cell.note && <div title={cell.note} style={{ ...ellipsis, fontSize: 15, fontStyle: "italic", color: SLATE[500], marginTop: 2 }}>“{cell.note}”</div>}
                   </div>
                 </div>);
@@ -476,7 +516,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                         </div>
                       ) : (
                         <div key={i} style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: 14, fontStyle: "italic", color: SLATE[400] }}>#{i + 1} belum diisi</span><span style={{ padding: "0 7px", borderRadius: 99, fontSize: 12, fontWeight: 800, background: "#fef3c7", color: "#92400e" }}>{top.length}/{MIN_P}</span>
+                          <span style={{ fontSize: 14, fontStyle: "italic", color: SLATE[400] }}>#{i + 1} belum diisi</span><span style={{ padding: "0 7px", borderRadius: 99, fontSize: 12, fontWeight: 800, background: T.warnBg, color: T.warnText }}>{top.length}/{MIN_P}</span>
                         </div>
                       ))}
                     </div>);
@@ -564,15 +604,54 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     </div>
   );
 
+  const spRows = [
+    { key: "quotation", title: "Sales Quotation", sub: "By system (SAP)", icon: "file", g: `linear-gradient(135deg,${NAVY},${BLUE})`, note: (sp) => sp.quotationNote },
+    { key: "so", title: "Sales Order", sub: "Jumlah PO diinput", icon: "chart", g: "linear-gradient(135deg,#1F5A34,#2F7A45)", note: (sp) => (sp.hk ? `${nf(sp.hk)} HK` + (sp.perDay !== null ? ` · ±${nf(sp.perDay)} PO / hari` : "") : "") },
+    { key: "pr", title: "Purchase Request", sub: "Semua kategori principal", icon: "box", g: `linear-gradient(135deg,${BLUE},${NAVY})` },
+    { key: "sample", title: "Sample Request", sub: "Permintaan sample", icon: "box", g: `linear-gradient(135deg,${NAVY},${BLUE})` },
+    { key: "newCust", title: "Penambahan New Customer", sub: "Customer baru tahun berjalan", icon: "users", g: "linear-gradient(135deg,#1F5A34,#2F7A45)" },
+    { key: "sat", title: "Customer Satisfaction", sub: "Hasil survei / penilaian", icon: "check", g: `linear-gradient(135deg,${BLUE},${NAVY})`, text: true },
+  ];
+  const spHas = yearData.some((d) => spRows.some((r) => (r.text ? d.sp[r.key] : d.sp[r.key] !== null)));
+  const supportFigures = (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, height: "100%" }}>
+      <SlideHeader icon={<Icon name="chart" size={22} color={LIME} />} title="Sales Support · Angka Kinerja" subtitle="Quotation, order, request, customer baru, dan kepuasan customer per tahun" />
+      <YearColHeaders yearData={yearData} label="Indikator" sub="per tahun" />
+      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+        {spRows.map((row) => (
+          <div key={row.key} style={{ ...card, flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "230px 1fr 1fr 1fr", gap: 12, alignItems: "center", padding: "6px 12px 6px 8px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+              <div style={{ width: 40, height: 40, borderRadius: 13, display: "grid", placeItems: "center", background: row.g, flex: "none" }}><Icon name={row.icon} size={20} color="#fff" /></div>
+              <div style={{ minWidth: 0 }}><div style={{ fontSize: 18, fontWeight: 900, color: NAVY, lineHeight: 1.15 }}>{row.title}</div><div style={{ fontSize: 14, color: SLATE[500] }}>{row.sub}</div></div>
+            </div>
+            {yearData.map((d, yi) => {
+              const v = d.sp[row.key], prev = yi > 0 ? yearData[yi - 1].sp[row.key] : null;
+              const has = row.text ? !!v : v !== null;
+              if (!has) return <EmptyCell key={d.yr} text={d.rep ? "Belum diisi" : "Belum ada laporan"} />;
+              const note = row.note ? row.note(d.sp) : "";
+              return (
+                <div key={d.yr} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "4px 14px", minWidth: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, height: "100%", boxSizing: "border-box", overflow: "hidden" }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: row.text ? 26 : 34, fontWeight: 900, lineHeight: 1.05, color: YEAR_COLORS[yi], ...ellipsis }}>{row.text ? v : nf(v)}</div>
+                    {note ? <div style={{ fontSize: 14, color: SLATE[500], ...ellipsis }}>{note}</div> : null}
+                  </div>
+                  {!row.text && prev !== null && prev !== undefined ? <DeltaChip cur={v} prev={prev} /> : null}
+                </div>);
+            })}
+          </div>))}
+      </div>
+    </div>
+  );
+
   const support = (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
-      <SlideHeader icon={<Icon name="check" size={22} color={LIME} />} title="Sales Support & Operasional Pendukung" subtitle="Administrasi PO, koordinasi DO & piutang, serta evaluasi kendala" />
+      <SlideHeader icon={<Icon name="check" size={22} color={LIME} />} title="Sales Support · Catatan" subtitle="Customer baru ke list distribusi, kendala, dan target" />
       <YearColHeaders yearData={yearData} label="Aspek" sub="per tahun" />
       <div style={list}>
         {[
-          { key: "supportPo", title: "Input & Verifikasi PO Masuk", sub: "Target max 1 hari", icon: "file", g: `linear-gradient(135deg,${NAVY},${BLUE})` },
-          { key: "supportCoord", title: "Koordinasi DO & Piutang", sub: "Sinkronisasi tim AR & shipment", icon: "chart", g: "linear-gradient(135deg,#1F5A34,#2F7A45)" },
-          { key: "supportEval", title: "Evaluasi Kendala", sub: "Internal / eksternal", icon: "flag", g: "linear-gradient(135deg,#7A5600,#C98A00)" },
+          { key: "supportDist", title: "Customer Baru ke List Distribusi", sub: "Gudang berikat / distribusi", icon: "users", g: `linear-gradient(135deg,${BLUE},${NAVY})` },
+          { key: "supportEval", title: "Evaluasi Kendala", sub: "Internal / eksternal", icon: "flag", g: `linear-gradient(135deg, ${T.warnG[0]}, ${T.warnG[1]})` },
+          { key: "supportTarget", title: "Target Tahun Berikutnya", sub: "Fokus perbaikan", icon: "bolt", g: "linear-gradient(135deg,#1F5A34,#2F7A45)" },
         ].map((row) => (
           <div key={row.key} style={rowBox}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 8px 0 4px", minWidth: 0 }}>
@@ -580,7 +659,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
               <div style={{ minWidth: 0 }}><div style={{ fontSize: 19, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{row.title}</div><div style={{ fontSize: 15, color: SLATE[500], marginTop: 2 }}>{row.sub}</div></div>
             </div>
             {yearData.map((d, yi) => d[row.key]
-              ? <div key={d.yr} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "10px 16px", overflow: "hidden", minHeight: 0 }}><p style={{ margin: 0, fontSize: 21, color: SLATE[700], lineHeight: 1.4, ...clamp(5) }}>{d[row.key]}</p></div>
+              ? <div key={d.yr} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "6px 14px", overflow: "hidden", minHeight: 0, display: "flex", alignItems: "center" }}><p style={{ margin: 0, fontSize: 20, color: SLATE[700], lineHeight: 1.35, ...clamp(4) }}>{d[row.key]}</p></div>
               : <EmptyCell key={d.yr} text={d.rep ? "Belum diisi" : "Belum ada laporan"} />)}
           </div>))}
       </div>
@@ -591,9 +670,9 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 20, height: "100%", padding: 4 }}>
       <div style={{ background: NAVY, color: "#fff", border: `1px solid ${BLUE}`, padding: 32, borderRadius: 24, boxShadow: "0 18px 40px -16px rgba(0,0,0,.5)", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", minHeight: 0 }}>
         <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: 8, background: `linear-gradient(90deg, ${BLUE}, ${LIME}, ${GREEN})` }} />
-        <div style={{ position: "absolute", right: -64, top: -64, width: 288, height: 288, borderRadius: 999, background: "radial-gradient(circle, rgba(163,196,0,.22), transparent 70%)" }} />
+        <div style={{ position: "absolute", right: -64, top: -64, width: 288, height: 288, borderRadius: 999, background: `radial-gradient(circle, ${LIME}38, transparent 70%)` }} />
         <span aria-hidden style={{ position: "absolute", right: 24, bottom: 80, fontSize: 150, fontWeight: 900, lineHeight: 1, opacity: 0.04 }}>2027</span>
-        <div style={{ position: "relative", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, background: LIME, color: "#1B2A02", padding: "8px 16px", borderRadius: 99, fontSize: 17, fontWeight: 800 }}><Icon name="star" size={16} color="#1B2A02" /> Final stage: Strategic Outlook 2027</div>
+        <div style={{ position: "relative", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, background: LIME, color: T.onAccent, padding: "8px 16px", borderRadius: 99, fontSize: 17, fontWeight: 800 }}><Icon name="star" size={16} color={T.onAccent} /> Final stage: Strategic Outlook 2027</div>
         <h2 style={{ position: "relative", margin: "16px 0 0", fontSize: 34, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1.15 }}>Proyeksi Masa Depan & Fokus Inovasi 2027</h2>
         <div style={{ position: "relative", flex: 1, minHeight: 0, marginTop: 16, background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.15)", padding: 20, borderRadius: 16, overflow: "hidden" }}>
           <span style={{ fontSize: 17, color: LIME, fontWeight: 800, display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}><Icon name="flag" size={16} color={LIME} /> Catatan Isu & Fokus Perbaikan 2027</span>
@@ -620,7 +699,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     </div>
   );
 
-  return [
+  const slidesOut = [
     { id: "master", label: "Master Dashboard", node: master },
     { id: "timeline", label: "Timeline", node: (
       <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
@@ -631,15 +710,17 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     ...salesProductSlides,
     { id: "products", label: "Produk", node: products },
     { id: "innovation", label: "Inovasi", node: innovation },
-    { id: "support", label: "Sales Support", node: support },
+    ...(spHas ? [{ id: "supportFigures", label: "Sales Support · Angka", node: supportFigures }] : []),
+    ...(yearData.some((d) => d.supportDist || d.supportEval || d.supportTarget) ? [{ id: "support", label: "Sales Support · Catatan", node: support }] : []),
     { id: "outlook", label: "Outlook 2027", node: outlook },
   ];
+  return slidesOut.map((x) => ({ ...x, node: <Scoped plant={plantName}>{x.node}</Scoped> }));
 }
 
 /** mode: "OMZET" | "PROFIT" — hanya label; sumber data sama. plantId wajib bila data >1 plant. */
 export default function SalesDeck({ reports, plantId = null, plantName = "", mode = "OMZET", active = true, onClose }) {
   const data = useMemo(() => buildClusterData(reports, { cluster: "COMMERCIAL", plantId }), [reports, plantId]);
   const slides = useMemo(() => buildSalesSlides(data, { mode, plantName }), [data, mode, plantName]);
-  return <DeckShell title={`Commercial — ${mode === "PROFIT" ? "Profit" : "Omzet"} · Executive Master Deck`} subtitle={plantName} slides={slides} accent={LIME_D} active={active} onClose={onClose}
-    lockTheme="light" bare stageBgOverride="#EEF3F0" fileName={`Sales ${mode === "PROFIT" ? "Profit" : "Omzet"}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
+  return <DeckShell title={`Commercial — ${mode === "PROFIT" ? "Profit" : "Omzet"} · Executive Master Deck`} subtitle={plantName} slides={slides} accent={THEMES[themeKeyFor(plantName)].accentD} active={active} onClose={onClose}
+    lockTheme="light" bare stageBgOverride={THEMES[themeKeyFor(plantName)].stage} fileName={`Sales ${mode === "PROFIT" ? "Profit" : "Omzet"}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
 }

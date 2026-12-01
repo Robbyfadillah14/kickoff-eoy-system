@@ -101,6 +101,22 @@ export default function SalesForm({ form, setForm }) {
         </div>
       </div>
 
+      {/* FOKUS OMZET / PROFIT — tampil di kedua mode (Excel & Manual) karena menentukan label di slide presentasi */}
+      <section className="bg-card border border-accent/40 rounded-xl p-4 space-y-2.5">
+        <h2 className="font-semibold text-sm text-accent">Fokus Strategi Target Komersial:</h2>
+        <p className="text-xs text-sub">Pilih sesuai angka yang diisi pada laporan ini. Pilihan ini menentukan tulisan <b>Omzet</b> atau <b>Profit</b> di seluruh slide presentasi Sales. Setelah mengubahnya, klik Simpan.</p>
+        <div className="flex gap-4">
+          <label className="flex items-center gap-2 text-xs cursor-pointer bg-bg2/60 border border-line p-3 rounded-lg flex-1">
+            <input type="radio" name="salesType" value="OMZET" checked={form.salesType !== "PROFIT"} onChange={(e) => setForm({ ...form, salesType: e.target.value })} />
+            <span><b>Omzet Oriented</b></span>
+          </label>
+          <label className="flex items-center gap-2 text-xs cursor-pointer bg-bg2/60 border border-line p-3 rounded-lg flex-1">
+            <input type="radio" name="salesType" value="PROFIT" checked={form.salesType === "PROFIT"} onChange={(e) => setForm({ ...form, salesType: e.target.value })} />
+            <span><b>Profit Oriented</b></span>
+          </label>
+        </div>
+      </section>
+
       {/* JIKA PILIH MODE EXCEL */}
       {inputMode === "EXCEL" && (
         <div className="space-y-4">
@@ -218,31 +234,6 @@ export default function SalesForm({ form, setForm }) {
       {/* JIKA PILIH MODE MANUAL */}
       {inputMode === "MANUAL" && (
         <div className="space-y-6 animate-fadeIn">
-          <section className="bg-card border border-accent/40 rounded-xl p-4 space-y-2.5">
-            <h2 className="font-semibold text-sm text-accent">Fokus Strategi Target Komersial:</h2>
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2 text-xs cursor-pointer bg-bg2/60 border border-line p-3 rounded-lg flex-1">
-                <input 
-                  type="radio" 
-                  name="salesType" 
-                  value="OMZET" 
-                  checked={form.salesType === "OMZET"} 
-                  onChange={(e) => setForm({ ...form, salesType: e.target.value })} 
-                />
-                <span><b>Omzet Oriented</b></span>
-              </label>
-              <label className="flex items-center gap-2 text-xs cursor-pointer bg-bg2/60 border border-line p-3 rounded-lg flex-1">
-                <input 
-                  type="radio" 
-                  name="salesType" 
-                  value="PROFIT" 
-                  checked={form.salesType === "PROFIT"} 
-                  onChange={(e) => setForm({ ...form, salesType: e.target.value })} 
-                />
-                <span><b>Profit Oriented</b></span>
-              </label>
-            </div>
-          </section>
 
           <section className="bg-card border border-accent/40 rounded-xl p-4 space-y-4">
             <div className="flex justify-between items-center">
@@ -482,33 +473,118 @@ export default function SalesForm({ form, setForm }) {
               <h2 className="font-semibold text-sm text-amber-400">Sales Support & Operasional Pendukung</h2>
               <p className="text-xs text-sub mt-0.5">Input performa administrasi sales support, PO, dan kendala operasional.</p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="text-[11px] font-semibold text-amber-400 pt-1">Angka kinerja sales support (tahun laporan ini)</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">Input & Verifikasi PO Masuk (Max 1 Hari)</label>
-                <input 
-                  type="text" 
-                  value={form.salesSupportPo || ""} 
-                  onChange={(e) => setForm({ ...form, salesSupportPo: e.target.value })} 
-                  placeholder="Contoh: Terkendala quota import / forecast principal..." 
-                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white" 
+                <label className="text-[11px] text-sub block font-medium">Sales Quotation by System (SAP) — jumlah</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.spQuotation || ""}
+                  onChange={(e) => setForm({ ...form, spQuotation: e.target.value })}
+                  placeholder="Contoh: 3344"
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
                 />
               </div>
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">Koordinasi DO & Follow Up Piutang Sales</label>
-                <input 
-                  type="text" 
-                  value={form.salesSupportCoord || ""} 
-                  onChange={(e) => setForm({ ...form, salesSupportCoord: e.target.value })} 
-                  placeholder="Contoh: Sinkronisasi dengan tim AR & efisiensi shipment..." 
-                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white" 
+                <label className="text-[11px] text-sub block font-medium">Catatan / faktor Quotation</label>
+                <input
+                  type="text"
+                  value={form.spQuotationNote || ""}
+                  onChange={(e) => setForm({ ...form, spQuotationNote: e.target.value })}
+                  placeholder="Contoh: Quotation manual, new item general"
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
+                />
+              </div>
+              <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
+                <label className="text-[11px] text-sub block font-medium">Sales Order — jumlah</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.spSalesOrder || ""}
+                  onChange={(e) => setForm({ ...form, spSalesOrder: e.target.value })}
+                  placeholder="Contoh: 7110"
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
+                />
+              </div>
+              <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
+                <label className="text-[11px] text-sub block font-medium">Hari kerja (HK) tahun ini</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.spWorkDays || ""}
+                  onChange={(e) => setForm({ ...form, spWorkDays: e.target.value })}
+                  placeholder="Contoh: 253"
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
+                />
+              </div>
+              <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
+                <label className="text-[11px] text-sub block font-medium">Purchase Request — jumlah</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.spPurchaseRequest || ""}
+                  onChange={(e) => setForm({ ...form, spPurchaseRequest: e.target.value })}
+                  placeholder="Contoh: 956"
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
+                />
+              </div>
+              <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
+                <label className="text-[11px] text-sub block font-medium">Sample Request — jumlah</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.spSampleRequest || ""}
+                  onChange={(e) => setForm({ ...form, spSampleRequest: e.target.value })}
+                  placeholder="Contoh: 586"
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
+                />
+              </div>
+              <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
+                <label className="text-[11px] text-sub block font-medium">Penambahan New Customer — jumlah</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.spNewCustomer || ""}
+                  onChange={(e) => setForm({ ...form, spNewCustomer: e.target.value })}
+                  placeholder="Contoh: 336"
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
+                />
+              </div>
+              <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
+                <label className="text-[11px] text-sub block font-medium">Customer Satisfaction (hasil)</label>
+                <input
+                  type="text"
+                  value={form.spSatisfaction || ""}
+                  onChange={(e) => setForm({ ...form, spSatisfaction: e.target.value })}
+                  placeholder="Contoh: Good / Excellent"
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
                 />
               </div>
             </div>
+            <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5 text-xs">
+              <label className="text-[11px] text-sub block font-medium">Customer baru ditambahkan ke List Distribusi / Gudang Berikat (satu nama per baris)</label>
+              <textarea
+                rows={3}
+                value={form.spDistribution || ""}
+                onChange={(e) => setForm({ ...form, spDistribution: e.target.value })}
+                placeholder={"PT. Contoh Satu\nPT. Contoh Dua"}
+                className="w-full bg-bg border border-line rounded p-2.5 text-white"
+              />
+            </div>
+            <div className="text-[11px] font-semibold text-amber-400 pt-1">Kendala & target sales support</div>
             <textarea
               rows={3}
               value={form.salesSupportEvaluation || ""}
               onChange={(e) => setForm({ ...form, salesSupportEvaluation: e.target.value })}
               placeholder="Tuliskan catatan evaluasi kendala internal/eksternal sales support..."
+              className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 mt-2"
+            />
+            <textarea
+              rows={2}
+              value={form.salesSupportTarget || ""}
+              onChange={(e) => setForm({ ...form, salesSupportTarget: e.target.value })}
+              placeholder="Target / fokus perbaikan sales support tahun berikutnya..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 mt-2"
             />
           </section>
