@@ -22,12 +22,12 @@ const rp = (v) => formatRupiah(v);
 /* ───────── komponen kecil ───────── */
 function DeltaChip({ cur, prev, base = "Baseline" }) {
   const d = pctDelta(cur, prev);
-  const st = { padding: "2px 7px", borderRadius: 6, fontSize: 11, fontWeight: 800, whiteSpace: "nowrap", flex: "none" };
+  const st = { padding: "2px 7px", borderRadius: 6, fontSize: 14, fontWeight: 800, whiteSpace: "nowrap", flex: "none" };
   if (d === null) return <span style={{ ...st, background: SLATE[200], color: SLATE[700] }}>{base}</span>;
   const up = d >= 0;
   return <span style={{ ...st, background: up ? "#d1fae5" : "#ffe4e6", color: up ? "#065f46" : "#9f1239" }}>{up ? "▲" : "▼"} {Math.abs(d) > 999 ? ">999" : Math.abs(d).toFixed(0)}%</span>;
 }
-const YearTag = ({ yr, idx }) => <span style={{ display: "inline-block", padding: "3px 12px", borderRadius: 99, fontSize: 14, fontWeight: 900, color: "#fff", background: YEAR_COLORS[idx % 3] }}>{yr}</span>;
+const YearTag = ({ yr, idx }) => <span style={{ display: "inline-block", padding: "3px 12px", borderRadius: 99, fontSize: 17, fontWeight: 900, color: "#fff", background: YEAR_COLORS[idx % 3] }}>{yr}</span>;
 
 function SlideHeader({ icon, title, subtitle }) {
   return (
@@ -35,29 +35,29 @@ function SlideHeader({ icon, title, subtitle }) {
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <div style={{ width: 44, height: 44, borderRadius: 12, background: NAVY, color: LIME, display: "grid", placeItems: "center" }}>{icon}</div>
         <div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: NAVY, lineHeight: 1 }}>{title}</div>
-          {subtitle && <div style={{ fontSize: 13, color: SLATE[500], marginTop: 4 }}>{subtitle}</div>}
+          <div style={{ fontSize: 28, fontWeight: 900, color: NAVY, lineHeight: 1 }}>{title}</div>
+          {subtitle && <div style={{ fontSize: 16, color: SLATE[500], marginTop: 4 }}>{subtitle}</div>}
         </div>
       </div>
-      <div style={{ display: "flex", gap: 8 }}>{YEARS.map((y, i) => <span key={y} style={{ padding: "4px 12px", borderRadius: 99, fontSize: 12, fontWeight: 900, color: "#fff", background: YEAR_COLORS[i] }}>{y}</span>)}</div>
+      <div style={{ display: "flex", gap: 8 }}>{YEARS.map((y, i) => <span key={y} style={{ padding: "4px 12px", borderRadius: 99, fontSize: 15, fontWeight: 900, color: "#fff", background: YEAR_COLORS[i] }}>{y}</span>)}</div>
     </div>
   );
 }
-const Dash = ({ text }) => <span style={{ fontSize: 14, fontStyle: "italic", color: SLATE[400] }}>{text}</span>;
+const Dash = ({ text }) => <span style={{ fontSize: 17, fontStyle: "italic", color: SLATE[400] }}>{text}</span>;
 const SectionTitle = ({ color, children, right }) => (
   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <span style={{ width: 6, height: 16, borderRadius: 99, background: color }} />
-      <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: 1.2, textTransform: "uppercase", color: SLATE[600] }}>{children}</span>
+      <span style={{ fontSize: 15, fontWeight: 900, letterSpacing: 1.2, textTransform: "uppercase", color: SLATE[600] }}>{children}</span>
     </div>
-    {right && <span style={{ fontSize: 11, fontWeight: 600, color: SLATE[400] }}>{right}</span>}
+    {right && <span style={{ fontSize: 14, fontWeight: 600, color: SLATE[400] }}>{right}</span>}
   </div>
 );
 const Track = ({ pct, color, h = 10 }) => (
   <div style={{ flex: 1, height: h, borderRadius: 99, background: SLATE[100], overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.max(0, Math.min(100, pct))}%`, background: color, borderRadius: 99 }} /></div>
 );
 
-function MiniRing({ pct, color, size = 68, fs = 13 }) {
+function MiniRing({ pct, color, size = 72, fs = 16 }) {
   const r = 26, c = 2 * Math.PI * r, v = Math.min(Math.max(pct, 0), 100);
   return (
     <div style={{ position: "relative", width: size, height: size, flex: "none" }}>
@@ -74,15 +74,15 @@ function YearColHeaders({ yearData, label, sub, idW = 230 }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: `${idW}px 1fr 1fr 1fr`, gap: 12, flex: "none" }}>
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 8px" }}>
-        <div style={{ fontSize: 15, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{label}</div>
-        <div style={{ fontSize: 12, color: SLATE[500] }}>{sub}</div>
+        <div style={{ fontSize: 18, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{label}</div>
+        <div style={{ fontSize: 15, color: SLATE[500] }}>{sub}</div>
       </div>
       {yearData.map((d, i) => (
         <div key={d.yr} style={{ borderRadius: 12, padding: "8px 16px", color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", background: `linear-gradient(135deg, ${YEAR_COLORS[i]}, ${YEAR_COLORS[i]}b3)`, boxShadow: "0 6px 14px -8px rgba(0,0,0,.4)" }}>
-          <span style={{ fontSize: 28, fontWeight: 900, lineHeight: 1 }}>{d.yr}</span>
+          <span style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{d.yr}</span>
           <div style={{ textAlign: "right", lineHeight: 1.2 }}>
-            <div style={{ fontSize: 16, fontWeight: 900 }}>{d.rep ? rp(d.actual) : "-"}</div>
-            <div style={{ fontSize: 11, opacity: 0.9 }}>{d.rep ? `Total · ${fmtAch(d.ach)} dari target` : "Belum ada laporan"}</div>
+            <div style={{ fontSize: 19, fontWeight: 900 }}>{d.rep ? rp(d.actual) : "-"}</div>
+            <div style={{ fontSize: 14, opacity: 0.9 }}>{d.rep ? `Total · ${fmtAch(d.ach)} dari target` : "Belum ada laporan"}</div>
           </div>
         </div>
       ))}
@@ -90,18 +90,18 @@ function YearColHeaders({ yearData, label, sub, idW = 230 }) {
   );
 }
 const EmptyCell = ({ text = "Belum ada data" }) => (
-  <div style={{ borderRadius: 12, border: `1px dashed ${SLATE[300]}`, background: "rgba(248,250,252,.7)", display: "grid", placeItems: "center" }}><span style={{ fontSize: 13, fontStyle: "italic", color: SLATE[400] }}>{text}</span></div>
+  <div style={{ borderRadius: 12, border: `1px dashed ${SLATE[300]}`, background: "rgba(248,250,252,.7)", display: "grid", placeItems: "center" }}><span style={{ fontSize: 16, fontStyle: "italic", color: SLATE[400] }}>{text}</span></div>
 );
 function RowIdentity({ name, rank, total, extra, compact = false, suffix = "" }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: compact ? 8 : 12, padding: "0 8px 0 4px", minWidth: 0 }}>
       <div style={{ position: "relative", flex: "none" }}>
-        <div style={{ width: compact ? 32 : 48, height: compact ? 32 : 48, borderRadius: compact ? 11 : 16, display: "grid", placeItems: "center", fontSize: compact ? 15 : 20, fontWeight: 900, color: "#fff", background: `linear-gradient(135deg, ${NAVY}, ${BLUE})`, boxShadow: "0 6px 12px -6px rgba(0,0,0,.4)" }}>{(name || "?").trim().charAt(0).toUpperCase()}</div>
-        {rank === 0 && <span style={{ position: "absolute", top: -9, right: -9, fontSize: 15 }}>🏆</span>}
+        <div style={{ width: compact ? 32 : 48, height: compact ? 32 : 48, borderRadius: compact ? 11 : 16, display: "grid", placeItems: "center", fontSize: compact ? 18 : 22, fontWeight: 900, color: "#fff", background: `linear-gradient(135deg, ${NAVY}, ${BLUE})`, boxShadow: "0 6px 12px -6px rgba(0,0,0,.4)" }}>{(name || "?").trim().charAt(0).toUpperCase()}</div>
+        {rank === 0 && <span style={{ position: "absolute", top: -9, right: -9, fontSize: 18 }}>🏆</span>}
       </div>
       <div style={{ minWidth: 0 }}>
-        <div title={name} style={{ ...ellipsis, fontSize: compact ? 14 : 17, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{name}</div>
-        <div style={{ ...ellipsis, fontSize: compact ? 11 : 12, color: SLATE[500] }}>Total {rp(total)}{suffix}</div>
+        <div title={name} style={{ ...ellipsis, fontSize: compact ? 17 : 19, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{name}</div>
+        <div style={{ ...ellipsis, fontSize: compact ? 14 : 15, color: SLATE[500] }}>Total {rp(total)}{suffix}</div>
         {extra}
       </div>
     </div>
@@ -111,26 +111,28 @@ function RowIdentity({ name, rank, total, extra, compact = false, suffix = "" })
 /* ───────── timeline ───────── */
 function LinkChip({ cur, prev, fromYr }) {
   const d = prev && prev.rep && prev.actual > 0 ? pctDelta(cur.actual, prev.actual) : null;
-  if (d === null) return <div style={{ padding: "4px 12px", borderRadius: 99, background: "#fff", border: `2px solid ${SLATE[300]}`, color: SLATE[400], fontWeight: 900, fontSize: 14, boxShadow: "0 4px 10px rgba(0,0,0,.12)" }}>—</div>;
+  if (d === null) return <div style={{ padding: "4px 12px", borderRadius: 99, background: "#fff", border: `2px solid ${SLATE[300]}`, color: SLATE[400], fontWeight: 900, fontSize: 17, boxShadow: "0 4px 10px rgba(0,0,0,.12)" }}>—</div>;
   const up = d >= 0, col = up ? GREEN : "#DC2626";
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 99, background: "#fff", border: `2px solid ${col}`, color: col, boxShadow: "0 8px 16px -6px rgba(0,0,0,.3)", whiteSpace: "nowrap" }}>
-      <span style={{ fontSize: 15, fontWeight: 900 }}>{up ? "▲" : "▼"} {Math.abs(d) > 999 ? ">999" : Math.abs(d).toFixed(0)}%</span>
-      <span style={{ fontSize: 10, fontWeight: 600, color: SLATE[500] }}>vs {fromYr}</span>
+      <span style={{ fontSize: 18, fontWeight: 900 }}>{up ? "▲" : "▼"} {Math.abs(d) > 999 ? ">999" : Math.abs(d).toFixed(0)}%</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: SLATE[500] }}>vs {fromYr}</span>
     </div>
   );
 }
 
 /** daftar ringkas SEMUA item: 1 kolom bila <=3 item, 2 kolom bila lebih (tidak ada "+N lainnya") */
 function MiniList({ items }) {
-  const two = items.length > 3;
+  // sedikit personel: satu kolom, urutan ke bawah. Banyak personel (>7): dua kolom, isi kolom kiri dulu dari atas ke bawah, baru kolom kanan
+  const two = items.length > 7;
+  const perCol = Math.ceil(items.length / 2);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: two ? "1fr 1fr" : "1fr", gap: two ? "2px 14px" : "5px 0" }}>
+    <div style={{ display: "grid", gridTemplateColumns: two ? "1fr 1fr" : "1fr", ...(two ? { gridAutoFlow: "column", gridTemplateRows: `repeat(${perCol}, auto)` } : {}), gap: two ? "3px 16px" : "6px 0" }}>
       {items.map((x, k) => (
-        <div key={k} title={`${x.name} · ${x.right}`} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, height: two ? 16 : 22 }}>
-          <span style={{ ...ellipsis, flex: 1, fontSize: two ? 12 : 14, fontWeight: 700, color: SLATE[800] }}>{x.name}</span>
-          <span style={{ flex: "none", fontSize: two ? 12 : 14, fontWeight: 900, color: x.color, whiteSpace: "nowrap" }}>{x.right}</span>
-          {x.delta != null && <span style={{ flex: "none", fontSize: 10, fontWeight: 900, color: x.delta >= 0 ? GREEN : "#DC2626" }}>{x.delta >= 0 ? "▲" : "▼"}</span>}
+        <div key={k} title={`${x.name} · ${x.right}`} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, height: two ? 24 : 30 }}>
+          <span style={{ ...ellipsis, flex: 1, fontSize: two ? 15 : 18, fontWeight: 700, color: SLATE[800] }}>{x.name}</span>
+          <span style={{ flex: "none", fontSize: two ? 15 : 18, fontWeight: 900, color: x.color, whiteSpace: "nowrap" }}>{x.right}</span>
+          {x.delta != null && <span style={{ flex: "none", fontSize: 13, fontWeight: 900, color: x.delta >= 0 ? GREEN : "#DC2626" }}>{x.delta >= 0 ? "▲" : "▼"}</span>}
         </div>))}
     </div>
   );
@@ -157,8 +159,8 @@ function YearTimeline({ yearData }) {
                   {d.rep && <circle cx="50" cy="50" r={R} fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(v / 100) * C} ${C}`} />}
                 </svg>
                 <div style={{ position: "absolute", inset: 10, borderRadius: 999, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 900, lineHeight: 1.15, background: `radial-gradient(circle at 30% 25%, ${c}cc, ${c})`, boxShadow: "0 10px 20px -8px rgba(0,0,0,.45)" }}>
-                  <span style={{ fontSize: 17, padding: "0 4px", whiteSpace: "nowrap" }}>{d.rep ? rp(d.actual) : "-"}</span>
-                  <span style={{ fontSize: 10, fontWeight: 600, opacity: 0.8 }}>realisasi</span>
+                  <span style={{ fontSize: 19, padding: "0 4px", whiteSpace: "nowrap" }}>{d.rep ? rp(d.actual) : "-"}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.8 }}>realisasi</span>
                 </div>
               </div>
             </div>
@@ -170,12 +172,12 @@ function YearTimeline({ yearData }) {
         {yearData.map((d, i) => (
           <div key={d.yr} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 36, fontWeight: 900, lineHeight: 1, color: YEAR_COLORS[i] }}>{d.yr}</span>
+              <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1, color: YEAR_COLORS[i] }}>{d.yr}</span>
               {d.rep
-                ? <span style={{ padding: "2px 10px", borderRadius: 99, fontSize: 12, fontWeight: 800, background: d.ach >= 100 ? "#d1fae5" : "#ffe4e6", color: d.ach >= 100 ? "#065f46" : "#9f1239" }}>{d.ach >= 100 ? "Tercapai" : "Belum"} · {fmtAch(d.ach)}</span>
-                : <span style={{ padding: "2px 10px", borderRadius: 99, fontSize: 12, fontWeight: 800, background: SLATE[200], color: SLATE[500] }}>Belum ada laporan</span>}
+                ? <span style={{ padding: "2px 10px", borderRadius: 99, fontSize: 15, fontWeight: 800, background: d.ach >= 100 ? "#d1fae5" : "#ffe4e6", color: d.ach >= 100 ? "#065f46" : "#9f1239" }}>{d.ach >= 100 ? "Tercapai" : "Belum"} · {fmtAch(d.ach)}</span>
+                : <span style={{ padding: "2px 10px", borderRadius: 99, fontSize: 15, fontWeight: 800, background: SLATE[200], color: SLATE[500] }}>Belum ada laporan</span>}
             </div>
-            <div style={{ fontSize: 12, color: SLATE[500], marginTop: 2 }}>Target {d.rep ? rp(d.target) : "-"}</div>
+            <div style={{ fontSize: 15, color: SLATE[500], marginTop: 2 }}>Target {d.rep ? rp(d.target) : "-"}</div>
           </div>
         ))}
       </div>
@@ -193,7 +195,7 @@ function YearTimeline({ yearData }) {
               <div>
                 <SectionTitle color="#5B6B00">Inovasi</SectionTitle>
                 {d.innovations
-                  ? <div style={{ borderRadius: 10, padding: "5px 10px", fontSize: 12.5, color: SLATE[700], lineHeight: 1.3, background: `${c}14`, borderLeft: `3px solid ${c}`, ...clamp(2) }} title={d.innovations}>{d.innovations}</div>
+                  ? <div style={{ borderRadius: 10, padding: "5px 10px", fontSize: 15.5, color: SLATE[700], lineHeight: 1.3, background: `${c}14`, borderLeft: `3px solid ${c}`, ...clamp(2) }} title={d.innovations}>{d.innovations}</div>
                   : <Dash text={d.rep ? "Belum diisi" : "Belum ada laporan"} />}
               </div>
             </div>
@@ -226,6 +228,11 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
       outlook: txt(m.strategicOutlook2027),
     };
   });
+  // urutan nama = urutan saat penginputan di tahun paling awal; tahun berikutnya mengikuti urutan itu (nama baru ditaruh di bawah)
+  const nameOrder = [];
+  yearData.forEach((d) => d.sList.forEach((sp) => { const n = txt(sp.salesName); if (n && !nameOrder.includes(n)) nameOrder.push(n); }));
+  const orderIdx = (n) => { const i = nameOrder.indexOf(txt(n)); return i < 0 ? 9999 : i; };
+  yearData.forEach((d) => { d.sList = d.sList.map((x, i) => [x, i]).sort((a, b) => orderIdx(a[0].salesName) - orderIdx(b[0].salesName) || a[1] - b[1]).map((x) => x[0]); });
   const totalAct = yearData.reduce((a, d) => a + d.actual, 0), totalTgt = yearData.reduce((a, d) => a + d.target, 0);
   const totalAch = totalTgt > 0 ? (totalAct / totalTgt) * 100 : 0;
   const maxYearVal = Math.max(...yearData.flatMap((d) => [d.actual, d.target]), 1);
@@ -269,7 +276,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   const BigStat = ({ icon, value, label }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
       <div style={{ width: 44, height: 44, borderRadius: 99, background: "rgba(255,255,255,.15)", display: "grid", placeItems: "center", flex: "none" }}><Icon name={icon} size={22} color="#fff" /></div>
-      <div><div style={{ fontSize: 28, fontWeight: 900, lineHeight: 1 }}>{value}</div><div style={{ fontSize: 13, color: "#e0f2fe", marginTop: 4 }}>{label}</div></div>
+      <div><div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{value}</div><div style={{ fontSize: 16, color: "#e0f2fe", marginTop: 4 }}>{label}</div></div>
     </div>
   );
 
@@ -277,7 +284,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     <div style={{ display: "flex", flexDirection: "column", gap: 16, height: "100%" }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16, height: 250, flex: "none" }}>
         <div style={{ background: BLUE, color: "#fff", borderRadius: 16, boxShadow: "0 8px 18px -8px rgba(0,0,0,.4)", padding: 20, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-          <BigStat icon="target" value={<>{names.size} <span style={{ fontSize: 14, fontWeight: 500, color: "#e0f2fe" }}>Personel</span></>} label="Total sales aktif" />
+          <BigStat icon="target" value={<>{names.size} <span style={{ fontSize: 17, fontWeight: 500, color: "#e0f2fe" }}>Personel</span></>} label="Total sales aktif" />
           <BigStat icon="trendUp" value={rp(totalAct)} label="Total revenue (2024-2026)" />
           <BigStat icon="chart" value={rp(totalTgt)} label="Total target (2024-2026)" />
         </div>
@@ -287,14 +294,14 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
               <circle cx="70" cy="70" r={RING_R} fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="14" />
               <circle cx="70" cy="70" r={RING_R} fill="none" stroke="#E4F28A" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(Math.min(totalAch, 100) / 100) * RING_C} ${RING_C}`} />
             </svg>
-            <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 34, fontWeight: 900 }}>{fmtAch(totalAch)}</span>
+            <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 36, fontWeight: 900 }}>{fmtAch(totalAch)}</span>
           </div>
-          <div style={{ textAlign: "center" }}><div style={{ fontSize: 22, fontWeight: 900, lineHeight: 1.1 }}>{rp(totalAct)}</div><div style={{ fontSize: 13, color: "#ecfccb", marginTop: 2 }}>Pencapaian vs target 2024-2026</div></div>
+          <div style={{ textAlign: "center" }}><div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{rp(totalAct)}</div><div style={{ fontSize: 16, color: "#ecfccb", marginTop: 2 }}>Pencapaian vs target 2024-2026</div></div>
         </div>
         <div style={{ gridColumn: "span 2", background: `linear-gradient(135deg, ${LIME}, ${LIME_D})`, color: "#1B2A02", borderRadius: 16, boxShadow: "0 8px 18px -8px rgba(0,0,0,.4)", padding: 20, display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-            <div><div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{rp(totalAct)}</div><div style={{ fontSize: 13, fontWeight: 500, color: "#2E4A00", marginTop: 4 }}>{salesType} vs target per tahun</div></div>
-            <div style={{ display: "flex", gap: 12, fontSize: 12, fontWeight: 600, color: "#2E4A00" }}>
+            <div><div style={{ fontSize: 32, fontWeight: 900, lineHeight: 1 }}>{rp(totalAct)}</div><div style={{ fontSize: 16, fontWeight: 500, color: "#2E4A00", marginTop: 4 }}>{salesType} vs target per tahun</div></div>
+            <div style={{ display: "flex", gap: 12, fontSize: 15, fontWeight: 600, color: "#2E4A00" }}>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 3, background: "rgba(255,255,255,.7)" }} />Target</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 3, background: "#1B3A00" }} />Aktual</span>
             </div>
@@ -302,12 +309,12 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
           <div style={{ flex: 1, display: "flex", alignItems: "flex-end", justifyContent: "space-around", gap: 24, paddingTop: 12, minHeight: 0 }}>
             {yearData.map((d) => (
               <div key={d.yr} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", flex: 1 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>{rp(d.actual)}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{rp(d.actual)}</div>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: 8, width: "100%", justifyContent: "center", height: 96 }}>
                   <div style={{ width: 36, borderRadius: "6px 6px 0 0", background: "rgba(255,255,255,.7)", height: `${Math.max((d.target / maxYearVal) * 100, 2)}%` }} />
                   <div style={{ width: 36, borderRadius: "6px 6px 0 0", background: "#1B3A00", height: `${Math.max((d.actual / maxYearVal) * 100, 2)}%` }} />
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 900, marginTop: 6 }}>{d.yr}</div>
+                <div style={{ fontSize: 17, fontWeight: 900, marginTop: 6 }}>{d.yr}</div>
               </div>))}
           </div>
         </div>
@@ -315,36 +322,36 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
 
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 16, flex: 1, minHeight: 0 }}>
         <div style={{ ...card, padding: 20, display: "flex", flexDirection: "column", minHeight: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>Performa per tahun</div>
+          <div style={{ fontSize: 19, fontWeight: 700, color: NAVY, marginBottom: 8 }}>Performa per tahun</div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 0 }}>
             {yearData.map((d, i) => (
               <div key={d.yr} style={{ display: "flex", alignItems: "center", gap: 20, padding: "8px 0", borderTop: i > 0 ? `1px solid ${SLATE[200]}` : "none" }}>
                 <div style={{ width: 190, flex: "none" }}>
-                  <div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1, color: GREEN }}>{d.rep ? rp(d.actual) : "-"}</div>
-                  <div style={{ fontSize: 13, color: SLATE[600], marginTop: 4 }}>{salesType} aktual {d.yr}</div>
+                  <div style={{ fontSize: 32, fontWeight: 900, lineHeight: 1, color: GREEN }}>{d.rep ? rp(d.actual) : "-"}</div>
+                  <div style={{ fontSize: 16, color: SLATE[600], marginTop: 4 }}>{salesType} aktual {d.yr}</div>
                 </div>
                 {d.rep ? (<>
                   <div style={{ flex: 1, display: "grid", gap: 8 }}>
                     {[["Target", d.target, BLUE], ["Aktual", d.actual, LIME_D]].map(([l, v, col]) => (
                       <div key={l} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ width: 48, fontSize: 12, color: SLATE[500] }}>{l}</span>
+                        <span style={{ width: 48, fontSize: 15, color: SLATE[500] }}>{l}</span>
                         <Track pct={(v / maxYearVal) * 100} color={col} h={12} />
-                        <span style={{ width: 84, textAlign: "right", fontSize: 12, fontWeight: 800, color: col === BLUE ? BLUE : GREEN }}>{rp(v)}</span>
+                        <span style={{ width: 104, textAlign: "right", whiteSpace: "nowrap", fontSize: 14, fontWeight: 800, color: col === BLUE ? BLUE : GREEN }}>{rp(v)}</span>
                       </div>))}
                   </div>
-                  <span style={{ flex: "none", padding: "6px 12px", borderRadius: 8, fontSize: 16, fontWeight: 900, background: d.ach >= 100 ? "#d1fae5" : "#fef3c7", color: d.ach >= 100 ? "#065f46" : "#92400e" }}>{fmtAch(d.ach)}</span>
-                </>) : <div style={{ flex: 1, fontSize: 14, fontStyle: "italic", color: SLATE[400] }}>Belum ada data laporan.</div>}
+                  <span style={{ flex: "none", padding: "6px 12px", borderRadius: 8, fontSize: 19, fontWeight: 900, background: d.ach >= 100 ? "#d1fae5" : "#fef3c7", color: d.ach >= 100 ? "#065f46" : "#92400e" }}>{fmtAch(d.ach)}</span>
+                </>) : <div style={{ flex: 1, fontSize: 17, fontStyle: "italic", color: SLATE[400] }}>Belum ada data laporan.</div>}
               </div>))}
           </div>
         </div>
 
         <div style={{ ...card, padding: 20, display: "flex", flexDirection: "column", minHeight: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: NAVY }}>Pencapaian sales</div>
-          <div style={{ fontSize: 12, color: SLATE[500], marginBottom: 8 }}>Gabungan 2024-2026, sesuai urutan input</div>
+          <div style={{ fontSize: 19, fontWeight: 700, color: NAVY }}>Pencapaian sales</div>
+          <div style={{ fontSize: 15, color: SLATE[500], marginBottom: 8 }}>Gabungan 2024-2026, sesuai urutan input</div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 0 }}>
             {topSales.length ? topSales.map((s) => (
               <div key={s.name}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 700, color: SLATE[800] }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 17, fontWeight: 700, color: SLATE[800] }}>
                   <span title={s.name} style={{ ...ellipsis, maxWidth: 190 }}>{s.name}</span><span style={{ color: s.ach >= 100 ? GREEN : "#d97706" }}>{fmtAch(s.ach)}</span>
                 </div>
                 <div style={{ display: "flex", marginTop: topSales.length > 7 ? 2 : 4 }}><Track pct={s.ach} color={s.ach >= 100 ? LIME_D : "#F59E0B"} h={topSales.length > 7 ? 6 : 8} /></div>
@@ -353,17 +360,17 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
         </div>
 
         <div style={{ ...card, padding: 20, display: "flex", flexDirection: "column", minHeight: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: NAVY }}>Komposisi produk</div>
-          <div style={{ fontSize: 12, color: SLATE[500], marginBottom: 8 }}>Gabungan 2024-2026</div>
+          <div style={{ fontSize: 19, fontWeight: 700, color: NAVY }}>Komposisi produk</div>
+          <div style={{ fontSize: 15, color: SLATE[500], marginBottom: 8 }}>Gabungan 2024-2026</div>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: prodList.length > 6 ? 6 : 12 }}>
             <div style={{ width: prodList.length > 6 ? 92 : 120, height: prodList.length > 6 ? 92 : 120, borderRadius: 999, background: pieBg, position: "relative" }}><div style={{ position: "absolute", inset: prodList.length > 6 ? 23 : 30, borderRadius: 999, background: "#fff" }} /></div>
           </div>
           <div style={{ flex: 1, display: "grid", gap: prodList.length > 6 ? 2 : 6, alignContent: "start", minHeight: 0, overflow: "hidden" }}>
             {prodList.length ? prodList.map((p, i) => (
-              <div key={p.name} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: prodList.length > 6 ? 11 : 12 }}>
+              <div key={p.name} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: prodList.length > 6 ? 14 : 15 }}>
                 <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><i style={{ width: 10, height: 10, borderRadius: 99, background: PIE_COLORS[Math.min(i, 4)], flex: "none" }} /><span title={p.name} style={{ ...ellipsis, maxWidth: 110, color: SLATE[700] }}>{p.name}</span></span>
                 <b style={{ color: SLATE[800] }}>{rp(p.val)}</b>
-              </div>)) : <div style={{ fontSize: 14, fontStyle: "italic", color: SLATE[400], textAlign: "center" }}>Belum ada data produk.</div>}
+              </div>)) : <div style={{ fontSize: 17, fontStyle: "italic", color: SLATE[400], textAlign: "center" }}>Belum ada data produk.</div>}
           </div>
         </div>
       </div>
@@ -371,8 +378,8 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   );
 
   const rowBoxFor = (lvl) => (lvl === 0
-    ? { display: "grid", gridTemplateColumns: "230px 1fr 1fr 1fr", gap: 12, ...card, padding: 12, alignItems: "stretch", flex: "1 1 0", minHeight: 0, maxHeight: 230, overflow: "hidden" }
-    : { display: "grid", gridTemplateColumns: "200px 1fr 1fr 1fr", gap: 10, ...card, borderRadius: 12, padding: lvl === 1 ? "6px 10px" : "3px 8px", alignItems: "stretch", flex: "1 1 0", minHeight: 0, overflow: "hidden" });
+    ? { display: "grid", gridTemplateColumns: "250px 1fr 1fr 1fr", gap: 12, ...card, padding: 12, alignItems: "stretch", flex: "1 1 0", minHeight: 0, maxHeight: 230, overflow: "hidden" }
+    : { display: "grid", gridTemplateColumns: "230px 1fr 1fr 1fr", gap: 10, ...card, borderRadius: 12, padding: lvl === 1 ? "6px 10px" : "3px 8px", alignItems: "stretch", flex: "1 1 0", minHeight: 0, overflow: "hidden" });
   const rowBox = rowBoxFor(0);
   const listFor = (lvl) => ({ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: lvl === 0 ? 12 : lvl === 1 ? 8 : 5 });
   const list = listFor(0);
@@ -381,7 +388,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   const team = (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
       <SlideHeader icon={<Icon name="users" size={22} color={LIME} />} title="Tim Sales" subtitle={`Pencapaian per personel / brand · ${salesRows.length} personel · ${salesType} oriented`} />
-      <YearColHeaders yearData={yearData} label="Sales / Brand" sub="sesuai urutan input" idW={teamLvl ? 200 : 230} />
+      <YearColHeaders yearData={yearData} label="Sales / Brand" sub="sesuai urutan input" idW={teamLvl ? 230 : 250} />
       <div style={listFor(teamLvl)}>
         {salesRows.length ? salesRows.map((row, ri) => (
           <div key={row.name} style={rowBoxFor(teamLvl)}>
@@ -391,13 +398,13 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
               const ach = cell.tgt > 0 ? (cell.act / cell.tgt) * 100 : 0, ok = ach >= 100, prev = yi > 0 ? row.cells[yi - 1] : null;
               if (teamLvl > 0) return (
                 <div key={yi} style={{ borderRadius: 10, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "0 10px", display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                  <MiniRing pct={ach} color={ok ? GREEN : "#D97706"} size={teamLvl === 1 ? 44 : 36} fs={teamLvl === 1 ? 11 : 9} />
+                  <MiniRing pct={ach} color={ok ? GREEN : "#D97706"} size={teamLvl === 1 ? 50 : 42} fs={teamLvl === 1 ? 13 : 11} />
                   <div style={{ minWidth: 0, flex: 1 }} title={cell.note || undefined}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                      <span style={{ ...ellipsis, fontSize: teamLvl === 1 ? 17 : 15, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip cur={cell.act} prev={prev ? prev.act : 0} />
+                      <span style={{ ...ellipsis, fontSize: teamLvl === 1 ? 20 : 18, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip cur={cell.act} prev={prev ? prev.act : 0} />
                     </div>
-                    <div style={{ ...ellipsis, fontSize: 11, color: SLATE[500] }}>Target {rp(cell.tgt)} · <b style={{ color: ok ? "#065f46" : "#92400e" }}>{ok ? "Tercapai" : "Belum tercapai"}</b></div>
-                    {cell.note && <div style={{ ...ellipsis, fontSize: 11, fontStyle: "italic", color: SLATE[500] }}>“{cell.note}”</div>}
+                    <div style={{ ...ellipsis, fontSize: 14, color: SLATE[500] }}>Target {rp(cell.tgt)} · <b style={{ color: ok ? "#065f46" : "#92400e" }}>{ok ? "Tercapai" : "Belum tercapai"}</b></div>
+                    {cell.note && teamLvl === 1 && <div style={{ ...ellipsis, fontSize: 14, fontStyle: "italic", color: SLATE[500] }}>“{cell.note}”</div>}
                   </div>
                 </div>);
               return (
@@ -405,11 +412,11 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                   <MiniRing pct={ach} color={ok ? GREEN : "#D97706"} />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                      <span style={{ ...ellipsis, fontSize: 19, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip cur={cell.act} prev={prev ? prev.act : 0} />
+                      <span style={{ ...ellipsis, fontSize: 21, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip cur={cell.act} prev={prev ? prev.act : 0} />
                     </div>
-                    <div style={{ fontSize: 12, color: SLATE[500] }}>Target {rp(cell.tgt)}</div>
-                    <span style={{ display: "inline-block", marginTop: 2, padding: "1px 8px", borderRadius: 99, fontSize: 11, fontWeight: 800, background: ok ? "#d1fae5" : "#fef3c7", color: ok ? "#065f46" : "#92400e" }}>{ok ? "Tercapai" : "Belum tercapai"}</span>
-                    {cell.note && <div title={cell.note} style={{ ...ellipsis, fontSize: 12, fontStyle: "italic", color: SLATE[500], marginTop: 2 }}>“{cell.note}”</div>}
+                    <div style={{ fontSize: 15, color: SLATE[500] }}>Target {rp(cell.tgt)}</div>
+                    <span style={{ display: "inline-block", marginTop: 2, padding: "1px 8px", borderRadius: 99, fontSize: 14, fontWeight: 800, background: ok ? "#d1fae5" : "#fef3c7", color: ok ? "#065f46" : "#92400e" }}>{ok ? "Tercapai" : "Belum tercapai"}</span>
+                    {cell.note && <div title={cell.note} style={{ ...ellipsis, fontSize: 15, fontStyle: "italic", color: SLATE[500], marginTop: 2 }}>“{cell.note}”</div>}
                   </div>
                 </div>);
             })}
@@ -418,11 +425,9 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     </div>
   );
 
-  /* Top 3 produk per sales — tahun terbaru yang punya data sales */
+  /* Top 3 produk per sales — satu slide per tahun yang punya data sales (urutan nama sama di semua tahun) */
   const MIN_P = 3;
-  const spYi = (() => { for (let i = yearData.length - 1; i >= 0; i--) if (yearData[i].sList.some((s) => txt(s.salesName))) return i; return -1; })();
-  const spYear = spYi >= 0 ? yearData[spYi] : null;
-  const perSales = (() => {
+  const perSalesFor = (spYear) => {
     if (!spYear) return [];
     const map = new Map();
     spYear.sList.forEach((s) => {
@@ -438,95 +443,85 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
       map.set(name, e);
     });
     return [...map.values()].map((e) => ({ ...e, prods: [...e.prods.values()].sort((a, b) => b.jalan - a.jalan), ach: e.tgt > 0 ? (e.act / e.tgt) * 100 : 0 }));
-  })();
-  const bestPerSales = perSales.length ? perSales.reduce((a, r) => (r.act > a.act ? r : a), perSales[0]).name : null;
-  const spCols = perSales.length <= 3 ? Math.max(perSales.length, 1) : perSales.length <= 9 ? 3 : 4;
-  const spDense = perSales.length > 4;
-  const salesProducts = (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
-      <SlideHeader icon={<Icon name="box" size={22} color={LIME} />} title="Top 3 Produk per Sales" subtitle={spYear ? `Tiga produk andalan tiap personel · data ${spYear.yr} · ${perSales.length} personel` : "Belum ada data sales"} />
-      {perSales.length ? (
-        <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: perSales.length === 1 ? "minmax(0, 640px)" : `repeat(${spCols}, 1fr)`, justifyContent: perSales.length === 1 ? "center" : "stretch", gridAutoRows: perSales.length <= 3 ? "minmax(0, 330px)" : "minmax(0, 1fr)", gap: 12, alignContent: perSales.length <= 3 ? "start" : "stretch" }}>
-          {perSales.map((sp, si) => {
-            const top = sp.prods.slice(0, MIN_P), mx = Math.max(...top.flatMap((p) => [p.jalan, p.lalu]), 1);
-            const ok = sp.ach >= 100;
-            return (
-              <div key={sp.name} style={{ ...card, padding: spDense ? 9 : 14, display: "flex", flexDirection: "column", gap: spDense ? 5 : 8, minHeight: 0, overflow: "hidden" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div style={{ width: spDense ? 30 : 40, height: spDense ? 30 : 40, borderRadius: 12, display: "grid", placeItems: "center", fontSize: 18, fontWeight: 900, color: "#fff", background: `linear-gradient(135deg, ${NAVY}, ${BLUE})`, flex: "none", position: "relative" }}>
-                    {sp.name.charAt(0).toUpperCase()}{sp.name === bestPerSales && <span style={{ position: "absolute", top: -9, right: -9, fontSize: 14 }}>🏆</span>}
-                  </div>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div title={sp.name} style={{ ...ellipsis, fontSize: 16, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{sp.name}</div>
-                    <div style={{ ...ellipsis, fontSize: 11, color: SLATE[500] }}>{sp.tgt > 0 ? `${rp(sp.act)} · ${sp.ach > 999 ? ">999" : sp.ach.toFixed(0)}% target` : `Realisasi ${rp(sp.act)}`}</div>
-                  </div>
-                  <span style={{ padding: "2px 8px", borderRadius: 99, fontSize: 11, fontWeight: 800, flex: "none", background: top.length >= MIN_P ? "#d1fae5" : "#fef3c7", color: top.length >= MIN_P ? "#065f46" : "#92400e" }}>{Math.min(top.length, MIN_P)}/{MIN_P}</span>
-                </div>
-                <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                  {Array.from({ length: MIN_P }, (_, i) => top[i] || null).map((p, i) => p && spDense ? (
-                    <div key={i} style={{ flex: 1, minHeight: 0, borderRadius: 8, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${PIE_COLORS[i]}`, padding: "0 8px", display: "flex", alignItems: "center", gap: 6 }} title={p.name}>
-                      <span style={{ fontSize: 11, fontWeight: 900, color: SLATE[400], flex: "none" }}>#{i + 1}</span>
-                      <span style={{ ...ellipsis, flex: 1, fontSize: 12, fontWeight: 800, color: NAVY }}>{p.name}</span>
-                      {(p.jalan > 0 || p.lalu > 0) ? <><span style={{ fontSize: 11, fontWeight: 800, color: SLATE[600], whiteSpace: "nowrap" }}>{rp(p.jalan)}</span><DeltaChip cur={p.jalan} prev={p.lalu} /></> : <span style={{ fontSize: 10, fontStyle: "italic", color: SLATE[400] }}>belum diisi</span>}
-                    </div>
-                  ) : p ? (
-                    <div key={i} style={{ flex: 1, minHeight: 0, borderRadius: 10, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${PIE_COLORS[i]}`, padding: "4px 10px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ fontSize: 12, fontWeight: 900, color: SLATE[400], flex: "none" }}>#{i + 1}</span>
-                        <span title={p.name} style={{ ...ellipsis, flex: 1, fontSize: 14, fontWeight: 800, color: NAVY }}>{p.name}</span>
-                        {(p.jalan > 0 || p.lalu > 0) && <DeltaChip cur={p.jalan} prev={p.lalu} />}
-                      </div>
-                      {(p.jalan > 0 || p.lalu > 0) ? (
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <Track pct={(p.jalan / mx) * 100} color={PIE_COLORS[i]} h={7} />
-                          <span style={{ width: 82, textAlign: "right", fontSize: 11, fontWeight: 800, color: SLATE[600], whiteSpace: "nowrap" }}>{rp(p.jalan)}</span>
+  };
+  /* Top 3 produk per sales: SATU slide, kolom = tahun (2024-2026), baris = sales (urutan input sama di semua tahun); >5 sales dibagi halaman */
+  const spByYear = yearData.map((d) => new Map(perSalesFor(d).map((e) => [e.name, e])));
+  const spNames = nameOrder.filter((n) => spByYear.some((m) => m.has(n)));
+  const spTotal = (n) => spByYear.reduce((a, m) => a + (m.get(n)?.act || 0), 0);
+  const spBest = spNames.length ? spNames.reduce((a, n) => (spTotal(n) > spTotal(a) ? n : a), spNames[0]) : null;
+  const SP_PER_PAGE = 5;
+  const spPages = Math.max(1, Math.ceil(spNames.length / SP_PER_PAGE));
+  const salesProductSlides = Array.from({ length: spPages }, (_, pg) => {
+    const names = spNames.slice(pg * SP_PER_PAGE, (pg + 1) * SP_PER_PAGE);
+    const node = (
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
+        <SlideHeader icon={<Icon name="box" size={22} color={LIME} />} title="Top 3 Produk per Sales" subtitle={spNames.length ? `Tiga produk andalan tiap personel, per tahun 2024–2026 · ${spNames.length} personel${spPages > 1 ? ` · halaman ${pg + 1}/${spPages}` : ""} · urutan sama dengan input` : "Belum ada data sales"} />
+        {spNames.length ? (<>
+          <YearColHeaders yearData={yearData} label="Sales / Brand" sub="3 produk teratas per tahun" idW={250} />
+          <div style={listFor(0)}>
+            {names.map((name) => (
+              <div key={name} style={rowBoxFor(0)}>
+                <RowIdentity name={name} rank={name === spBest ? 0 : 1} total={spTotal(name)} />
+                {yearData.map((d, yi) => {
+                  const e = spByYear[yi].get(name);
+                  if (!e) return <EmptyCell key={yi} text={d.rep ? "Tidak ada di tahun ini" : "Belum ada laporan"} />;
+                  const top = e.prods.slice(0, MIN_P), c = YEAR_COLORS[yi];
+                  return (
+                    <div key={yi} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${c}`, padding: "6px 10px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 3, minWidth: 0 }}>
+                      {Array.from({ length: MIN_P }, (_, i) => top[i] || null).map((pr, i) => pr ? (
+                        <div key={i} title={`${pr.name} · berjalan ${rp(pr.jalan)} · tahun lalu ${rp(pr.lalu)}`} style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                          <span style={{ fontSize: 14, fontWeight: 900, color: SLATE[400], flex: "none", width: 22 }}>#{i + 1}</span>
+                          <span style={{ ...ellipsis, flex: 1, fontSize: 17, fontWeight: 800, color: NAVY }}>{pr.name}</span>
+                          {(pr.jalan > 0 || pr.lalu > 0) ? <><span style={{ fontSize: 15, fontWeight: 800, color: pr.jalan >= pr.lalu ? GREEN : "#DC2626", whiteSpace: "nowrap" }}>{pr.jalan >= pr.lalu ? "▲ " : "▼ "}{rp(pr.jalan)}</span></> : <span style={{ fontSize: 13, fontStyle: "italic", color: SLATE[400] }}>nilai belum diisi</span>}
                         </div>
-                      ) : <span style={{ fontSize: 11, fontStyle: "italic", color: SLATE[400] }}>nilai belum diisi</span>}
-                    </div>
-                  ) : (
-                    <div key={i} style={{ flex: 1, minHeight: 0, borderRadius: 10, border: `1px dashed ${SLATE[300]}`, display: "grid", placeItems: "center" }}><span style={{ fontSize: 12, fontStyle: "italic", color: SLATE[400] }}>#{i + 1} belum diisi</span></div>
-                  ))}
-                </div>
-              </div>);
-          })}
-        </div>
-      ) : <div style={{ padding: "40px 0", textAlign: "center" }}><Dash text="Belum ada data sales." /></div>}
-    </div>
-  );
+                      ) : (
+                        <div key={i} style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: 14, fontStyle: "italic", color: SLATE[400] }}>#{i + 1} belum diisi</span><span style={{ padding: "0 7px", borderRadius: 99, fontSize: 12, fontWeight: 800, background: "#fef3c7", color: "#92400e" }}>{top.length}/{MIN_P}</span>
+                        </div>
+                      ))}
+                    </div>);
+                })}
+              </div>))}
+          </div>
+        </>) : <div style={{ padding: "40px 0", textAlign: "center" }}><Dash text="Belum ada data sales." /></div>}
+      </div>
+    );
+    return { id: pg === 0 ? "salesProducts" : `salesProducts${pg + 1}`, label: spPages > 1 ? `Top 3 Produk ${pg + 1}/${spPages}` : "Top 3 Produk", node };
+  });
 
   const prodLvl = densityOf(prodRows.length);
   const products = (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
       <SlideHeader icon={<Icon name="box" size={22} color={LIME} />} title="Top Produk / Item Group" subtitle={`Penjualan berjalan vs tahun lalu · ${prodRows.length} item group`} />
-      <YearColHeaders yearData={yearData} label="Item group" sub="urut total penjualan" idW={prodLvl ? 200 : 230} />
+      <YearColHeaders yearData={yearData} label="Item group" sub="urut total penjualan" idW={prodLvl ? 230 : 250} />
       <div style={listFor(prodLvl)}>
         {prodRows.length ? prodRows.map((row, ri) => {
           const share = prodGrand > 0 ? (row.total / prodGrand) * 100 : 0;
           return (
             <div key={row.name} style={rowBoxFor(prodLvl)}>
-              <RowIdentity name={row.name} rank={ri} total={row.total} compact={prodLvl > 0} suffix={prodLvl > 0 ? ` · ${share.toFixed(0)}%` : ""} extra={prodLvl > 0 ? null : <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 8 }}><div style={{ width: 80, height: 6, borderRadius: 99, background: SLATE[200], overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.min(share, 100)}%`, background: LIME_D }} /></div><span style={{ fontSize: 11, fontWeight: 800, color: SLATE[500] }}>{share.toFixed(0)}%</span></div>} />
+              <RowIdentity name={row.name} rank={ri} total={row.total} compact={prodLvl > 0} suffix={prodLvl > 0 ? ` · ${share.toFixed(0)}%` : ""} extra={prodLvl > 0 ? null : <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 8 }}><div style={{ width: 80, height: 6, borderRadius: 99, background: SLATE[200], overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.min(share, 100)}%`, background: LIME_D }} /></div><span style={{ fontSize: 14, fontWeight: 800, color: SLATE[500] }}>{share.toFixed(0)}%</span></div>} />
               {row.cells.map((cell, yi) => {
                 if (!cell) return <EmptyCell key={yi} />;
                 const c = YEAR_COLORS[yi], mx = Math.max(cell.cur, cell.prev, 1);
                 if (prodLvl > 0) return (
                   <div key={yi} style={{ borderRadius: 10, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${c}`, padding: "2px 10px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                      <span style={{ ...ellipsis, fontSize: prodLvl === 1 ? 18 : 15, fontWeight: 900, color: c }}>{rp(cell.cur)}</span><DeltaChip cur={cell.cur} prev={cell.prev} base="Baseline 🚀" />
+                      <span style={{ ...ellipsis, fontSize: prodLvl === 1 ? 20 : 18, fontWeight: 900, color: c }}>{rp(cell.cur)}</span><DeltaChip cur={cell.cur} prev={cell.prev} base="Baseline 🚀" />
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <Track pct={(cell.cur / mx) * 100} color={c} h={5} />
-                      <span style={{ fontSize: 10, color: SLATE[500], whiteSpace: "nowrap" }}>Lalu {rp(cell.prev)}</span>
+                      <span style={{ fontSize: 12, color: SLATE[500], whiteSpace: "nowrap" }}>Lalu {rp(cell.prev)}</span>
                     </div>
                   </div>);
                 return (
                   <div key={yi} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${c}`, padding: "8px 12px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 6, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                      <span style={{ ...ellipsis, fontSize: 20, fontWeight: 900, color: c }}>{rp(cell.cur)}</span><DeltaChip cur={cell.cur} prev={cell.prev} base="Baseline 🚀" />
+                      <span style={{ ...ellipsis, fontSize: 22, fontWeight: 900, color: c }}>{rp(cell.cur)}</span><DeltaChip cur={cell.cur} prev={cell.prev} base="Baseline 🚀" />
                     </div>
                     {[["Berjalan", cell.cur, c, ""], ["Lalu", cell.prev, SLATE[400], rp(cell.prev)]].map(([l, v, col, t]) => (
                       <div key={l} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ width: 54, fontSize: 11, color: SLATE[500] }}>{l}</span><Track pct={(v / mx) * 100} color={col} />
-                        <span style={{ width: 78, textAlign: "right", fontSize: 11, fontWeight: 800, color: SLATE[600], whiteSpace: "nowrap" }}>{t}</span>
+                        <span style={{ width: 54, fontSize: 14, color: SLATE[500] }}>{l}</span><Track pct={(v / mx) * 100} color={col} />
+                        <span style={{ width: 78, textAlign: "right", fontSize: 14, fontWeight: 800, color: SLATE[600], whiteSpace: "nowrap" }}>{t}</span>
                       </div>))}
                   </div>);
               })}
@@ -545,14 +540,14 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
           return (
             <div key={d.yr} style={{ ...card, position: "relative", borderRadius: 24, display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden" }}>
               <div style={{ padding: "16px 24px", color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", background: `linear-gradient(135deg, ${c}, ${c}b3)` }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}><div style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(255,255,255,.2)", display: "grid", placeItems: "center" }}><Icon name="bolt" size={20} color="#fff" /></div><span style={{ fontSize: 34, fontWeight: 900, lineHeight: 1 }}>{d.yr}</span></div>
-                <span style={{ padding: "3px 12px", borderRadius: 99, fontSize: 12, fontWeight: 800, background: "rgba(255,255,255,.2)" }}>{d.rep ? "Logged" : "Kosong"}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}><div style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(255,255,255,.2)", display: "grid", placeItems: "center" }}><Icon name="bolt" size={20} color="#fff" /></div><span style={{ fontSize: 36, fontWeight: 900, lineHeight: 1 }}>{d.yr}</span></div>
+                <span style={{ padding: "3px 12px", borderRadius: 99, fontSize: 15, fontWeight: 800, background: "rgba(255,255,255,.2)" }}>{d.rep ? "Logged" : "Kosong"}</span>
               </div>
               <span aria-hidden style={{ position: "absolute", right: 16, top: 64, fontSize: 130, fontWeight: 900, lineHeight: 1, color: c, opacity: 0.06 }}>{String(d.yr).slice(2)}</span>
               <div style={{ position: "relative", flex: 1, minHeight: 0, padding: 24, overflow: "hidden" }}>
                 {d.innovations ? (<>
-                  <div style={{ fontSize: 44, lineHeight: 1, fontWeight: 900, color: c, marginBottom: -4 }}>“</div>
-                  <p style={{ margin: 0, fontSize: 20, color: SLATE[700], lineHeight: 1.5, ...clamp(9) }}>{d.innovations}</p>
+                  <div style={{ fontSize: 46, lineHeight: 1, fontWeight: 900, color: c, marginBottom: -4 }}>“</div>
+                  <p style={{ margin: 0, fontSize: 22, color: SLATE[700], lineHeight: 1.5, ...clamp(9) }}>{d.innovations}</p>
                 </>) : (
                   <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
                     <div style={{ width: 56, height: 56, borderRadius: 16, background: SLATE[100], display: "grid", placeItems: "center" }}><Icon name="bolt" size={26} color={SLATE[300]} /></div>
@@ -560,7 +555,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                   </div>)}
               </div>
               <div style={{ padding: "12px 24px", borderTop: `1px solid ${SLATE[100]}`, background: SLATE[50], display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <div><div style={{ fontSize: 11, color: SLATE[500] }}>{salesType} {d.yr}</div><div style={{ fontSize: 19, fontWeight: 900, lineHeight: 1.1, color: c }}>{d.rep ? rp(d.actual) : "-"}</div></div>
+                <div><div style={{ fontSize: 14, color: SLATE[500] }}>{salesType} {d.yr}</div><div style={{ fontSize: 21, fontWeight: 900, lineHeight: 1.1, color: c }}>{d.rep ? rp(d.actual) : "-"}</div></div>
                 {d.rep && <DeltaChip cur={d.actual} prev={prev ? prev.actual : 0} />}
               </div>
             </div>);
@@ -582,10 +577,10 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
           <div key={row.key} style={rowBox}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 8px 0 4px", minWidth: 0 }}>
               <div style={{ width: 48, height: 48, borderRadius: 16, display: "grid", placeItems: "center", background: row.g, flex: "none", boxShadow: "0 6px 12px -6px rgba(0,0,0,.4)" }}><Icon name={row.icon} size={22} color="#fff" /></div>
-              <div style={{ minWidth: 0 }}><div style={{ fontSize: 16, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{row.title}</div><div style={{ fontSize: 12, color: SLATE[500], marginTop: 2 }}>{row.sub}</div></div>
+              <div style={{ minWidth: 0 }}><div style={{ fontSize: 19, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{row.title}</div><div style={{ fontSize: 15, color: SLATE[500], marginTop: 2 }}>{row.sub}</div></div>
             </div>
             {yearData.map((d, yi) => d[row.key]
-              ? <div key={d.yr} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "10px 16px", overflow: "hidden", minHeight: 0 }}><p style={{ margin: 0, fontSize: 19, color: SLATE[700], lineHeight: 1.4, ...clamp(5) }}>{d[row.key]}</p></div>
+              ? <div key={d.yr} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "10px 16px", overflow: "hidden", minHeight: 0 }}><p style={{ margin: 0, fontSize: 21, color: SLATE[700], lineHeight: 1.4, ...clamp(5) }}>{d[row.key]}</p></div>
               : <EmptyCell key={d.yr} text={d.rep ? "Belum diisi" : "Belum ada laporan"} />)}
           </div>))}
       </div>
@@ -598,27 +593,27 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
         <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: 8, background: `linear-gradient(90deg, ${BLUE}, ${LIME}, ${GREEN})` }} />
         <div style={{ position: "absolute", right: -64, top: -64, width: 288, height: 288, borderRadius: 999, background: "radial-gradient(circle, rgba(163,196,0,.22), transparent 70%)" }} />
         <span aria-hidden style={{ position: "absolute", right: 24, bottom: 80, fontSize: 150, fontWeight: 900, lineHeight: 1, opacity: 0.04 }}>2027</span>
-        <div style={{ position: "relative", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, background: LIME, color: "#1B2A02", padding: "8px 16px", borderRadius: 99, fontSize: 14, fontWeight: 800 }}><Icon name="star" size={16} color="#1B2A02" /> Final stage: Strategic Outlook 2027</div>
-        <h2 style={{ position: "relative", margin: "16px 0 0", fontSize: 32, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1.15 }}>Proyeksi Masa Depan & Fokus Inovasi 2027</h2>
+        <div style={{ position: "relative", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, background: LIME, color: "#1B2A02", padding: "8px 16px", borderRadius: 99, fontSize: 17, fontWeight: 800 }}><Icon name="star" size={16} color="#1B2A02" /> Final stage: Strategic Outlook 2027</div>
+        <h2 style={{ position: "relative", margin: "16px 0 0", fontSize: 34, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1.15 }}>Proyeksi Masa Depan & Fokus Inovasi 2027</h2>
         <div style={{ position: "relative", flex: 1, minHeight: 0, marginTop: 16, background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.15)", padding: 20, borderRadius: 16, overflow: "hidden" }}>
-          <span style={{ fontSize: 14, color: LIME, fontWeight: 800, display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}><Icon name="flag" size={16} color={LIME} /> Catatan Isu & Fokus Perbaikan 2027</span>
-          {outlook2027 ? <p style={{ margin: 0, fontSize: 22, color: "#f1f5f9", lineHeight: 1.5, ...clamp(8) }}>{outlook2027}</p> : <p style={{ margin: 0, fontSize: 18, fontStyle: "italic", color: SLATE[400] }}>Belum ada strategic outlook atau isu 2027 yang di-input.</p>}
+          <span style={{ fontSize: 17, color: LIME, fontWeight: 800, display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}><Icon name="flag" size={16} color={LIME} /> Catatan Isu & Fokus Perbaikan 2027</span>
+          {outlook2027 ? <p style={{ margin: 0, fontSize: 24, color: "#f1f5f9", lineHeight: 1.5, ...clamp(8) }}>{outlook2027}</p> : <p style={{ margin: 0, fontSize: 20, fontStyle: "italic", color: SLATE[400] }}>Belum ada strategic outlook atau isu 2027 yang di-input.</p>}
         </div>
         <div style={{ position: "relative", paddingTop: 16, marginTop: 16, borderTop: "1px solid rgba(255,255,255,.15)" }}>
-          <h4 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: LIME, display: "flex", alignItems: "center", gap: 8 }}><Icon name="check" size={20} color={LIME} /> Siap Melangkah ke Tahun 2027!</h4>
-          <p style={{ margin: "2px 0 0", fontSize: 14, color: SLATE[300] }}>Komitmen pertumbuhan berkelanjutan & pencapaian target komersial.</p>
+          <h4 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: LIME, display: "flex", alignItems: "center", gap: 8 }}><Icon name="check" size={20} color={LIME} /> Siap Melangkah ke Tahun 2027!</h4>
+          <p style={{ margin: "2px 0 0", fontSize: 17, color: SLATE[300] }}>Komitmen pertumbuhan berkelanjutan & pencapaian target komersial.</p>
         </div>
       </div>
       <div style={{ ...card, borderRadius: 24, padding: 20, display: "flex", flexDirection: "column", minHeight: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
           <div style={{ width: 40, height: 40, borderRadius: 12, background: NAVY, display: "grid", placeItems: "center" }}><Icon name="file" size={20} color={LIME} /></div>
-          <div><div style={{ fontSize: 18, fontWeight: 900, color: NAVY, lineHeight: 1 }}>Catatan & Evaluasi Bebas</div><div style={{ fontSize: 12, color: SLATE[500], marginTop: 4 }}>Dari departemen per tahun</div></div>
+          <div><div style={{ fontSize: 20, fontWeight: 900, color: NAVY, lineHeight: 1 }}>Catatan & Evaluasi Bebas</div><div style={{ fontSize: 15, color: SLATE[500], marginTop: 4 }}>Dari departemen per tahun</div></div>
         </div>
         <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 10 }}>
           {yearData.map((d, i) => (
             <div key={d.yr} style={{ flex: 1, minHeight: 0, borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[i]}`, padding: 12, display: "flex", flexDirection: "column", overflow: "hidden" }}>
               <div style={{ marginBottom: 6 }}><YearTag yr={d.yr} idx={i} /></div>
-              {d.notes ? <p style={{ margin: 0, fontSize: 18, color: SLATE[700], lineHeight: 1.4, ...clamp(3) }}>{d.notes}</p> : <Dash text={d.rep ? "Belum diisi" : "Belum ada data laporan"} />}
+              {d.notes ? <p style={{ margin: 0, fontSize: 20, color: SLATE[700], lineHeight: 1.4, ...clamp(3) }}>{d.notes}</p> : <Dash text={d.rep ? "Belum diisi" : "Belum ada data laporan"} />}
             </div>))}
         </div>
       </div>
@@ -633,7 +628,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
         <div style={{ ...card, flex: 1, minHeight: 0, padding: "12px 0", display: "flex", flexDirection: "column" }}><YearTimeline yearData={yearData} /></div>
       </div>) },
     { id: "team", label: "Tim Sales", node: team },
-    { id: "salesProducts", label: "Top 3 Produk", node: salesProducts },
+    ...salesProductSlides,
     { id: "products", label: "Produk", node: products },
     { id: "innovation", label: "Inovasi", node: innovation },
     { id: "support", label: "Sales Support", node: support },
