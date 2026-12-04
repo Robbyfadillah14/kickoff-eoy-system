@@ -3,7 +3,6 @@ const ExcelJS = require("exceljs");
 const PDFDocument = require("pdfkit");
 const prisma = require("../config/db");
 
-const PHASE = { 2024: "Run", 2025: "Grow", 2026: "Transform", 2027: "Future" };
 const asObject = (m) => (m && typeof m === "object" && !Array.isArray(m) ? m : {});
 const dash = (v) => (v === undefined || v === null || v === "" ? "-" : v); // angka 0 tetap tampil
 const titles = (v) =>
@@ -47,16 +46,15 @@ async function exportXlsx(reports, res, filters) {
     { header: "Plant", key: "plant", width: 22 },
     { header: "Departemen", key: "dept", width: 22 },
     { header: "Tahun", key: "year", width: 8 },
-    { header: "Fase", key: "phase", width: 11 },
     { header: "Status", key: "status", width: 18 },
     { header: "% Target", key: "target", width: 10 },
     { header: "ARPU", key: "arpu", width: 14 },
     { header: "CLV", key: "clv", width: 14 },
     { header: "CAC", key: "cac", width: 14 },
     { header: "Ringkasan Achievement", key: "summary", width: 44 },
-    { header: "Run", key: "run", width: 30 },
-    { header: "Grow", key: "grow", width: 30 },
-    { header: "Transform", key: "transform", width: 30 },
+    { header: "Narasi 2024", key: "run", width: 30 },
+    { header: "Narasi 2025", key: "grow", width: 30 },
+    { header: "Narasi 2026", key: "transform", width: 30 },
     { header: "Tantangan", key: "challenges", width: 34 },
     { header: "Peluang", key: "opportunities", width: 34 },
   ];
@@ -68,7 +66,7 @@ async function exportXlsx(reports, res, filters) {
   reports.forEach((r) => {
     const m = asObject(r.metricsJson);
     sheet.addRow({
-      plant: r.plant?.name, dept: r.department?.name, year: r.year, phase: PHASE[r.year] || "-", status: r.status,
+      plant: r.plant?.name, dept: r.department?.name, year: r.year, status: r.status,
       target: dash(m.targetAchievedPct), arpu: dash(m.arpu), clv: dash(m.clv), cac: dash(m.cac),
       summary: dash(r.achievementSummary), run: dash(r.rgtRun), grow: dash(r.rgtGrow), transform: dash(r.rgtTransform),
       challenges: titles(r.challenges), opportunities: titles(r.opportunities),
@@ -97,15 +95,15 @@ function exportPdf(reports, res, filters) {
   reports.forEach((r, i) => {
     const m = asObject(r.metricsJson);
     if (doc.y > 680) doc.addPage();
-    doc.fontSize(13).fillColor("#0f1a2e").text(`${i + 1}. ${r.department?.name} — ${r.plant?.name} (${r.year} · ${PHASE[r.year] || "-"})`, { underline: true });
+    doc.fontSize(13).fillColor("#0f1a2e").text(`${i + 1}. ${r.department?.name} — ${r.plant?.name} (${r.year})`, { underline: true });
     doc.fontSize(10).fillColor("#000")
       .text(`Status: ${r.status}   |   % Target: ${dash(m.targetAchievedPct)}   |   ARPU: ${dash(m.arpu)}   CLV: ${dash(m.clv)}   CAC: ${dash(m.cac)}`);
     doc.moveDown(0.3);
     doc.text(`Ringkasan Achievement: ${dash(r.achievementSummary)}`);
     doc.moveDown(0.3);
-    doc.text(`Run: ${dash(r.rgtRun)}`);
-    doc.text(`Grow: ${dash(r.rgtGrow)}`);
-    doc.text(`Transform: ${dash(r.rgtTransform)}`);
+    doc.text(`Narasi 2024: ${dash(r.rgtRun)}`);
+    doc.text(`Narasi 2025: ${dash(r.rgtGrow)}`);
+    doc.text(`Narasi 2026: ${dash(r.rgtTransform)}`);
     doc.text(`Tantangan: ${titles(r.challenges)}`);
     doc.text(`Peluang: ${titles(r.opportunities)}`);
     doc.moveDown();

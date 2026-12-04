@@ -9,6 +9,7 @@ import {
 } from "../../lib/reportForm";
 
 import SalesForm from "./SalesForm";
+import FutureForm from "./FutureForm";
 import FinanceAPForm from "./FinanceAPForm";
 import FinanceARForm from "./FinanceARForm";
 import FinanceDepartmentForm from "./FinanceDepartmentForm";
@@ -163,6 +164,8 @@ export default function ReportFormPage() {
   const formKey = formKeyFor(deptName);
   const FormComponent = formKey ? FORMS[formKey] : null;
   const isSalesDept = formKey === "SalesForm";
+  // 2027 (Future): semua divisi kecuali Sales & Direktur hanya mengisi kata-kata rencana ke depan
+  const isFutureOnly = Number(year) === 2027 && !!FormComponent && formKey !== "OperationalDirectorForm";
   const plantName = (isSuperAdmin ? plants.find((x) => String(x.id) === String(plantId))?.name : user?.plant?.name) || user?.plant?.name || "Cabang Perusahaan";
   const statusLocked = ["LOCKED", "APPROVED"].includes(String(status).toUpperCase()) && !isSuperAdmin;
   const blocked = (ENFORCE_LOCK && statusLocked) || !!loadError || (!isSuperAdmin && !selectedDeptId) || !plantId || !currentDept;
@@ -263,7 +266,7 @@ export default function ReportFormPage() {
             onChange={(e) => switchTo({ year: Number(e.target.value) })}
             className="bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-white font-mono cursor-pointer hover:border-cyan-500 transition"
           >
-            {YEARS.map((y) => <option key={y.year} value={y.year}>{y.year} ({y.label})</option>)}
+            {YEARS.map((y) => <option key={y.year} value={y.year}>{y.year}</option>)}
           </select>
         </div>
 
@@ -301,10 +304,10 @@ export default function ReportFormPage() {
       <div className="bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-4 sm:p-5 shadow-lg space-y-2 mb-6">
         <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs">
           <UploadCloud className="w-4 h-4 text-cyan-400" />
-          <span>Panduan Pengisian — Tahun {year}{phase ? ` · ${phase.label}` : ""}</span>
+          <span>Panduan Pengisian — Tahun {year}</span>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">
-          Isian dan file Excel yang Anda unggah <b>disimpan untuk tahun yang sedang dipilih ({year})</b>. Untuk mengisi tahun lain, ganti tahun di kanan atas lalu isi atau unggah lagi. Kolom file Excel dikenali dari <b>judul kolomnya</b> (Nama/Item, Target, Aktual/Realisasi, Keterangan, dan opsional Tahun), bukan urutannya. Tiap tahun adalah laporan terpisah dan akan tampil pada slide Run (2024), Grow (2025), Transform (2026) dan Future (2027).
+          Isian dan file Excel yang Anda unggah <b>disimpan untuk tahun yang sedang dipilih ({year})</b>. Untuk mengisi tahun lain, ganti tahun di kanan atas lalu isi atau unggah lagi. Kolom file Excel dikenali dari <b>judul kolomnya</b> (Nama/Item, Target, Aktual/Realisasi, Keterangan, dan opsional Tahun), bukan urutannya. Tiap tahun adalah laporan terpisah dan akan tampil pada slide tahunnya masing-masing (2024, 2025, 2026 dan 2027).
         </p>
       </div>
 
@@ -360,8 +363,10 @@ export default function ReportFormPage() {
 
       {loading ? (
         <div className="p-6 bg-slate-900 border border-slate-800 rounded-xl text-center text-xs text-slate-400">Memuat laporan {year}…</div>
+      ) : isFutureOnly ? (
+        <FutureForm form={formView} setForm={setForm} deptName={deptName} />
       ) : FormComponent ? (
-        <FormComponent form={formView} setForm={setForm} year={year} reportId={reportId} attachments={attachments} />
+        <FormComponent form={formView} setForm={setForm} year={year} reportId={reportId} attachments={attachments} plantName={plantName} />
       ) : (
         <div className="p-4 bg-slate-900 border border-slate-700 rounded-xl text-center text-slate-400 space-y-2">
           <p className="text-cyan-400 font-bold">Form untuk departemen ini belum dikonfigurasi.</p>

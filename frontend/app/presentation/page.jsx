@@ -15,7 +15,7 @@ const TONE = {
   OPERATIONAL_HOSPITALITY: { icon: "⚙️", text: "text-blue-300", border: "hover:border-blue-400" },
 };
 const NOTE = {
-  COMMERCIAL: "Omzet vs profit, customer, dan roadmap Run → Grow → Transform.",
+  COMMERCIAL: "Omzet vs profit, customer, dan roadmap 2024 – 2026.",
   DIGITAL_MARKETING: "Campaign, lead generation, dan pertumbuhan digital.",
   PRODUCT_DEVELOPMENT: "Riset, launching produk baru, dan pengujian sampel.",
   FINANCIAL: "Uang: AR/AP, akuntansi, pajak, dan admin tukar faktur.",
@@ -55,7 +55,7 @@ export default function PresentationIndexPage() {
       <div className="space-y-2">
         <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/30">PT Ekasurya Inout Indonesia — Presentation Mode</span>
         <h1 className="text-3xl font-black text-white tracking-wide">{seeAll ? "Pilih Presentasi" : "Presentasi Divisi Kamu"}</h1>
-        <p className="text-xs text-slate-400 font-mono max-w-xl mx-auto">RUN 2024 • GROW 2025 • TRANSFORM 2026 • FUTURE 2027 — dari data yang sudah tersimpan di form.</p>
+        <p className="text-xs text-slate-400 font-mono max-w-xl mx-auto">2024 • 2025 • 2026 • 2027 — dari data yang sudah tersimpan di form.</p>
       </div>
 
       {!isSuper && (

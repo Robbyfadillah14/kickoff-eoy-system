@@ -221,10 +221,9 @@ export default function DashboardPage() {
                       const st = r ? STATUS[r.status] || STATUS.DRAFT : null;
                       const has = r && (filledKeys(r) > 0 || r.achievementSummary);
                       return (
-                        <div key={y} title={r ? `${y} · ${phase} · ${st.label}${has ? "" : " · belum ada isian"}` : `${y} · ${phase} · belum ada laporan`}
+                        <div key={y} title={r ? `${y} · ${st.label}${has ? "" : " · belum ada isian"}` : `${y} · belum ada laporan`}
                           className={`rounded-lg border px-1.5 py-1.5 text-center ${r ? st.cls : "border-dashed border-slate-700 text-slate-600"}`}>
                           <div className="text-xs font-bold">{y}</div>
-                          <div className="text-[9px] uppercase tracking-wider opacity-80">{phase}</div>
                           <div className="text-[9px] mt-0.5">{r ? (has ? st.label : "Kosong") : "—"}</div>
                         </div>
                       );
@@ -272,7 +271,7 @@ export default function DashboardPage() {
                 return (
                   <div key={y} className="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-bold text-white">{y} <span className="text-slate-500 font-normal">· {phaseOf(y)?.phase}</span></div>
+                      <div className="font-bold text-white">{y}</div>
                       {r ? <span className={`px-2 py-0.5 rounded-full border text-[10px] ${st.cls}`}>{st.label}</span> : <span className="text-slate-600">belum ada laporan</span>}
                     </div>
                     {r && (

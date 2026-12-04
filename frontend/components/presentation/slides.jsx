@@ -215,7 +215,7 @@ export function YearBars({ rows, target = 100, height = 430 }) {
 }
 
 export function CoverSlide({ eyebrow, title, subtitle, meta = [], accent = BRAND.cyan }) {
-  const phases = [["2024", "Run", phaseColor("Run")], ["2025", "Grow", phaseColor("Grow")], ["2026", "Transform", phaseColor("Transform")], ["2027", "Future", phaseColor("Future")]];
+  const phases = [["2024", "", phaseColor("Run")], ["2025", "", phaseColor("Grow")], ["2026", "", phaseColor("Transform")], ["2027", "", phaseColor("Future")]];
   return (
     <div className="dk-cover" style={{ height: "100%", position: "relative", display: "flex", flexDirection: "column", justifyContent: "center", gap: 22 }}>
       <div aria-hidden style={{ position: "absolute", right: -30, top: 10, fontSize: 330, fontWeight: 900, letterSpacing: -14, lineHeight: 1, color: "transparent", WebkitTextStroke: "2px var(--dk-ghost, rgba(255,255,255,.07))", userSelect: "none" }}>’27</div>
@@ -240,7 +240,7 @@ export function CoverSlide({ eyebrow, title, subtitle, meta = [], accent = BRAND
 export function JourneySlide({ columns }) {
   return (
     <div>
-      <SlideHead eyebrow="Perjalanan" title="Run → Grow → Transform" />
+      <SlideHead eyebrow="Perjalanan" title="Perjalanan Kinerja 2024 – 2026" />
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${columns.length}, 1fr)`, gap: 20 }}>
         {columns.map((c) => {
           const col = phaseColor(c.phase);
@@ -271,7 +271,7 @@ export function FutureSlide({ outlooks, wins: winsIn = [], risks: risksIn = [], 
   const wins = uniq(winsIn), risks = uniq(risksIn);
   return (
     <div>
-      <SlideHead eyebrow="Tahun 2027 · Future" title="Harapan & inovasi ke depan" color={col} />
+      <SlideHead eyebrow="Tahun 2027" title="Harapan & inovasi ke depan" color={col} />
       <div style={{ display: "grid", gridTemplateColumns: wins.length || risks.length ? "1.5fr 1fr" : "1fr", gap: 20 }}>
         <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
           {outlooks.length

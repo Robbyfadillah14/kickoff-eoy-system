@@ -46,7 +46,7 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
   const journey = ACTUAL_YEARS.map((yr) => {
     const m = y[yr].metrics;
     // isian indikator per tahun ada di slide "Indikator"; kolom ini = RGT fase itu + evaluasi + catatan bebas (dipotong agar muat)
-    const list = [clip(firstText(yr, own[yr]) || "", 120), txt(m[cfg.evaluationKey]) && `Evaluasi: ${clip(txt(m[cfg.evaluationKey]), 120)}`, txt(m.generalNotes) && `Catatan: ${clip(txt(m.generalNotes), 120)}`].filter(Boolean);
+    const list = [txt(m[cfg.evaluationKey]) && `Evaluasi: ${clip(txt(m[cfg.evaluationKey]), 120)}`, txt(m.generalNotes) && `Catatan: ${clip(txt(m.generalNotes), 120)}`].filter(Boolean);
     return { year: yr, phase: phaseOf(yr)?.phase, items: list };
   });
   const f = y[2027];
@@ -63,7 +63,7 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
   const unit = (v) => (v == null ? "—" : v.toLocaleString("id-ID", { maximumFractionDigits: 2 }));
 
   const slides = [
-    { id: "cover", label: "Cover", node: <CoverSlide accent={cfg.accent} eyebrow={cfg.eyebrow} title={`${cfg.title} 2024–2027`} subtitle="Dari fondasi (Run), pertumbuhan (Grow), transformasi (Transform) hingga arah 2027." meta={[plantName || "Plant terpilih", "Run 2024", "Grow 2025", "Transform 2026", "Future 2027"]} /> },
+    { id: "cover", label: "Cover", node: <CoverSlide accent={cfg.accent} eyebrow={cfg.eyebrow} title={`${cfg.title} 2024–2027`} subtitle="Perjalanan kinerja 2024 – 2026 hingga arah 2027." meta={[plantName || "Plant terpilih"]} /> },
     { id: "exec", label: "Ringkasan", node: (
       <div>
         <SlideHead color={cfg.accent} eyebrow={latest ? `Ringkasan ${latest}` : "Ringkasan"} title={`Capaian ${cfg.title}`} right={<Pill pct={latestVal} />}
@@ -72,7 +72,7 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
           <div style={{ display: "grid", gridTemplateColumns: "360px 1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 18 }}>
             <Glass style={{ gridRow: "1 / span 2", display: "grid", placeItems: "center", alignContent: "center", gap: 8 }}>
               <ArcGauge pct={latestVal} size={270} color={cfg.accent} />
-              <div style={{ fontSize: 15, color: BRAND.muted, letterSpacing: 2 }}>{latest} · {phaseOf(latest)?.label?.toUpperCase()}</div>
+              <div style={{ fontSize: 15, color: BRAND.muted, letterSpacing: 2 }}>{latest}</div>
             </Glass>
             <StatTile icon={delta == null || delta >= 0 ? "trendUp" : "trendDown"} color={deltaColor(delta)} label={`Vs ${latest - 1}`} value={ptText(delta)} sub={delta == null ? "Tahun pembanding belum terisi" : `dibanding ${latest - 1}`} spark={<Sparkline values={rows.map((r) => r.value)} color={deltaColor(delta)} target={100} />} />
             <StatTile icon="check" color={BRAND.emerald} label="Item di atas target" value={scored.length ? `${scored.filter((i) => i.pct >= 100).length}/${scored.length}` : "—"} sub={scored.length ? "item mencapai ≥100% target" : "belum ada item bertarget"} />
@@ -96,8 +96,8 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
       </div>) },
     ...(matrix.hasData && dept ? [{ id: "matrix", label: "Indikator", node: <DeptMatrixSlide dept={dept} matrix={matrix} accent={cfg.accent} /> }] : []),
     ...(cfg.deptCode === "DIG_MKT" ? buildDmSlides(data, { accent: cfg.accent, plantName }) : []),
-    { id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> },
-    { id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} hint={data.completeness[2027]?.missing?.length ? `Belum mengisi 2027: ${data.completeness[2027].missing.join(", ")}` : undefined} /> },
+    ...(journey.some((c) => c.items.length) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
+    { id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} hint={data.completeness[2027]?.missing?.length ? `Belum mengisi 2027: ${data.completeness[2027].missing.map((c) => resolveDepartment(c)?.short || c).join(", ")}` : undefined} /> },
     ...(scored.length || outlooks.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
       subtitle={latest ? `${cfg.title} ${latest}: ${pctText(latestVal)} dari target — berikut yang patut dirayakan, dijaga, dan dikejar di 2027.` : undefined}
       winsLabel={scored.length ? "Capaian terbaik" : "Sorotan tahun ini"} watchEmpty={scored.length ? undefined : "Isian berupa catatan — belum ada target angka yang dinilai."}

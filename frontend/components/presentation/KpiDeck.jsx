@@ -194,7 +194,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   const bad = badInfo && !logSlides.some((x) => x.id === "ar-baddebt") ? [{ id: "baddebt", label: "Bad debt", node: <BadDebtSlide year={badInfo.year} list={badInfo.list} accent={cfg.accent} /> }] : [];
   // panel per departemen (klaster) / per indikator (satu divisi)
   const panelItems = solo
-        ? kpiMatrix(data, solo.code).rows.filter((r) => ACTUAL_YEARS.some((yr) => r.cells[yr])).flatMap((r) => {
+    ? kpiMatrix(data, solo.code).rows.filter((r) => ACTUAL_YEARS.some((yr) => r.cells[yr])).flatMap((r) => {
         const lp = solo.code === "ADM_LOG" ? logPanels(data) : solo.code === "FIN_AR" ? arPanels(data) : null;
         if (lp?.[r.key]?.length) return lp[r.key]; // DO / Invoice / Cancel: 3 tahun dari Excel
         const cs = ACTUAL_YEARS.map((yr) => r.cells[yr]);
@@ -218,20 +218,20 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   const money = data.cluster === "FINANCIAL" ? moneyPanels(y, solo) : [];
   const moneySlide = money.length ? [{ id: "money", label: "Angka keuangan", node: <PanelsSlide eyebrow={`${solo ? solo.name : cfg.title} · 2024–2026`} title="Angka keuangan (Rp)" items={money} /> }] : [];
   const slides = [
-    { id: "cover", label: "Cover", node: <CoverSlide accent={cfg.accent} eyebrow={cfg.eyebrow} title={`${solo ? solo.name : cfg.title} 2024–2027`} subtitle={cfg.tagline} meta={[plantName || "Plant terpilih", "Run 2024", "Grow 2025", "Transform 2026", "Future 2027"]} /> },
+    { id: "cover", label: "Cover", node: <CoverSlide accent={cfg.accent} eyebrow={cfg.eyebrow} title={`${solo ? solo.name : cfg.title} 2024–2027`} subtitle={cfg.tagline} meta={[plantName || "Plant terpilih"]} /> },
   ];
 
   if (!deptSlides.length && !logSlides.length && !notesSlides.length) {
     slides.push({ id: "empty", label: "Data", node: <div><SlideHead color={cfg.accent} eyebrow="Data" title={cfg.title} /><Empty hint="Belum ada form departemen di klaster ini yang terisi. Isi lewat form (manual atau upload Excel) lalu muat ulang." /></div> });
   } else {
     slides.push(
+      ...logSlides,
       { id: "dashboard", label: "Dashboard", node: <DashboardSlide title={`${solo ? solo.name : cfg.title} · KPI Dashboard`} plantName={plantName} latest={latest} scores={scores} cur={cur} delta={delta}
           rows={latest ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]).map((r) => ({ dept: d.short, label: r.label, targetLabel: r.targetLabel, cell: r.cells[latest] }))) : []}
           attention={attention} badDebt={badInfo} solo={!!solo}
           completeness={Object.fromEntries(ALL_YEARS.map((yr) => [yr, data.completeness[yr] || null]))}
           filledNote={solo ? `Laporan ${ey} ${y[ey].byDept[solo.code] ? "sudah diisi" : "belum diisi"}.` : `${data.completeness[ey]?.filled ?? 0}/${data.completeness[ey]?.total ?? 0} departemen klaster mengisi laporan ${ey}.`} /> },
       { id: "panels", label: solo ? "Per indikator" : "Per departemen", node: <PanelsSlide eyebrow={`${solo ? solo.name : cfg.title} · 2024–2026`} title={solo ? "Capaian per indikator" : "Capaian per departemen"} items={panelItems} /> },
-      ...logSlides,
       ...moneySlide, ...deptSlides, ...bad, ...notesSlides,
     );
   }

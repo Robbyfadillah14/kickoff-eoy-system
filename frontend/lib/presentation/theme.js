@@ -1,7 +1,7 @@
 /** Brand Ekasurya Group — RUN • GROW • TRANSFORM (dari Branding.jsx) */
 export const BRAND = {
   name: "Ekasurya Group",
-  tagline: "RUN • GROW • TRANSFORM",
+  tagline: "EKASURYA GROUP",
   cyan: "#06b6d4",
   emerald: "#10b981",
   // warna yang berubah menurut tema (terang/gelap) -> CSS variable dengan fallback tema gelap
