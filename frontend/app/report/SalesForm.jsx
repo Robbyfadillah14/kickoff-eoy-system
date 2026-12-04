@@ -115,6 +115,20 @@ export default function SalesForm({ form, setForm }) {
             <span><b>Profit Oriented</b></span>
           </label>
         </div>
+        <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
+          <label className="text-[11px] text-sub block font-medium">Data tahun ini sampai bulan apa?</label>
+          <select
+            value={form.dataUntilMonth || ""}
+            onChange={(e) => setForm({ ...form, dataUntilMonth: e.target.value })}
+            className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-xs text-white"
+          >
+            <option value="">Setahun penuh (Januari – Desember)</option>
+            {["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November"].map((n, i) => (
+              <option key={n} value={i + 1}>Sampai bulan {n}</option>
+            ))}
+          </select>
+          <p className="text-[11px] text-sub">Kalau diisi, slide presentasi menulis <b>"s.d {"{bulan}"}"</b> di samping angka aktual tahun ini, supaya tidak terbaca sebagai total setahun.</p>
+        </div>
       </section>
 
       {/* JIKA PILIH MODE EXCEL */}

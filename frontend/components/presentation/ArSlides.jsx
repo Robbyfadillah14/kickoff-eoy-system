@@ -119,7 +119,7 @@ export function ArDetailContent({ kind, ds }) {
       {["idr", "usd"].map((cur) => (
         <Block key={cur} title={`Pencapaian ${cur.toUpperCase()} per bulan`}>
           <Tbl align={["left", ...ys.map(() => R), R]} head={["Bulan", ...ys.map((y) => `${y} (target ${by[y].target}%)`), "Baris Excel"]}
-            rows={MONTH_LABEL.slice(1).map((lab, i) => [lab, ...ys.map((y) => { const x = by[y].months.find((z) => z.m === i + 1); if (!x || x[cur] == null) return dim("—"); const ok = x[cur] >= by[y].target; return <span key={y} style={{ color: ok ? GOOD : BAD, fontWeight: 700 }}>{fmtDec(x[cur], 2)}% {ok ? "✓" : "✕"}</span>; }), dim(ys.map((y) => by[y].months.find((z) => z.m === i + 1)?.row).filter(Boolean).join(" / ") || "—")])}
+            rows={MONTH_LABEL.slice(1).map((lab, i) => [lab, ...ys.map((y) => { const x = by[y].months.find((z) => z.m === i + 1); if (!x || x[cur] == null) return ""; const ok = x[cur] >= by[y].target; return <span key={y} style={{ color: ok ? GOOD : BAD, fontWeight: 700 }}>{fmtDec(x[cur], 2)}% {ok ? "✓" : "✕"}</span>; }), dim(ys.map((y) => by[y].months.find((z) => z.m === i + 1)?.row).filter(Boolean).join(" / ") || "—")])}
             foot={["Rata-rata", ...ys.map((y) => { const s = collectStatus(by[y], cur); return s ? `${fmtDec(s.avg, 2)}% · ${s.okMonths}/${s.n} bln` : "—"; }), ""]} />
         </Block>
       ))}
@@ -143,13 +143,13 @@ export function ArDetailContent({ kind, ds }) {
       ]} />
       <Block title="Rekap per tahun">
         <Tbl align={["left", R, R, R, "left", "left", "left"]} head={["Tahun", "Total bad debt", "Customer", "Total piutang", "% bad debt", "Target maks", "Status"]}
-          rows={ys.map((y) => { const b = by[y], s = badDebtStatus(b); return [y, <b key="t">{rpShort(b.total)}</b>, b.customers.length, b.outstanding != null ? rpShort(b.outstanding) : dim("belum ada"), b.bdPct != null ? pct1(b.bdPct) : dim("—"), b.targetPct != null ? `${b.targetPct}%` : dim("—"),
-            s?.ok == null ? dim("—") : <b key="s" style={{ color: s.ok ? GOOD : BAD }}>{s.ok ? "Tercapai" : "Tidak tercapai"}</b>]; })} />
+          rows={ys.map((y) => { const b = by[y], s = badDebtStatus(b); return [y, <b key="t">{rpShort(b.total)}</b>, b.customers.length, b.outstanding != null ? rpShort(b.outstanding) : "", b.bdPct != null ? pct1(b.bdPct) : "", b.targetPct != null ? `${b.targetPct}%` : "",
+            s?.ok == null ? "" : <b key="s" style={{ color: s.ok ? GOOD : BAD }}>{s.ok ? "Tercapai" : "Tidak tercapai"}</b>]; })} />
       </Block>
       {ys.map((y) => (
         <Block key={y} title={`Rincian invoice bad debt ${y}`}>
           <Tbl align={["left", "left", "left", R, "left", "left", R]} head={["Customer", "Invoice", "PO", "Amount (Rp)", "PIC Sales", "Keterangan", "Baris Excel"]}
-            rows={by[y].rows.map((x) => [x.customer, x.invoice, x.po, `${new Intl.NumberFormat("id-ID").format(Math.round(x.amount))}`, x.pic, x.remark || dim("—"), dim(x.row)])}
+            rows={by[y].rows.map((x) => [x.customer, x.invoice, x.po, `${new Intl.NumberFormat("id-ID").format(Math.round(x.amount))}`, x.pic, x.remark || "", dim(x.row)])}
             foot={["Total", "", "", new Intl.NumberFormat("id-ID").format(Math.round(by[y].total)), "", "", ""]} />
         </Block>
       ))}
@@ -164,7 +164,7 @@ export function ArDetailContent({ kind, ds }) {
     {ys.map((y) => (
       <Block key={y} title={`Customer bad debt ${y}`}>
         <Tbl align={["left", R, R, "left", "left", R]} head={["Customer", "Amount", "Porsi", "PIC Sales", "Keterangan", "Baris Excel"]}
-          rows={by[y].customers.map((x) => [x.name, rpShort(x.amount), `${fmtDec((x.amount / by[y].total) * 100, 0)}%`, x.pic, x.remarks.join("; ") || dim("—"), dim(x.rowsAt.join(", "))])}
+          rows={by[y].customers.map((x) => [x.name, rpShort(x.amount), `${fmtDec((x.amount / by[y].total) * 100, 0)}%`, x.pic, x.remarks.join("; ") || "", dim(x.rowsAt.join(", "))])}
           foot={["Total", rpShort(by[y].total), "100%", "", "", ""]} />
       </Block>
     ))}
@@ -180,21 +180,23 @@ function ArCard({ icon, color, label, value, status, statusText, sub, chip, chip
         <IconBubble name={icon} color={color} size={32} />
         <div style={{ flex: 1, fontSize: 14, letterSpacing: 2.5, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase", lineHeight: 1.25 }}>{label}</div>
         {status != null && <span style={{ fontSize: 13, fontWeight: 800, color, background: `${color}1f`, border: `1px solid ${color}66`, borderRadius: 99, padding: "4px 12px", whiteSpace: "nowrap" }}>{statusText}</span>}
-        <InfoBtn onClick={onInfo} color={color} />
+        {onInfo && <InfoBtn onClick={onInfo} color={color} />}
       </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
-        <div style={{ fontSize: fitSize(value, 40, 26), fontWeight: 850, letterSpacing: -2, lineHeight: 1, whiteSpace: "nowrap" }}>{value}</div>
-        {years?.length > 1 && (
-          <div style={{ display: "flex", gap: 8, flex: 1, minWidth: 0, justifyContent: "flex-end" }}>
-            {years.map((x) => (
-              <div key={x.y} style={{ flex: "1 1 0", maxWidth: 150, minWidth: 0, background: `${x.c}14`, border: `1px solid ${x.c}55`, borderRadius: 10, padding: "3px 10px" }}>
-                <div style={{ fontSize: 11, letterSpacing: 1.5, fontWeight: 800, color: x.c, whiteSpace: "nowrap" }}>{x.y}{x.note ? <span style={{ color: BRAND.muted, fontWeight: 600, letterSpacing: 0 }}> {x.note}</span> : null}</div>
-                <div style={{ fontSize: 17, fontWeight: 850, lineHeight: 1.15, whiteSpace: "nowrap" }}>{x.v}</div>
+      {years?.length > 1 ? (
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${years.length}, 1fr)`, gap: 10 }}>
+          {years.map((x, i) => {
+            const last = i === years.length - 1;
+            return (
+              <div key={x.y} style={{ minWidth: 0, background: `${x.c}${last ? "24" : "12"}`, border: `1px solid ${x.c}${last ? "99" : "44"}`, borderRadius: 12, padding: "8px 12px" }}>
+                <div style={{ fontSize: 13, letterSpacing: 2, fontWeight: 800, color: x.c, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.y}{x.note ? <span style={{ color: BRAND.muted, fontWeight: 600, letterSpacing: 0 }}> · {x.note}</span> : null}</div>
+                <div style={{ fontSize: fitSize(String(x.v), 36, 24), fontWeight: 850, letterSpacing: -1.5, lineHeight: 1.1, whiteSpace: "nowrap" }}>{x.v}</div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div style={{ fontSize: fitSize(value, 40, 26), fontWeight: 850, letterSpacing: -2, lineHeight: 1, whiteSpace: "nowrap" }}>{value}</div>
+      )}
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         {chip && <span style={{ fontSize: 14, fontWeight: 800, color: chipColor || color, background: `${chipColor || color}1f`, borderRadius: 99, padding: "3px 12px", whiteSpace: "nowrap" }}>{chip}</span>}
         <span style={{ fontSize: 15, color: BRAND.muted, lineHeight: 1.35 }}>{sub}</span>
@@ -225,7 +227,7 @@ function ArKeySlide({ ds, accent }) {
       status: s.ok, statusText: s.ok ? "✓ Tercapai" : "✕ Di bawah target",
       sub: `${s.okMonths} dari ${s.n} bulan ≥ ${s.target}% · terendah ${s.worst.label} ${fmtDec(s.worst[cur], 1)}%`,
       chip: `${sgnPt(s.gap)} vs target`, chipColor: s.ok ? GOOD : WARN,
-      years: yearChips(cy.map((yy) => { const sy = collectStatus(ds.collect.byYear[yy], cur); return { y: yy, v: sy ? `${fmtDec(sy.avg, 1)}%` : "—", note: sy?.partial ? `s/d ${sy.lastLabel}` : "" }; }), color) });
+      years: yearChips(cy.map((yy) => { const sy = collectStatus(ds.collect.byYear[yy], cur); return { y: yy, v: sy ? `${fmtDec(sy.avg, 1)}%` : "—", note: sy?.partial ? `s/d ${sy.lastLabel}` : "" }; }).filter((x) => x.v !== "—"), color) });
   }
 
   const by = ds.badDebt.byYear, bys = byc(ds), bl = bys[bys.length - 1];
@@ -234,13 +236,14 @@ function ArKeySlide({ ds, accent }) {
     const color = st?.ok === false ? BAD : st?.ok ? GOOD : WARN;
     cards.push({ cid: "bd", kind: "baddebt", icon: "alert", color, label: `Bad debt · ${bl}`, value: rpShort(b.total),
       status: st?.ok, statusText: st?.ok ? "✓ Tercapai" : "✕ Tidak tercapai",
-      sub: `${b.customers.length} customer · ${b.rows.length} invoice${b.bdPct != null ? ` · ${fmtDec(b.bdPct, 1)}% dari piutang` : ""}${b.targetPct != null ? ` · target maks ${b.targetPct}%` : ""}${st?.ok == null && b.targetPct != null ? " · total piutang belum diisi" : ""}`,
+      sub: `${b.customers.length} customer · ${b.rows.length} invoice${b.bdPct != null ? ` · ${fmtDec(b.bdPct, 1)}% dari piutang` : ""}${b.targetPct != null ? ` · target maks ${b.targetPct}%` : ""}`,
       chip: b.bdPct != null && b.targetPct != null ? `${sgnPt(b.bdPct - b.targetPct)} vs target` : null, chipColor: st?.ok ? GOOD : BAD,
       years: yearChips(bys.map((yy) => ({ y: yy, v: rpShort(by[yy].total), note: "" })), color) });
     cards.push({ cid: "cust", kind: "customers", icon: "layers", color: BRAND.cyan, label: `Konsentrasi bad debt · ${bl}`, value: `${fmtDec((b.customers[0].amount / b.total) * 100, 0)}%`,
-      sub: `${clipTxt(b.customers[0].name, 34)} · ${rpShort(b.customers[0].amount)}${b.customers[0].remarks[0] ? ` · ${clipTxt(b.customers[0].remarks[0], 40)}` : ""}`,
+      sub: `${clipTxt(b.customers[0].name, 28)} · ${rpShort(b.customers[0].amount)}${b.customers[0].remarks[0] ? ` · ${clipTxt(b.customers[0].remarks[0], 22)}` : ""}`,
       years: yearChips(bys.map((yy) => { const t = by[yy].customers[0]; return { y: yy, v: `${fmtDec((t.amount / by[yy].total) * 100, 0)}%`, note: clipTxt(t.name.split(",")[0], 12) }; }), BRAND.cyan) });
   }
+
 
   const arrow = (a) => a.join(" → ");
   const line = (cur, nm) => { const sy = cy.map((yy) => ({ yy, s: collectStatus(ds.collect.byYear[yy], cur) })).filter((x) => x.s); if (!sy.length) return null; const l = sy[sy.length - 1]; const oks = sy.filter((x) => x.s.ok).map((x) => x.yy); return `${nm}: ${arrow(sy.map((x) => `${fmtDec(x.s.avg, 1)}%`))} (${sy.map((x) => x.yy).join("/")}${l.s.partial ? `, ${l.yy} s/d ${l.s.lastLabel}` : ""}), target ≥${l.s.target}% — ${oks.length ? `tercapai di ${oks.join(", ")}` : "belum tercapai"}.`; };
@@ -253,7 +256,7 @@ function ArKeySlide({ ds, accent }) {
       <SlideHead color={accent} eyebrow="Finance AR" title="Poin penting Finance AR" sub="Dihitung otomatis dari Excel. Klik ⓘ untuk sumber dan cara hitung." />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr auto", gap: 16, alignContent: "stretch", minHeight: 0 }}>
         <PrintCss />
-        {cards.map((c, i) => <div key={c.cid} style={{ display: "flex", flexDirection: "column", minHeight: 0, gridColumn: cards.length % 2 === 1 && i === cards.length - 1 ? "1 / -1" : "auto" }}><ArCard {...c} onInfo={() => setOpen(c.cid)} /></div>)}
+        {cards.map((c, i) => <div key={c.cid} style={{ display: "flex", flexDirection: "column", minHeight: 0, gridColumn: cards.length % 2 === 1 && i === cards.length - 1 ? "1 / -1" : "auto" }}><ArCard {...c} onInfo={c.noInfo ? undefined : () => setOpen(c.cid)} /></div>)}
         {summary && <div style={{ gridColumn: "1 / -1" }}><Insight color={accent} label="Ringkasan 2024–2026">{summary}</Insight></div>}
         {cur && <DetailPopup title={cur.label} sub="Rincian sumber dan perhitungan" onClose={() => setOpen(null)}><ArDetailContent kind={cur.kind} ds={ds} /></DetailPopup>}
       </div>
@@ -282,7 +285,7 @@ function ArTrendSlide({ ds, accent }) {
   });
   return (
     <div>
-      <SlideHead color={accent} eyebrow="Finance AR" title="Pencapaian piutang per bulan" sub={`Persen tertagih tiap bulan dibanding target ${tg}%. Bulan kosong = belum diisi.`} />
+      <SlideHead color={accent} eyebrow="Finance AR" title="Pencapaian piutang per bulan" sub={`Persen tertagih tiap bulan dibanding target ${tg}%.`} />
       <div style={{ display: "grid", gridTemplateColumns: panels.length > 1 ? "1fr 1fr" : "1fr", gridTemplateRows: "1fr auto", gap: 16, minHeight: 0 }}>
         <PrintCss />
         {panels.map((p) => (
@@ -316,7 +319,7 @@ function ArBadDebtSlide({ ds, accent }) {
   const facts = [
     `Bad debt per tahun: ${ys.map((y) => `${y} ${rpShort(by[y].total)}`).join(" → ")}.`,
     `${ly}: ${n} customer; terbesar ${b.customers[0].name.split(",")[0]} ${rpShort(b.customers[0].amount)} (${fmtDec((b.customers[0].amount / b.total) * 100, 0)}%).`,
-    b.bdPct != null && b.targetPct != null ? `${ly}: ${fmtDec(b.bdPct, 1)}% dari piutang, target maks ${b.targetPct}% — ${b.bdPct <= b.targetPct ? "tercapai" : "tidak tercapai"}.` : b.targetPct != null ? `Target ${ly}: maks ${b.targetPct}% (total piutang tahun ini belum diisi di Excel, jadi belum dinilai).` : null,
+    b.bdPct != null && b.targetPct != null ? `${ly}: ${fmtDec(b.bdPct, 1)}% dari piutang, target maks ${b.targetPct}% — ${b.bdPct <= b.targetPct ? "tercapai" : "tidak tercapai"}.` : b.targetPct != null ? `Target ${ly}: maks ${b.targetPct}%.` : null,
     b.wo != null ? `Write-off ${ly}: ${rpShort(b.wo)}${b.woNote ? ` (${b.woNote})` : ""}.` : null,
   ].filter(Boolean);
   return (
@@ -331,10 +334,10 @@ function ArBadDebtSlide({ ds, accent }) {
           </div>
           <BarChart w={460} h={200} labels={ys.map(String)} series={series} fmtTick={(v) => rpShort(v).replace("Rp ", "")} fmtVal={(v) => rpShort(v).replace("Rp ", "")} />
           <div style={{ display: "grid", gap: 3 }}>
-            {lines.map((l) => (
+            {lines.filter((l) => l.b.bdPct != null || l.b.targetPct != null || l.st?.ok != null).map((l) => (
               <div key={l.y} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
                 <b style={{ width: 42 }}>{l.y}</b>
-                <span style={{ flex: 1, color: BRAND.muted }}>{l.b.bdPct != null ? `${fmtDec(l.b.bdPct, 1)}% dari piutang` : "total piutang belum ada"}{l.b.targetPct != null ? ` · target maks ${l.b.targetPct}%` : " · target belum ada"}</span>
+                <span style={{ flex: 1, color: BRAND.muted }}>{[l.b.bdPct != null ? `${fmtDec(l.b.bdPct, 1)}% dari piutang` : "", l.b.targetPct != null ? `target maks ${l.b.targetPct}%` : ""].filter(Boolean).join(" · ")}</span>
                 {l.st?.ok != null && <b style={{ color: l.st.ok ? GOOD : BAD }}>{l.st.ok ? "✓ Tercapai" : "✕ Tidak tercapai"}</b>}
               </div>
             ))}
