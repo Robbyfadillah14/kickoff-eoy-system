@@ -50,7 +50,7 @@ export function notesFor(data, deptCode, yr) {
 
 function NotesSlide({ data, dept, accent }) {
   const [open, setOpen] = useState(false);
-  const cols = YEARS.map((yr) => ({ yr, phase: phaseOf(yr)?.phase, label: phaseOf(yr)?.label, entries: notesFor(data, dept.code, yr) }));
+  const cols = YEARS.map((yr) => ({ yr, phase: phaseOf(yr)?.phase, label: phaseOf(yr)?.label, entries: notesFor(data, dept.code, yr) })).filter((c) => c.entries.length); // tahun tanpa isian tidak ditampilkan
   const total = cols.reduce((s, c) => s + c.entries.length, 0);
   return (
     <div>
@@ -58,7 +58,7 @@ function NotesSlide({ data, dept, accent }) {
       <SlideHead color={accent} eyebrow={dept.name} title="Catatan & isian divisi"
         sub="Semua yang diketik staf di form, per tahun."
         right={<button type="button" className="hr-noprint" onClick={() => setOpen(true)} style={{ border: `2px solid ${accent}`, background: `${accent}1a`, color: accent, fontWeight: 800, fontSize: 15, borderRadius: 99, padding: "8px 18px", cursor: "pointer" }}>Lihat semua teks lengkap</button>} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, minHeight: 0 }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols.length)}, 1fr)`, gap: 16, minHeight: 0 }}>
         {cols.map((c) => {
           const col = phaseColor(c.phase);
           const shown = c.entries.slice(0, 4), more = c.entries.length - shown.length;
@@ -76,7 +76,7 @@ function NotesSlide({ data, dept, accent }) {
                     ? <div style={{ fontSize: 17, lineHeight: 1.4 }}>{cut(en.items[0], per)}</div>
                     : <ul style={{ margin: 0, paddingLeft: 18, fontSize: 17, lineHeight: 1.4 }}>{en.items.slice(0, 3).map((t, k) => <li key={k}>{cut(t, 70)}</li>)}{en.items.length > 3 ? <li style={{ color: BRAND.muted }}>+{en.items.length - 3} lainnya</li> : null}</ul>}
                 </div>
-              )) : <div style={{ fontSize: 15, color: BRAND.muted, fontStyle: "italic", paddingTop: 6 }}>Belum ada isian teks untuk {c.yr}.</div>}
+              )) : null}
               {more > 0 && <div style={{ fontSize: 14, color: BRAND.muted }}>+{more} isian lain (lihat semua teks lengkap)</div>}
             </Glass>
           );
@@ -102,10 +102,9 @@ function NotesSlide({ data, dept, accent }) {
   );
 }
 
-/** [] bila tidak ada isian teks sama sekali. Hanya mode satu divisi. */
-export function buildNotesSlides(data, { solo, accent } = {}) {
-  if (!solo) return [];
-  const any = YEARS.some((yr) => notesFor(data, solo.code, yr).length);
-  if (!any) return [];
-  return [{ id: "notes", label: "Catatan & isian", node: <NotesSlide data={data} dept={solo} accent={accent} /> }];
+/** [] bila tidak ada isian teks sama sekali. Mode satu divisi: 1 slide; mode klaster (depts): 1 slide per departemen yang punya isian. */
+export function buildNotesSlides(data, { solo, depts, accent } = {}) {
+  const has = (d) => YEARS.some((yr) => notesFor(data, d.code, yr).length);
+  if (solo) return has(solo) ? [{ id: "notes", label: "Catatan & isian", node: <NotesSlide data={data} dept={solo} accent={accent} /> }] : [];
+  return (depts || []).filter(has).map((d) => ({ id: `notes-${d.code}`, label: `Catatan · ${d.short}`, node: <NotesSlide data={data} dept={d} accent={accent} /> }));
 }

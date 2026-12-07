@@ -218,7 +218,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     }
     if (badYears.length) badInfo = badYears[badYears.length - 1];
   }
-  const notesSlides = buildNotesSlides(data, { solo, accent: cfg.accent });
+  const notesSlides = buildNotesSlides(data, { solo, depts: feeders, accent: cfg.accent });
   const bad = badYears.length && !logSlides.some((x) => x.id === "ar-baddebt") ? badYears.map((b) => ({ id: `baddebt-${b.year}`, label: `Bad debt ${b.year}`, node: <BadDebtSlide year={b.year} list={b.list} accent={cfg.accent} /> })) : [];
   // panel per departemen (klaster) / per indikator (satu divisi)
   const panelItems = solo
