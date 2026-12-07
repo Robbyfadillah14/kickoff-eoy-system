@@ -61,19 +61,47 @@ export function DeptMatrixSlide({ dept, matrix, accent, support }) {
 }
 
 /** tabel target–aktual dari upload Excel (per departemen, tahun terbaru yang punya baris) */
-function ExcelSlide({ dept, year, items, accent }) {
-  const rows = items.map((p) => ({ ...p, t: toNum(p.target), a: toNum(p.actual) })).filter((p) => p.t !== 0 || p.a !== 0 || txt(p.note)).map((p) => ({ ...p, pct: p.t > 0 ? (p.a / p.t) * 100 : null }));
+function ExcelSlide({ dept, yearsItems, accent }) {
   const unit = (v) => v.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+  const norm = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const years = yearsItems.map((x) => x.year);
+  const byName = new Map();
+  yearsItems.forEach(({ year, items }) => {
+    items.map((p) => ({ ...p, t: toNum(p.target), a: toNum(p.actual) })).filter((p) => p.t !== 0 || p.a !== 0 || txt(p.note)).forEach((p) => {
+      const k = norm(p.name);
+      if (!byName.has(k)) byName.set(k, { name: p.name, note: "", cells: {} });
+      const row = byName.get(k);
+      if (p.note && !row.note) row.note = p.note;
+      row.cells[year] = { ...p, pct: p.t > 0 ? (p.a / p.t) * 100 : null };
+    });
+  });
+  const rows = [...byName.values()];
+  const cols = `320px ${years.map(() => "1fr").join(" ")}`;
+  const single = years.length === 1;
   return (
     <div>
-      <SlideHead color={accent} eyebrow={`${dept.name} · ${year}`} title="Detail dari file Excel" />
-      <div style={{ display: "grid", gap: rows.length > 5 ? 16 : 26, alignContent: "center" }}>
-        {rows.slice(0, 8).map((p, k) => { const s = statusOf(p.pct); return (
-          <div key={k} style={{ display: "grid", gridTemplateColumns: "320px 1fr 210px", alignItems: "center", gap: 20, fontSize: 20 }}>
-            <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}{p.note ? <div style={{ fontSize: 12, color: BRAND.muted, overflow: "hidden", textOverflow: "ellipsis" }}>{clip(p.note, 60)}</div> : null}</div>
-            <div style={{ height: 18, background: BRAND.line, borderRadius: 99, overflow: "hidden" }}>{p.pct != null && <div style={{ width: `${Math.min(100, p.pct)}%`, height: "100%", background: s.color, borderRadius: 99 }} />}</div>
-            <div style={{ textAlign: "right", fontWeight: 700, color: p.pct == null ? BRAND.text : s.color }}>{p.pct == null ? unit(p.a) : `${p.pct.toFixed(1)}%`}<div style={{ fontSize: 12, color: BRAND.muted, fontWeight: 400 }}>{unit(p.a)} / {unit(p.t)}</div></div>
-          </div>); })}
+      <SlideHead color={accent} eyebrow={`${dept.name} · ${years.join(" · ")}`} title="Detail dari file Excel" />
+      <div style={{ display: "grid", gap: rows.length > 5 ? 12 : 20, alignContent: "center" }}>
+        <div style={{ display: "grid", gridTemplateColumns: cols, gap: 20, fontSize: 13, letterSpacing: 2, color: BRAND.muted }}>
+          <div>PARAMETER</div>
+          {years.map((yy) => <div key={yy} style={{ textAlign: "center" }}>{yy}</div>)}
+        </div>
+        {rows.slice(0, 8).map((r, k) => (
+          <div key={k} style={{ display: "grid", gridTemplateColumns: cols, alignItems: "center", gap: 20, fontSize: 18 }}>
+            <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}{r.note ? <div style={{ fontSize: 12, color: BRAND.muted, overflow: "hidden", textOverflow: "ellipsis" }}>{clip(r.note, 60)}</div> : null}</div>
+            {years.map((yy) => {
+              const c = r.cells[yy];
+              if (!c) return <div key={yy} aria-hidden />;
+              const s = statusOf(c.pct);
+              return (
+                <div key={yy} style={{ textAlign: "center" }}>
+                  {c.pct != null && <div style={{ height: 10, background: BRAND.line, borderRadius: 99, overflow: "hidden", marginBottom: 6 }}><div style={{ width: `${Math.min(100, c.pct)}%`, height: "100%", background: s.color, borderRadius: 99 }} /></div>}
+                  <div style={{ fontWeight: 700, color: c.pct == null ? BRAND.text : s.color }}>{c.pct == null ? unit(c.a) : `${c.pct.toFixed(1)}%`}</div>
+                  <div style={{ fontSize: 12, color: BRAND.muted }}>{unit(c.a)} / {unit(c.t)}</div>
+                </div>
+              );
+            })}
+          </div>))}
         {rows.length > 8 && <div style={{ color: BRAND.muted, fontSize: 13 }}>+{rows.length - 8} baris lain ada di file</div>}
       </div>
     </div>
@@ -148,13 +176,9 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   const logSlides = [];
   for (const d of feeders) {
     const m = kpiMatrix(data, d.code);
-    let excelYear = null, items = [];
-    for (const yr of [...ACTUAL_YEARS].reverse()) {
-      const it = excelItems(y[yr].byDept[d.code]?.metrics);
-      if (it.length) { excelYear = yr; items = it; break; }
-    }
+    const yearsItems = ACTUAL_YEARS.map((yr) => ({ year: yr, items: excelItems(y[yr].byDept[d.code]?.metrics) })).filter((x) => x.items.length);
     if (m.hasData) deptSlides.push({ id: `d-${d.code}`, label: d.short, node: <DeptMatrixSlide dept={d} matrix={m} accent={cfg.accent} support={!ownCluster(d)} /> });
-    if (items.length) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} year={excelYear} items={items} accent={cfg.accent} /> });
+    if (yearsItems.length) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={cfg.accent} /> });
     if (d.code === "HR_MR") deptSlides.push(...buildHrSlides(data, { accent: cfg.accent }));
     if (d.code === "ADM_LOG") logSlides.push(...buildLogSlides(data, { accent: cfg.accent }));
     if (d.code === "FIN_AR") logSlides.push(...buildArSlides(data, { accent: cfg.accent }));
