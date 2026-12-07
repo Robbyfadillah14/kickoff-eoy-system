@@ -38,21 +38,23 @@ function Cell({ c, future }) {
 /** satu departemen x empat tahun */
 export function DeptMatrixSlide({ dept, matrix, accent, support }) {
   const rows = matrix.rows.filter((r) => ALL_YEARS.some((y) => r.cells[y])).slice(0, 8);
-  const grid = "290px 96px repeat(4, 1fr)";
+  const yrs = ALL_YEARS.filter((y) => rows.some((r) => r.cells[y])); // tahun tanpa isian tidak ditampilkan
+  const few = rows.length <= 3;
+  const grid = yrs.length <= 2 ? `1fr 110px repeat(${Math.max(1, yrs.length)}, 280px)` : `290px 96px repeat(${yrs.length}, 1fr)`;
   return (
     <div>
-      <SlideHead color={accent} eyebrow={support ? `${dept.name} · data pendukung` : dept.name} title="Target & capaian 2024–2027"
-        right={<span style={{ fontSize: 12, color: BRAND.muted }}>✓ tercapai · ✕ belum · • informasi · ◆ rencana 2027</span>} />
+      <SlideHead color={accent} eyebrow={support ? `${dept.name} · data pendukung` : dept.name} title={`Target & capaian ${yrs.length > 1 ? `${yrs[0]}–${yrs[yrs.length - 1]}` : yrs[0] ?? ""}`}
+        right={<span style={{ fontSize: 12, color: BRAND.muted }}>✓ tercapai · ✕ belum · • informasi{yrs.includes(2027) ? " · ◆ rencana 2027" : ""}</span>} />
       <div style={{ display: "grid", gridTemplateColumns: grid, gap: "0 14px", padding: "0 18px 10px", fontSize: 12, letterSpacing: 2, fontWeight: 700, textTransform: "uppercase" }}>
         <span style={{ color: BRAND.muted }}>Indikator</span><span style={{ color: BRAND.muted }}>Target</span>
-        {ALL_YEARS.map((y) => <span key={y} style={{ color: phaseColor(phaseOf(y)?.phase) }}>{y} · {phaseOf(y)?.label}</span>)}
+        {yrs.map((y) => <span key={y} style={{ color: phaseColor(phaseOf(y)?.phase) }}>{y}</span>)}
       </div>
-      <div style={{ display: "grid", gap: rows.length > 6 ? 6 : 9 }}>
+      <div style={{ display: "grid", gap: few ? 14 : rows.length > 6 ? 6 : 9, alignContent: "start" }}>
         {rows.map((r) => (
-          <Glass key={r.key} style={{ padding: "11px 18px", display: "grid", gridTemplateColumns: grid, gap: "0 14px", alignItems: "center", minHeight: rows.length > 6 ? 48 : 56, boxSizing: "border-box" }}>
-            <div style={{ fontSize: 20, lineHeight: 1.25 }}>{r.label}</div>
+          <Glass key={r.key} style={{ padding: "11px 18px", display: "grid", gridTemplateColumns: grid, gap: "0 14px", alignItems: "center", minHeight: few ? 92 : rows.length > 6 ? 48 : 56, boxSizing: "border-box" }}>
+            <div style={{ fontSize: few ? 26 : 20, lineHeight: 1.25 }}>{r.label}</div>
             <div style={{ fontSize: 14, color: BRAND.muted }}>{r.targetLabel || "—"}</div>
-            {ALL_YEARS.map((y) => <Cell key={y} c={r.cells[y]} future={y === 2027} />)}
+            {yrs.map((y) => <Cell key={y} c={r.cells[y]} future={y === 2027} />)}
           </Glass>
         ))}
       </div>
@@ -182,8 +184,10 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data));
     if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={cfg.accent} /> });
     if (d.code === "HR_MR") deptSlides.push(...buildHrSlides(data, { accent: cfg.accent }));
-    if (d.code === "ADM_LOG") logSlides.push(...buildLogSlides(data, { accent: cfg.accent }));
-    if (d.code === "FIN_AR") logSlides.push(...buildArSlides(data, { accent: cfg.accent }));
+    // mode klaster: slide detail tiap divisi mengikuti matriks divisinya (tidak melompat ke depan dashboard); mode satu divisi tetap di depan
+    if (d.code === "ADM_LOG") (solo ? logSlides : deptSlides).push(...buildLogSlides(data, { accent: cfg.accent }));
+    if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: cfg.accent }));
+    if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: cfg.accent }));
   }
 
   // perjalanan: teks evaluasi per departemen + RGT dari laporan
@@ -218,7 +222,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     }
     if (badYears.length) badInfo = badYears[badYears.length - 1];
   }
-  const notesSlides = buildNotesSlides(data, { solo, depts: feeders, accent: cfg.accent });
+  const notesSlides = solo ? buildNotesSlides(data, { solo, accent: cfg.accent }) : []; // klaster: catatan sudah menempel di grup tiap divisi
   const bad = badYears.length && !logSlides.some((x) => x.id === "ar-baddebt") ? badYears.map((b) => ({ id: `baddebt-${b.year}`, label: `Bad debt ${b.year}`, node: <BadDebtSlide year={b.year} list={b.list} accent={cfg.accent} /> })) : [];
   // panel per departemen (klaster) / per indikator (satu divisi)
   const panelItems = solo
@@ -229,7 +233,9 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
         const lastC = [...cs].reverse().find(Boolean);
         const hasVal = cs.some((c) => c && c.value != null), hasMet = cs.some((c) => c && c.met != null);
         const base = { key: r.key, title: r.label, tag: r.targetLabel ? `target ${r.targetLabel}` : undefined, label: `${latest ?? ""}`, value: clip(lastC?.display ?? "—", 12), icon: "target" };
-        if (hasVal) { const vals = cs.map((c) => (c && c.value != null ? c.value : null)); return { ...base, numeric: true, values: vals, max: r.kind === "pct" ? Math.max(100, ...vals.map((v) => v ?? 0)) : Math.max(1, ...vals.map((v) => v ?? 0)) * 1.15, fmt: (v) => (r.kind === "pct" ? `${Math.round(v)}%` : `${Math.round(v * 10) / 10}`) }; }
+        if (hasVal) { const vals = cs.map((c) => (c && c.value != null ? c.value : null)); const tg = parseFloat(String(r.targetLabel || "").replace(",", ".").match(/\d+(?:\.\d+)?/)?.[0]), top = Math.max(0, ...vals.map((v) => v ?? 0), Number.isFinite(tg) ? tg : 0);
+          const small = r.kind === "pct" && top <= 25; // target kecil (mis. ≤ 2%): skala 0–100 membuat batang tak terlihat
+          return { ...base, numeric: true, values: vals, max: r.kind === "pct" ? (small ? top * 1.6 : Math.max(100, top)) : Math.max(1, top) * 1.15, fmt: (v) => (r.kind === "pct" ? (v < 10 ? `${Math.round(v * 100) / 100}%` : `${Math.round(v)}%`) : `${Math.round(v * 10) / 10}`) }; }
         if (hasMet) return { ...base, numeric: true, values: cs.map((c) => (c && c.met != null ? (c.met ? 100 : 35) : null)), max: 100, fmt: (v) => (v >= 100 ? "✓" : "✕") };
         return { ...base, text: clip(lastC?.raw ?? "", 150) };
       })
@@ -243,6 +249,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
         return vs.some((v) => v != null) ? { ...base, numeric: true, values: vs, max: 100, fmt: (v) => `${Math.round(v)}%` } : { ...base, text: clip(ev || "Isian informasi (tanpa target angka).", 150) };
       }).filter(Boolean);
 
+  const panelHas = panelItems.some((it) => (it.numeric ? (it.series || [{ values: it.values }]).some((sr) => (sr.values || []).some((v) => v != null)) : !!it.text));
   const money = data.cluster === "FINANCIAL" ? moneyPanels(y, solo) : [];
   const moneySlide = money.length ? [{ id: "money", label: "Angka keuangan", node: <PanelsSlide eyebrow={`${solo ? solo.name : cfg.title} · 2024–2026`} title="Angka keuangan (Rp)" items={money} /> }] : [];
   const slides = [
@@ -254,19 +261,19 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   } else {
     slides.push(
       ...logSlides,
-      { id: "dashboard", label: "Dashboard", node: <DashboardSlide title={`${solo ? solo.name : cfg.title} · KPI Dashboard`} plantName={plantName} latest={latest} scores={scores} cur={cur} delta={delta}
+      ...(latest ? [{ id: "dashboard", label: "Dashboard", node: <DashboardSlide title={`${solo ? solo.name : cfg.title} · KPI Dashboard`} plantName={plantName} latest={latest} scores={scores} cur={cur} delta={delta}
           rows={latest ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]).map((r) => ({ dept: d.short, label: r.label, targetLabel: r.targetLabel, cell: r.cells[latest] }))) : []}
           attention={attention} badDebt={badInfo} solo={!!solo}
           completeness={Object.fromEntries(ALL_YEARS.map((yr) => [yr, data.completeness[yr] || null]))}
-          filledNote={solo ? `Laporan ${ey} ${y[ey].byDept[solo.code] ? "sudah diisi" : "belum diisi"}.` : `${data.completeness[ey]?.filled ?? 0}/${data.completeness[ey]?.total ?? 0} departemen klaster mengisi laporan ${ey}.`} /> },
-      { id: "panels", label: solo ? "Per indikator" : "Per departemen", node: <PanelsSlide eyebrow={`${solo ? solo.name : cfg.title} · 2024–2026`} title={solo ? "Capaian per indikator" : "Capaian per departemen"} items={panelItems} /> },
+          filledNote={solo ? `Laporan ${ey} ${y[ey].byDept[solo.code] ? "sudah diisi" : "belum diisi"}.` : `${data.completeness[ey]?.filled ?? 0}/${data.completeness[ey]?.total ?? 0} departemen klaster mengisi laporan ${ey}.`} /> }] : []),
+      ...(panelHas ? [{ id: "panels", label: solo ? "Per indikator" : "Per departemen", node: <PanelsSlide eyebrow={`${solo ? solo.name : cfg.title} · 2024–2026`} title={solo ? "Capaian per indikator" : "Capaian per departemen"} items={panelItems} /> }] : []),
       ...moneySlide, ...deptSlides, ...bad, ...notesSlides,
     );
   }
 
   slides.push(
     ...(journey.some((c) => c.items.length) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
-    { id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} hint={!solo && data.completeness[2027]?.missing?.length ? `Belum mengisi 2027: ${data.completeness[2027].missing.map((c) => resolveDepartment(c)?.short || c).join(", ")}` : undefined} /> },
+    ...(outlooks.length || wins.length || risks.length ? [{ id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} hint={!solo && data.completeness[2027]?.missing?.length ? `Belum mengisi 2027: ${data.completeness[2027].missing.map((c) => resolveDepartment(c)?.short || c).join(", ")}` : undefined} /> }] : []),
     ...(latest && cur?.total > 0 || outlooks.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
       subtitle={cur && cur.total > 0 ? `${solo ? solo.name : cfg.title} ${latest}: ${cur.ok} dari ${cur.total} indikator bertarget tercapai — yang patut dirayakan, dijaga, dan dikejar di 2027.` : undefined}
       wins={latest ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]?.met === true).map((r) => clip(`${solo ? "" : d.short + ": "}${r.label} — ${r.cells[latest].display}`, 62))) : []}

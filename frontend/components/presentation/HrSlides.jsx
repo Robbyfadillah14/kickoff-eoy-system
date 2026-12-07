@@ -37,7 +37,7 @@ function snapshot(data) {
 const metricOf = (hist, key) => hist?.metrics?.find((m) => m.key === key) || null;
 const monthly = (ds) => { const a = Array(12).fill(null); for (const m of ds?.months || []) if (m.m >= 1 && m.m <= 12) a[m.m - 1] = m.pct; return a; };
 
-/* ------------------------------------------------------------------ elemen kecil (diekspor, dipakai juga oleh DmSlides) */
+/* ------------------------------------------------------------------ elemen kecil */
 
 export const PrintCss = () => <style>{"@media print{.hr-noprint{display:none!important}}"}</style>;
 
@@ -193,7 +193,7 @@ export function BarChart({ labels, series, target, targetLabel, fmtTick, fmtVal,
       {target != null && (
         <g>
           <line x1={padL} x2={w - padR} y1={Y(target)} y2={Y(target)} stroke={BRAND.warn} strokeWidth="2" strokeDasharray="7 5" />
-          <text x={w - padR} y={Y(target) - 6} textAnchor="end" fontSize="12" fontWeight="800" fill={BRAND.warn}>{targetLabel}</text>
+          {targetLabel ? <text x={w - padR} y={Y(target) - 6} textAnchor="end" fontSize="12" fontWeight="800" fill={BRAND.warn} stroke={BRAND.panel} strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">{targetLabel}</text> : null}
         </g>
       )}
       {labels.map((l, i) => <text key={i} x={padL + i * slot + slot / 2} y={h - 8} textAnchor="middle" fontSize="11.5" fill={BRAND.muted}>{l}</text>)}
@@ -278,7 +278,7 @@ function HrKeySlide({ snap, accent }) {
   const cur = cards.find((c) => c.cid === open);
   return (
     <div>
-      <SlideHead color={accent} eyebrow="HRD & MR" title="Poin penting HRD" sub="Dihitung otomatis dari file Excel HRD. Klik ⓘ di tiap angka untuk melihat sumber dan cara hitungnya." />
+      <SlideHead color={accent} eyebrow="HR & MR" title="Poin penting HRD" sub="Dihitung otomatis dari file Excel HRD. Klik ⓘ di tiap angka untuk melihat sumber dan cara hitungnya." />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr auto", gap: 16, alignContent: "stretch", minHeight: 0 }}>
         <PrintCss />
         {cards.map((c, i) => <div key={c.cid} style={{ display: "flex", flexDirection: "column", minHeight: 0, gridColumn: cards.length % 2 === 1 && i === cards.length - 1 ? "1 / -1" : "auto" }}><KeyCard {...c} onInfo={() => setOpen(c.cid)} /></div>)}
@@ -310,7 +310,7 @@ function HrMonthlySlide({ snap, accent }) {
   const cur = panels.find((p) => p.key === open);
   return (
     <div>
-      <SlideHead color={accent} eyebrow="HRD & MR" title="Tren bulanan kedisiplinan" sub="Persentase per bulan terhadap batas target. Batang merah = bulan yang melewati batas." />
+      <SlideHead color={accent} eyebrow="HR & MR" title="Tren bulanan kedisiplinan" sub="Persentase per bulan terhadap batas target. Batang merah = bulan yang melewati batas." />
       <div style={{ display: "grid", gridTemplateColumns: panels.length > 1 ? "1fr 1fr" : "1fr", gridTemplateRows: "1fr auto", gap: 16, minHeight: 0 }}>
         <PrintCss />
         {panels.map((p) => (
@@ -351,17 +351,17 @@ function HrHistorySlide({ snap, accent }) {
   if (tm) { const ys = hist.years.filter((y) => tm.values[y] != null); const low = ys.reduce((a, y) => (tm.values[y] < tm.values[a] ? y : a), ys[0]); facts.push(`Pelatihan terendah ${fmtPct(tm.values[low], 0)}% pada ${low}.`); }
   return (
     <div>
-      <SlideHead color={accent} eyebrow="HRD & MR" title="Riwayat beberapa tahun" sub="Rekap dari file Review HRD. Klik ⓘ untuk tabel lengkap dan catatan kualitas data."
+      <SlideHead color={accent} eyebrow="HR & MR" title="Riwayat beberapa tahun" sub="Rekap dari file Review HRD. Klik ⓘ untuk tabel lengkap dan catatan kualitas data."
         right={hist.warnings?.length ? <span style={{ fontSize: 13, fontWeight: 700, color: BRAND.warn, border: `1px solid ${BRAND.warn}66`, background: `${BRAND.warn}1a`, borderRadius: 99, padding: "6px 14px", whiteSpace: "nowrap" }}>⚠ {hist.warnings.length} catatan data</span> : null} />
       <div style={{ display: "grid", gridTemplateColumns: panels.length > 1 ? "1fr 1fr" : "1fr", gridTemplateRows: "1fr auto", gap: 16, minHeight: 0 }}>
         <PrintCss />
         {panels.map((p) => (
           <Glass key={p.key} style={{ padding: "16px 20px", gap: 6 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ flex: 1, fontSize: 19, fontWeight: 800 }}>{p.label}<span style={{ fontSize: 13, color: BRAND.muted, fontWeight: 500 }}> · {p.unit}</span></div>
+              <div style={{ flex: 1, fontSize: 19, fontWeight: 800 }}>{p.label}<span style={{ fontSize: 13, color: BRAND.muted, fontWeight: 500 }}> · {p.unit}{p.target != null ? ` · target ${Math.round(p.target)}%` : ""}</span></div>
               <InfoBtn onClick={() => setOpen(true)} color={p.color} />
             </div>
-            <BarChart labels={p.labels} series={[{ name: p.label, color: p.color, showValues: true, values: p.values }]} target={p.target} targetLabel={p.target != null ? `target ${Math.round(p.target)}%` : ""} fmtTick={p.fmtTick} fmtVal={p.fmtVal} />
+            <BarChart labels={p.labels} series={[{ name: p.label, color: p.color, showValues: true, values: p.values }]} target={p.target} targetLabel="" fmtTick={p.fmtTick} fmtVal={p.fmtVal} />
           </Glass>
         ))}
         {facts.length > 0 && <div style={{ gridColumn: "1 / -1" }}><Insight color={accent} label="Ringkasan">{facts.join(" ")}</Insight></div>}

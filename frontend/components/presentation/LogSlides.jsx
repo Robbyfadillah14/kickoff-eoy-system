@@ -430,7 +430,7 @@ function LogCancelSlide({ ds, accent }) {
             <div style={{ flex: 1, fontSize: 19, fontWeight: 800 }}>Cancel invoice per tahun</div>
             <InfoBtn onClick={() => setOpen("cancel")} color={BRAND.cyan} />
           </div>
-          <BarChart labels={labels} series={series} fmtTick={(v) => String(Math.round(v))} fmtVal={(v) => String(v)} />
+          <BarChart labels={labels} series={series} h={175} fmtTick={(v) => String(Math.round(v))} fmtVal={(v) => String(v)} />
           <Legend items={[{ t: "Internal", c: BRAND.cyan }, { t: "Eksternal", c: "#a78bfa" }]} />
           <div style={{ fontSize: 13, color: BRAND.muted, lineHeight: 1.4 }}>Target: {ys.map((y) => `${y} ${targetText(by[y].target)}`).join(" · ")}</div>
         </Glass>
