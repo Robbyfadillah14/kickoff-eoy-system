@@ -136,17 +136,20 @@ export function ClosingSlide({ accent = BRAND.cyan, title = "Terima kasih", subt
     { k: "Perlu dijaga", icon: "alert", color: BRAND.warn, items: watch, empty: watchEmpty || "Tidak ada indikator di bawah target." },
     { k: "Fokus 2027", icon: "rocket", color: phaseColor("Future"), items: next, empty: "Belum ada rencana 2027 yang diisi." },
   ];
+  const shown = cols.filter((c) => c.items.length); // kartu tanpa isi tidak ditampilkan
+  const cw = Math.max(0, ...shown.map((c) => c.items.slice(0, 3).reduce((n, t) => n + String(t).length, 0)));
+  const cfs = cw <= 150 ? 23 : cw <= 300 ? 20 : 17; // huruf mengecil bila teks panjang
+  const ccut = (t) => { const x = String(t); const n = cw <= 300 ? 260 : 160; return x.length > n ? `${x.slice(0, n - 1).trimEnd()}…` : x; };
   return (
     <div>
       <SlideHead eyebrow="Penutup" title={title} color={accent} sub={subtitle} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
-        {cols.map((c) => (
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, shown.length)}, 1fr)`, gap: 20, gridAutoRows: "minmax(0, 430px)" }}>
+        {shown.map((c) => (
           <Glass key={c.k} accent={c.color} style={{ justifyContent: "flex-start", gap: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}><IconBubble name={c.icon} color={c.color} /><div style={{ fontSize: 24, fontWeight: 850 }}>{c.k}</div></div>
-            <ul style={{ margin: "20px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 20, fontSize: 23, lineHeight: 1.4 }}>
-              {c.items.length ? c.items.slice(0, 3).map((t, k) => (
-                <li key={k} style={{ display: "flex", gap: 12 }}><span aria-hidden style={{ width: 10, height: 10, borderRadius: 99, background: c.color, flex: "none", marginTop: 13 }} /><span>{t}</span></li>))
-                : <li style={{ color: BRAND.muted, fontSize: 18 }}>{c.empty}</li>}
+            <ul style={{ margin: "20px 0 0", padding: 0, listStyle: "none", display: "grid", gap: cfs >= 23 ? 20 : 14, fontSize: cfs, lineHeight: 1.4 }}>
+              {c.items.slice(0, 3).map((t, k) => (
+                <li key={k} style={{ display: "flex", gap: 12 }}><span aria-hidden style={{ width: 10, height: 10, borderRadius: 99, background: c.color, flex: "none", marginTop: 13 }} /><span>{ccut(t)}</span></li>))}
             </ul>
           </Glass>))}
       </div>
@@ -183,8 +186,10 @@ export function ArcGauge({ pct, size = 190, color }) {
   );
 }
 
-/** bar per tahun; tahun tanpa data tampil sebagai batang kosong bergaris putus (bukan 0) */
-export function YearBars({ rows, target = 100, height = 430 }) {
+/** bar per tahun; tahun tanpa data tidak digambar */
+export function YearBars({ rows: allRows, target = 100, height = 430 }) {
+  const rows = allRows.filter((r) => r.value != null); // tahun tanpa data tidak ditampilkan
+  if (!rows.length) return null;
   const max = Math.min(200, Math.max(110, ...rows.map((r) => r.value ?? 0))); // batang dipotong di 200% agar tidak menggepengkan tahun lain
   const W = 1000, bw = 150, gap = (W - bw * rows.length) / (rows.length + 1), base = height - 56;
   const y = (v) => base - (Math.min(v, max) / max) * (base - 52); // sisakan ruang di atas untuk label nilai
@@ -205,8 +210,7 @@ export function YearBars({ rows, target = 100, height = 430 }) {
               ? <rect x={x} y={y(target * 0.35)} width={bw} height={base - y(target * 0.35)} rx="14" style={{ fill: BRAND.panel, stroke: BRAND.muted }} strokeOpacity=".5" strokeWidth="1.5" strokeDasharray="6 6" />
               : <rect x={x} y={y(r.value)} width={bw} height={Math.max(4, base - y(r.value))} rx="14" fill={`url(#yb${r.year})`} stroke={col} strokeWidth="1.5" />}
             <text x={x + bw / 2} y={r.value == null ? base - 14 : y(r.value) - 12} textAnchor="middle" style={{ fill: r.value == null ? BRAND.muted : BRAND.text }} fontSize={r.value == null ? 22 : 30} fontWeight="850">{r.value == null ? "belum ada data" : pctText(r.value)}</text>
-            <text x={x + bw / 2} y={height - 26} textAnchor="middle" style={{ fill: BRAND.text }} fontSize="24" fontWeight="800">{r.year}</text>
-            <text x={x + bw / 2} y={height - 6} textAnchor="middle" fill={col} fontSize="13" fontWeight="700" letterSpacing="3">{String(r.phase || "").toUpperCase()}</text>
+            <text x={x + bw / 2} y={height - 14} textAnchor="middle" style={{ fill: BRAND.text }} fontSize="24" fontWeight="800">{r.year}</text>
           </g>
         );
       })}
@@ -237,7 +241,14 @@ export function CoverSlide({ eyebrow, title, subtitle, meta = [], accent = BRAND
 }
 
 /** Run / Grow / Transform — satu kolom per fase dengan teks nyata dari laporan tiap tahun */
-export function JourneySlide({ columns }) {
+export function JourneySlide({ columns: allColumns }) {
+  const columns = allColumns.filter((c) => c.items.length); // tahun tanpa isian tidak ditampilkan
+  if (!columns.length) return null;
+  // ukuran huruf menyesuaikan banyaknya teks supaya tidak ada butir yang terpotong
+  const cutTxt = (t, n) => { const x = String(t); return x.length > n ? `${x.slice(0, n - 1).trimEnd()}…` : x; };
+  const weight = Math.max(...columns.map((c) => c.items.slice(0, 4).reduce((n, t) => n + String(t).length, 0)));
+  const jfs = weight <= 150 ? (columns.length === 1 ? 30 : 27) : weight <= 300 ? 22 : weight <= 480 ? 18 : 16;
+  const jcut = weight <= 300 ? 400 : weight <= 480 ? 170 : 120;
   return (
     <div>
       <SlideHead eyebrow="Perjalanan" title="Perjalanan Kinerja 2024 – 2026" />
@@ -248,14 +259,11 @@ export function JourneySlide({ columns }) {
             <Glass key={c.year} accent={col} style={{ minHeight: 0, justifyContent: "flex-start" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
                 <div style={{ fontSize: 54, fontWeight: 900, letterSpacing: -2, lineHeight: 1, color: col }}>{c.year}</div>
-                <div style={{ fontSize: 14, letterSpacing: 3, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase", paddingBottom: 6 }}>{c.phase}</div>
               </div>
               <div aria-hidden style={{ height: 1, background: BRAND.line, margin: "16px 0 0" }} />
-              {c.items.length
-                ? <ul style={{ margin: "16px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 22, fontSize: 27, lineHeight: 1.4 }}>
-                    {c.items.slice(0, 4).map((t, k) => <li key={k} style={{ display: "flex", gap: 12 }}><span aria-hidden style={{ width: 9, height: 9, borderRadius: 99, background: col, flex: "none", marginTop: 11 }} /><span>{t}</span></li>)}
-                  </ul>
-                : <div style={{ marginTop: 16 }}><Empty hint="Isi RGT pada form laporan tahun ini." /></div>}
+              <ul style={{ margin: "16px 0 0", padding: 0, listStyle: "none", display: "grid", gap: jfs >= 22 ? 22 : 14, fontSize: jfs, lineHeight: 1.4 }}>
+                {c.items.slice(0, 4).map((t, k) => <li key={k} style={{ display: "flex", gap: 12 }}><span aria-hidden style={{ width: 9, height: 9, borderRadius: 99, background: col, flex: "none", marginTop: 11 }} /><span>{cutTxt(t, jcut)}</span></li>)}
+              </ul>
             </Glass>
           );
         })}
@@ -272,24 +280,24 @@ export function FutureSlide({ outlooks, wins: winsIn = [], risks: risksIn = [], 
   return (
     <div>
       <SlideHead eyebrow="Tahun 2027" title="Harapan & inovasi ke depan" color={col} />
-      <div style={{ display: "grid", gridTemplateColumns: wins.length || risks.length ? "1.5fr 1fr" : "1fr", gap: 20 }}>
-        <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: outlooks.length && (wins.length || risks.length) ? "1.5fr 1fr" : "1fr", gap: 20 }}>
+        {outlooks.length ? <div style={{ display: "grid", gap: 14, alignContent: "start", gridTemplateColumns: outlooks.length > 4 ? "1fr 1fr" : "1fr" }}>
           {outlooks.length
-            ? outlooks.slice(0, 4).map((o) => (
-                <Glass key={o.code + o.key} accent={col} style={{ padding: "26px 34px" }}>
+            ? outlooks.slice(0, 8).map((o) => (
+                <Glass key={o.code + o.key} accent={col} style={{ padding: outlooks.length > 4 ? "14px 20px" : "26px 34px" }}>
                   <span aria-hidden style={{ position: "absolute", right: 26, top: -2, fontSize: 110, fontWeight: 900, color: col, opacity: 0.22, lineHeight: 1 }}>”</span>
                   <div style={{ fontSize: 13, letterSpacing: 3, color: col, fontWeight: 800 }}>{o.name.toUpperCase()}</div>
-                  <div style={{ marginTop: 10, fontSize: outlooks.length <= 2 ? 36 : 25, lineHeight: 1.45 }}>{String(o.value)}</div>
+                  <div style={{ marginTop: 10, fontSize: outlooks.length > 4 ? 16 : String(o.value).length > 300 ? 18 : String(o.value).length > 160 ? (outlooks.length <= 2 ? 26 : 20) : (outlooks.length <= 2 ? 36 : 25), lineHeight: 1.4 }}>{(() => { const v = String(o.value), n = outlooks.length > 4 ? 200 : 520; return v.length > n ? v.slice(0, n - 1).trimEnd() + "…" : v; })()}</div>
                 </Glass>))
-            : <Empty hint={hint || "Belum ada outlook 2027 dari departemen terkait."} />}
-        </div>
+            : null}
+        </div> : null}
         {(wins.length || risks.length) ? <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
-          <Glass><Eyebrow color={BRAND.emerald}>Peluang</Eyebrow>
-            {wins.length ? <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{wins.slice(0, 3).map((w, k) => <li key={k} style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{w}</li>)}</ul> : <div style={{ color: BRAND.muted, marginTop: 8, fontSize: 14 }}>—</div>}
-          </Glass>
-          <Glass><Eyebrow color={BRAND.warn}>Tantangan</Eyebrow>
-            {risks.length ? <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{risks.slice(0, 3).map((w, k) => <li key={k} style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{w}</li>)}</ul> : <div style={{ color: BRAND.muted, marginTop: 8, fontSize: 14 }}>—</div>}
-          </Glass>
+          {wins.length ? <Glass><Eyebrow color={BRAND.emerald}>Peluang</Eyebrow>
+            <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{wins.slice(0, 3).map((w, k) => <li key={k} style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{w}</li>)}</ul>
+          </Glass> : null}
+          {risks.length ? <Glass><Eyebrow color={BRAND.warn}>Tantangan</Eyebrow>
+            <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{risks.slice(0, 3).map((w, k) => <li key={k} style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{w}</li>)}</ul>
+          </Glass> : null}
         </div> : null}
       </div>
     </div>

@@ -676,7 +676,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                           {chips.slice(0, 8).map((n) => <span key={n} style={{ padding: "4px 12px", borderRadius: 99, fontSize: supFs - 3, fontWeight: 800, color: NAVY, background: `${c}14`, border: `1px solid ${c}55` }}>{n}</span>)}
                           {chips.length > 8 && <span style={{ padding: "4px 10px", fontSize: supFs - 3, fontWeight: 800, color: SLATE[500] }}>+{chips.length - 8} lainnya</span>}
                         </div>
-                      ) : <p style={{ margin: 0, fontSize: supFs, color: SLATE[700], lineHeight: 1.35, ...clamp(sec.yearPlus ? 5 : 6) }}>{v}</p>}
+                      ) : <p style={{ margin: 0, fontSize: supFs, color: SLATE[700], lineHeight: 1.35, ...clamp(sec.yearPlus ? 2 : sec.key === "supportEval" ? 4 : 5) }}>{v}</p>}
                     </div>);
                 })}
               </div>

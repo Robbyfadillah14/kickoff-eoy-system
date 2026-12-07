@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientKey, isBlocked, recordFail, clearFails, tooMany } from "../../../../lib/rateLimit.js";
 import { PrismaClient } from "@prisma/client";
 import crypto from "node:crypto";
 import { hashPassword, verifyPassword, signToken, ACCESS_TTL, REFRESH_TTL } from "../../../../lib/auth.js";
@@ -19,6 +20,8 @@ function issue(user) {
 }
 
 export async function POST(request) {
+  const rlKey = clientKey(request);
+  if (isBlocked(rlKey)) return tooMany();
   try {
     const { email, password } = await request.json();
     if (!email || !password) return NextResponse.json({ success: false, error: "Email dan password wajib diisi" }, { status: 400 });
@@ -28,7 +31,8 @@ export async function POST(request) {
     const sEmail = (process.env.SUPERADMIN_EMAIL || "").trim().toLowerCase();
     const sPass = process.env.SUPERADMIN_PASSWORD || "";
     if (sEmail && sPass && same(mail, sEmail)) {
-      if (!same(password, sPass)) return fail();
+      if (!same(password, sPass)) { recordFail(rlKey); return fail(); }
+      clearFails(rlKey);
       const user = { id: "super-admin-id", name: "Super Administrator", email: mail, role: "SUPER_ADMIN", plantId: null, departmentId: null };
       return NextResponse.json({ success: true, ...issue(user), user });
     }
@@ -36,7 +40,8 @@ export async function POST(request) {
     // 2. Pengguna biasa dari database
     const user = await prisma.user.findFirst({ where: { email: { equals: String(email).trim(), mode: "insensitive" } }, include: { plant: true, departments: { include: { department: true } } } });
     const check = user ? verifyPassword(password, user.passwordHash) : { ok: false };
-    if (!user || !check.ok) return fail();
+    if (!user || !check.ok) { recordFail(rlKey); return fail(); }
+    clearFails(rlKey);
 
     // password lama yang masih polos -> otomatis disimpan sebagai hash saat login berhasil
     if (check.needsUpgrade) {

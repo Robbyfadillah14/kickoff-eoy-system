@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientKey, isBlocked, recordFail, clearFails, tooMany } from "../../../../lib/rateLimit.js";
 import { PrismaClient } from "@prisma/client";
 import { signToken, ACCESS_TTL, REFRESH_TTL } from "../../../../lib/auth.js";
 
@@ -11,6 +12,8 @@ const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 const fail = () => NextResponse.json({ success: false, error: "Passcode salah atau kombinasi tidak valid" }, { status: 401 });
 
 export async function POST(request) {
+  const rlKey = clientKey(request);
+  if (isBlocked(rlKey)) return tooMany();
   try {
     const { plantId, departmentId, accessCode } = await request.json();
 
@@ -36,7 +39,8 @@ export async function POST(request) {
       where: { plantId: resolvedPlantId, departmentId: resolvedDepartmentId, accessCode: String(accessCode).trim() },
       include: { plant: true, department: true },
     });
-    if (!accessRecord) return fail();
+    if (!accessRecord) { recordFail(rlKey); return fail(); }
+    clearFails(rlKey);
 
     const { plant, department } = accessRecord;
     // token bertanda tangan (bukan lagi "mock-jwt-token"): membawa plant, divisi, dan nama divisi

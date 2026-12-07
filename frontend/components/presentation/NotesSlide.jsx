@@ -58,23 +58,23 @@ function NotesSlide({ data, dept, accent }) {
       <SlideHead color={accent} eyebrow={dept.name} title="Catatan & isian divisi"
         sub="Semua yang diketik staf di form, per tahun."
         right={<button type="button" className="hr-noprint" onClick={() => setOpen(true)} style={{ border: `2px solid ${accent}`, background: `${accent}1a`, color: accent, fontWeight: 800, fontSize: 15, borderRadius: 99, padding: "8px 18px", cursor: "pointer" }}>Lihat semua teks lengkap</button>} />
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols.length)}, 1fr)`, gap: 16, minHeight: 0 }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols.length)}, 1fr)`, gap: 16, minHeight: 0, gridAutoRows: "minmax(0, 400px)" }}>
         {cols.map((c) => {
           const col = phaseColor(c.phase);
           const shown = c.entries.slice(0, 4), more = c.entries.length - shown.length;
-          const per = shown.length >= 4 ? 120 : shown.length === 3 ? 170 : 240;
+          const per = shown.length >= 4 ? 80 : shown.length === 3 ? 110 : shown.length === 2 ? 150 : 260;
+          const fs = shown.length === 1 ? 21 : shown.length === 2 ? 19 : 16;
           return (
             <Glass key={c.yr} accent={col} style={{ padding: "14px 18px", gap: 10, justifyContent: "flex-start", minHeight: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 8 }}>
                 <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: -1.5, lineHeight: 1, color: col }}>{c.yr}</div>
-                <div style={{ fontSize: 13, letterSpacing: 3, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase" }}>{c.label}</div>
               </div>
               {shown.length ? shown.map((en, i) => (
                 <div key={i} style={{ borderLeft: `4px solid ${col}`, paddingLeft: 12 }}>
                   <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase", marginBottom: 2 }}>{en.label}</div>
                   {en.items.length === 1
-                    ? <div style={{ fontSize: 17, lineHeight: 1.4 }}>{cut(en.items[0], per)}</div>
-                    : <ul style={{ margin: 0, paddingLeft: 18, fontSize: 17, lineHeight: 1.4 }}>{en.items.slice(0, 3).map((t, k) => <li key={k}>{cut(t, 70)}</li>)}{en.items.length > 3 ? <li style={{ color: BRAND.muted }}>+{en.items.length - 3} lainnya</li> : null}</ul>}
+                    ? <div style={{ fontSize: fs, lineHeight: 1.4 }}>{cut(en.items[0], per)}</div>
+                    : <ul style={{ margin: 0, paddingLeft: 18, fontSize: 16, lineHeight: 1.35 }}>{en.items.slice(0, 3).map((t, k) => <li key={k}>{cut(t, 60)}</li>)}{en.items.length > 3 ? <li style={{ color: BRAND.muted }}>+{en.items.length - 3} lainnya</li> : null}</ul>}
                 </div>
               )) : null}
               {more > 0 && <div style={{ fontSize: 14, color: BRAND.muted }}>+{more} isian lain (lihat semua teks lengkap)</div>}
@@ -85,7 +85,7 @@ function NotesSlide({ data, dept, accent }) {
       {open && (
         <DetailPopup title={`Isian ${dept.name}`} sub={`${total} isian teks, ditampilkan lengkap`} onClose={() => setOpen(false)}>
           {cols.map((c) => c.entries.length ? (
-            <Block key={c.yr} title={`${c.yr} · ${c.label}`}>
+            <Block key={c.yr} title={`${c.yr}`}>
               <div style={{ display: "grid", gap: 10 }}>
                 {c.entries.map((en, i) => (
                   <div key={i} style={{ fontSize: 16, lineHeight: 1.5 }}>
