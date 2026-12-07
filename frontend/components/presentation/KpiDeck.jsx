@@ -5,8 +5,8 @@ import { DashboardSlide, PanelsSlide } from "./KpiDashboard.jsx";
 import { CoverSlide, SlideHead, Glass, Eyebrow, ArcGauge, YearBars, Pill, Empty, JourneySlide, FutureSlide, ClosingSlide, TrendSlide, StatTile, ptText, deltaColor, pctText } from "./slides.jsx";
 import { buildClusterData, collectByDept, resolveDepartment, feedersOf, ownersOf, phaseOf, toNum, formatRupiah, BRAND, phaseColor, statusOf, isEmptyValue } from "../../lib/presentation/index.js";
 import { buildHrSlides } from "./HrSlides.jsx";
-import { buildLogSlides, withLogBackfill, logPanels } from "./LogSlides.jsx";
-import { buildArSlides, withArBackfill, arPanels } from "./ArSlides.jsx";
+import { buildLogSlides, withLogBackfill, logPanels, logOf } from "./LogSlides.jsx";
+import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
 import { DEPT_KPIS, OUTLOOK_KEYS, kpiMatrix, scoreOf, excelItems, clip } from "../../lib/presentation/kpi.js";
 
@@ -72,7 +72,7 @@ function ExcelSlide({ dept, yearsItems, accent }) {
       if (!byName.has(k)) byName.set(k, { name: p.name, note: "", cells: {} });
       const row = byName.get(k);
       if (p.note && !row.note) row.note = p.note;
-      row.cells[year] = { ...p, pct: p.t > 0 ? (p.a / p.t) * 100 : null };
+      row.cells[year] = { ...p, pct: p.t > 0 && (p.a / p.t) * 100 <= 1000 ? (p.a / p.t) * 100 : null };
     });
   });
   const rows = [...byName.values()];
@@ -178,7 +178,9 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     const m = kpiMatrix(data, d.code);
     const yearsItems = ACTUAL_YEARS.map((yr) => ({ year: yr, items: excelItems(y[yr].byDept[d.code]?.metrics) })).filter((x) => x.items.length);
     if (m.hasData) deptSlides.push({ id: `d-${d.code}`, label: d.short, node: <DeptMatrixSlide dept={d} matrix={m} accent={cfg.accent} support={!ownCluster(d)} /> });
-    if (yearsItems.length) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={cfg.accent} /> });
+    // Excel REKAP (AR) / Admin Logistic sudah punya slide khusus; baris mentah hasil baca generik tidak ditampilkan lagi
+    const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data));
+    if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={cfg.accent} /> });
     if (d.code === "HR_MR") deptSlides.push(...buildHrSlides(data, { accent: cfg.accent }));
     if (d.code === "ADM_LOG") logSlides.push(...buildLogSlides(data, { accent: cfg.accent }));
     if (d.code === "FIN_AR") logSlides.push(...buildArSlides(data, { accent: cfg.accent }));
