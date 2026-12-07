@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { SlideHead, Glass, IconBubble, Insight, fitSize } from "./slides.jsx";
 import { PrintCss, InfoBtn, Block, Tbl, DetailPopup, BarChart } from "./HrSlides.jsx";
-import { BRAND, feedersOf, isEmptyValue } from "../../lib/presentation/index.js";
+import { BRAND, feedersOf, isEmptyValue, toNum } from "../../lib/presentation/index.js";
 import { fmtDec, MONTH_LABEL, rpShort, pct1, collectStatus, badDebtStatus, arFieldsFrom } from "../../lib/presentation/arExcel.js";
 
 /**
@@ -22,7 +22,7 @@ const yearChips = (items, latestColor) => items.map((x, i) => ({ ...x, c: i === 
 /* ------------------------------------------------------------------ data */
 
 /** gabung arData dari semua laporan Finance AR (tiap tahun boleh diunggah sendiri-sendiri atau satu file 3 tahun) */
-export function arOf(data) {
+function arOfExcel(data) {
   const found = [];
   for (const yr of [2027, 2026, 2025, 2024]) {
     const l = data?.years?.[yr]?.byDept?.FIN_AR?.metrics?.arData;
@@ -46,6 +46,31 @@ export function arOf(data) {
   const years = [...new Set([...Object.keys(collect.byYear), ...Object.keys(badDebt.byYear)].map(Number))].sort();
   const warnings = [...new Set(found.flatMap((f) => (Array.isArray(f.l.warnings) ? f.l.warnings : [])))];
   return { ...base, collect, badDebt, years, warnings };
+}
+
+
+/** bad debt yang diketik manual (daftar customer per tahun) dianggap sumber utama: Excel sering tidak terbaca utuh. Excel tetap dipakai untuk pencapaian piutang, total piutang & target. */
+export function arOf(data) {
+  const ds = arOfExcel(data);
+  if (!ds) return null;
+  const by = { ...(ds.badDebt?.byYear || {}) };
+  let changed = false;
+  for (const yr of AR_YEARS) {
+    const m = data?.years?.[yr]?.byDept?.FIN_AR?.metrics;
+    const list = (Array.isArray(m?.badDebtList) ? m.badDebtList : []).map((b) => ({ name: String(b?.customerName ?? "").trim(), amount: toNum(b?.amount), pic: String(b?.salesPic ?? "").trim(), remark: String(b?.remarks ?? "").trim() })).filter((b) => b.name || b.amount);
+    if (!list.length) continue;
+    const old = by[yr] || {};
+    const total = list.reduce((t, b) => t + b.amount, 0);
+    const outstanding = old.outstanding ?? (toNum(m?.arOutstanding) || null);
+    const customers = list.slice().sort((a, b) => b.amount - a.amount).map((b) => ({ name: b.name || "—", amount: b.amount, pic: b.pic, remarks: b.remark ? [b.remark] : [], rowsAt: ["input manual"], n: 1 }));
+    const rows = list.map((b, i) => ({ customer: b.name || "—", invoice: "", po: "", amount: b.amount, pic: b.pic, remark: b.remark, row: "input manual" }));
+    by[yr] = { ...old, year: yr, sheet: "input manual", rows, total, customers, outstanding, bdPct: outstanding > 0 ? (total / outstanding) * 100 : null };
+    changed = true;
+  }
+  if (!changed) return ds;
+  const badDebt = { ...(ds.badDebt || {}), byYear: by };
+  const years = [...new Set([...(ds.years || []), ...Object.keys(by).map(Number)])].sort();
+  return { ...ds, badDebt, years };
 }
 
 const emptyVal = (v) => (Array.isArray(v) ? v.length === 0 : isEmptyValue(v));
