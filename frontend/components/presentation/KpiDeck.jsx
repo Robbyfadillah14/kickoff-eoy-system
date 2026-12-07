@@ -207,15 +207,17 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
 
   // bad debt (Finance AR): tahun terbaru yang punya daftar
   let badInfo = null;
+  const badYears = [];
   if (data.cluster === "FINANCIAL" && (!solo || solo.code === "FIN_AR")) {
-    for (const yr of [...ACTUAL_YEARS].reverse()) {
+    for (const yr of ACTUAL_YEARS) {
       const l = y[yr].byDept.FIN_AR?.metrics?.badDebtList;
       const clean = (Array.isArray(l) ? l : []).filter((b) => txt(b?.customerName) || toNum(b?.amount));
-      if (clean.length) { badInfo = { year: yr, list: clean }; break; }
+      if (clean.length) badYears.push({ year: yr, list: clean });
     }
+    if (badYears.length) badInfo = badYears[badYears.length - 1];
   }
   const notesSlides = buildNotesSlides(data, { solo, accent: cfg.accent });
-  const bad = badInfo && !logSlides.some((x) => x.id === "ar-baddebt") ? [{ id: "baddebt", label: "Bad debt", node: <BadDebtSlide year={badInfo.year} list={badInfo.list} accent={cfg.accent} /> }] : [];
+  const bad = badYears.length && !logSlides.some((x) => x.id === "ar-baddebt") ? badYears.map((b) => ({ id: `baddebt-${b.year}`, label: `Bad debt ${b.year}`, node: <BadDebtSlide year={b.year} list={b.list} accent={cfg.accent} /> })) : [];
   // panel per departemen (klaster) / per indikator (satu divisi)
   const panelItems = solo
     ? kpiMatrix(data, solo.code).rows.filter((r) => ACTUAL_YEARS.some((yr) => r.cells[yr])).flatMap((r) => {
@@ -245,7 +247,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     { id: "cover", label: "Cover", node: <CoverSlide accent={cfg.accent} eyebrow={cfg.eyebrow} title={`${solo ? solo.name : cfg.title} 2024–2027`} subtitle={cfg.tagline} meta={[plantName || "Plant terpilih"]} /> },
   ];
 
-  if (!deptSlides.length && !logSlides.length && !notesSlides.length) {
+  if (!deptSlides.length && !logSlides.length && !notesSlides.length && !bad.length) {
     slides.push({ id: "empty", label: "Data", node: <div><SlideHead color={cfg.accent} eyebrow="Data" title={cfg.title} /><Empty hint="Belum ada form departemen di klaster ini yang terisi. Isi lewat form (manual atau upload Excel) lalu muat ulang." /></div> });
   } else {
     slides.push(
