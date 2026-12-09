@@ -10,6 +10,8 @@ import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
 import { buildWhySlides } from "./WhySlides.jsx";
 import { buildV5DeptSlide, V5_STAGE_BG, V5_ACCENT } from "./V5Dept.jsx";
+import { DashboardV5, PanelsV5, MoneyV5 } from "./V5Overview.jsx";
+import { V5Frame, col, MUTE, hairRow, ellipsis, clamp } from "./V5Kit.jsx";
 import { DEPT_KPIS, OUTLOOK_KEYS, kpiMatrix, scoreOf, excelItems, clip } from "../../lib/presentation/kpi.js";
 
 const ACTUAL_YEARS = [2024, 2025, 2026];
@@ -112,23 +114,28 @@ function ExcelSlide({ dept, yearsItems, accent }) {
   );
 }
 
-function BadDebtSlide({ year, list, accent }) {
+function BadDebtSlide({ year, list, accent, entity }) {
   const total = list.reduce((s, b) => s + toNum(b.amount), 0);
+  const sorted = [...list].sort((a, b) => toNum(b.amount) - toNum(a.amount));
+  const top = sorted[0];
+  const head = `Bad debt ${year} ${formatRupiah(total)} dari ${list.length} customer${top && total > 0 ? `, terbesar ${top.customerName || "—"} ${Math.round((toNum(top.amount) / total) * 100)}%` : ""}.`;
+  const shown = sorted.slice(0, 8);
   return (
-    <div>
-      <SlideHead color={accent} eyebrow={`Finance AR · ${year}`} title="Piutang bermasalah (bad debt)"
-        right={<div style={{ textAlign: "right" }}><div style={{ fontSize: 12, letterSpacing: 2, color: BRAND.muted }}>TOTAL</div><div style={{ fontSize: 34, fontWeight: 800, color: BRAND.bad }}>{formatRupiah(total)}</div></div>} />
-      <div style={{ display: "grid", gap: 10 }}>
-        {list.slice(0, 7).map((b, k) => (
-          <Glass key={b.id ?? k} style={{ padding: "12px 20px", display: "grid", gridTemplateColumns: "1fr 190px 170px 1fr", gap: 16, alignItems: "center", fontSize: 24 }}>
-            <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.customerName}</div>
-            <div style={{ color: BRAND.muted, fontSize: 18 }}>{b.salesPic || "—"}</div>
-            <div style={{ fontWeight: 800, color: BRAND.warn }}>{formatRupiah(b.amount)}</div>
-            <div style={{ fontSize: 18, color: BRAND.text }}>{clip(b.remarks || "—", 50)}</div>
-          </Glass>))}
-        {list.length > 7 && <div style={{ color: BRAND.muted, fontSize: 13 }}>+{list.length - 7} customer lain</div>}
+    <V5Frame accent={accent} sub={`Finance AR · piutang bermasalah ${year}`} entity={entity} head={head} cols="1fr">
+      <div style={col(0, 1)}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.6fr) 150px 170px minmax(0,1.6fr)", gap: "0 16px", fontSize: 17, alignItems: "start" }}>
+          {["Customer", "PIC sales", "Amount", "Keterangan"].map((h, i) => <div key={h} style={{ fontSize: 13, color: MUTE, paddingBottom: 6, textAlign: i === 2 ? "right" : "left" }}>{h}</div>)}
+          {shown.map((b, i) => (
+            <React.Fragment key={b.id ?? i}>
+              <div style={{ ...hairRow, padding: "9px 0", fontWeight: 700, ...ellipsis }} title={b.customerName}>{b.customerName}</div>
+              <div style={{ ...hairRow, padding: "9px 0", color: MUTE, ...ellipsis }}>{b.salesPic || "—"}</div>
+              <div style={{ ...hairRow, padding: "9px 0", textAlign: "right", fontWeight: 800 }}>{formatRupiah(b.amount)}</div>
+              <div style={{ ...hairRow, padding: "9px 0" }} title={b.remarks}><div style={{ lineHeight: 1.3, ...clamp(2) }}>{b.remarks || "—"}</div></div>
+            </React.Fragment>))}
+        </div>
+        {list.length > shown.length ? <div style={{ fontSize: 14, color: MUTE, marginTop: 8 }}>+{list.length - shown.length} customer lain</div> : null}
       </div>
-    </div>
+    </V5Frame>
   );
 }
 
@@ -154,7 +161,7 @@ export function moneyPanels(y, solo) {
     if (p.net && a != null && b != null) { value = moneyShort(a - b); label = `${li} · selisih bersih`; }
     else if (p.ratio && a > 0 && b != null) { value = `${((b / a) * 100).toFixed(1)}%`; label = `${li} · bad debt dari total`; }
     const legend = series[1] ? (p.net ? "kas masuk / keluar" : p.ratio ? "total / bad debt" : "total / terbayar") : undefined;
-    out.push({ key: p.id, title: p.title, icon: p.icon, tag: legend, label, value, numeric: true, series, max: Math.max(1, ...series.flatMap((s) => s.values.map((v) => v ?? 0))) * 1.15, fmt: moneyShort });
+    out.push({ key: p.id, title: p.title, icon: p.icon, ratio: !!p.ratio, net: !!p.net, tag: legend, label, value, numeric: true, series, max: Math.max(1, ...series.flatMap((s) => s.values.map((v) => v ?? 0))) * 1.15, fmt: moneyShort });
   }
   return out;
 }
@@ -168,6 +175,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   const codes = feeders.map((d) => d.code);
   const y = data.years;
   const ownCluster = (d) => d.cluster === data.cluster;
+  const v5acc = V5_ACCENT[data.cluster] || cfg.accent;
 
   const scores = ALL_YEARS.map((yr) => ({ year: yr, ...scoreOf(data, codes, yr) }));
   const latest = [...ACTUAL_YEARS].reverse().find((yr) => scores.find((s) => s.year === yr).total > 0) ?? null;
@@ -185,15 +193,15 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
       const v5 = buildV5DeptSlide(data, d, { accent: V5_ACCENT[data.cluster] || cfg.accent, entity: plantName });
       deptSlides.push({ id: `d-${d.code}`, label: d.short, node: v5 || <DeptMatrixSlide dept={d} matrix={m} accent={cfg.accent} support={!ownCluster(d)} /> });
     }
-    if (m.hasData) deptSlides.push(...buildWhySlides(data, d, { accent: cfg.accent })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
+    if (m.hasData) deptSlides.push(...buildWhySlides(data, d, { accent: v5acc, entity: plantName })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
     // Excel REKAP (AR) / Admin Logistic sudah punya slide khusus; baris mentah hasil baca generik tidak ditampilkan lagi
     const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data));
     if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={cfg.accent} /> });
     if (d.code === "HR_MR") deptSlides.push(...buildHrSlides(data, { accent: cfg.accent }));
     // mode klaster: slide detail tiap divisi mengikuti matriks divisinya (tidak melompat ke depan dashboard); mode satu divisi tetap di depan
     if (d.code === "ADM_LOG") (solo ? logSlides : deptSlides).push(...buildLogSlides(data, { accent: cfg.accent }));
-    if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: cfg.accent }));
-    if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: cfg.accent }));
+    if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: v5acc, entity: plantName }));
+    if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: v5acc, entity: plantName }));
   }
 
   // perjalanan: teks evaluasi per departemen + RGT dari laporan
@@ -231,8 +239,8 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     }
     if (badYears.length) badInfo = badYears[badYears.length - 1];
   }
-  const notesSlides = solo ? buildNotesSlides(data, { solo, accent: cfg.accent }) : []; // klaster: catatan sudah menempel di grup tiap divisi
-  const bad = badYears.length && !logSlides.some((x) => x.id === "ar-baddebt") ? badYears.map((b) => ({ id: `baddebt-${b.year}`, label: `Bad debt ${b.year}`, node: <BadDebtSlide year={b.year} list={b.list} accent={cfg.accent} /> })) : [];
+  const notesSlides = solo ? buildNotesSlides(data, { solo, accent: v5acc, entity: plantName }) : []; // klaster: catatan sudah menempel di grup tiap divisi
+  const bad = badYears.length && !logSlides.some((x) => x.id === "ar-baddebt") ? badYears.map((b) => ({ id: `baddebt-${b.year}`, label: `Bad debt ${b.year}`, node: <BadDebtSlide year={b.year} list={b.list} accent={v5acc} entity={plantName} /> })) : [];
   // panel per departemen (klaster) / per indikator (satu divisi)
   const panelItems = solo
     ? kpiMatrix(data, solo.code).rows.filter((r) => ACTUAL_YEARS.some((yr) => r.cells[yr])).flatMap((r) => {
@@ -241,7 +249,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
         const cs = ACTUAL_YEARS.map((yr) => r.cells[yr]);
         const lastC = [...cs].reverse().find(Boolean);
         const hasVal = cs.some((c) => c && c.value != null), hasMet = cs.some((c) => c && c.met != null);
-        const base = { key: r.key, title: r.label, tag: r.targetLabel ? `target ${r.targetLabel}` : undefined, label: `${latest ?? ""}`, value: clip(lastC?.display ?? "—", 12), icon: "target" };
+        const base = { key: r.key, title: r.label, tag: r.targetLabel ? `target ${r.targetLabel}` : undefined, sub: lastC?.met === true ? "tercapai" : lastC?.met === false ? "belum tercapai" : undefined, label: `${latest ?? ""}`, value: clip(lastC?.display ?? "—", 12), icon: "target" };
         if (hasVal) { const vals = cs.map((c) => (c && c.value != null ? c.value : null)); const tg = parseFloat(String(r.targetLabel || "").replace(",", ".").match(/\d+(?:\.\d+)?/)?.[0]), top = Math.max(0, ...vals.map((v) => v ?? 0), Number.isFinite(tg) ? tg : 0);
           const small = r.kind === "pct" && top <= 25; // target kecil (mis. ≤ 2%): skala 0–100 membuat batang tak terlihat
           return { ...base, numeric: true, values: vals, max: r.kind === "pct" ? (small ? top * 1.6 : Math.max(100, top)) : Math.max(1, top) * 1.15, fmt: (v) => (r.kind === "pct" ? (v < 10 ? `${Math.round(v * 100) / 100}%` : `${Math.round(v)}%`) : `${Math.round(v * 10) / 10}`) }; }
@@ -254,13 +262,13 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
         const key = DEPT_KPIS[d.code]?.evaluationKey; const ev = ACTUAL_YEARS.map((yr) => txt(y[yr].byDept[d.code]?.metrics?.[key])).filter(Boolean).pop();
         const filled = ACTUAL_YEARS.some((yr) => y[yr].byDept[d.code]);
         if (!filled) return null;
-        const base = { key: d.code, title: d.short, icon: "layers", tag: ownCluster(d) ? undefined : "pendukung", label: `${latest ?? ""} · ${sl?.ok ?? 0}/${sl?.total ?? 0}`, value: sl && sl.total > 0 ? `${sl.pct.toFixed(0)}%` : "info" };
-        return vs.some((v) => v != null) ? { ...base, numeric: true, values: vs, max: 100, fmt: (v) => `${Math.round(v)}%` } : { ...base, text: clip(ev || "Isian informasi (tanpa target angka).", 150) };
+        const base = { key: d.code, title: d.short, icon: "layers", tag: ownCluster(d) ? undefined : "pendukung", score: sl && sl.total > 0 ? sl.pct : null, sub: sl && sl.total > 0 ? `${sl.ok} dari ${sl.total} indikator` : "informasi", label: `${latest ?? ""} · ${sl?.ok ?? 0}/${sl?.total ?? 0}`, value: sl && sl.total > 0 ? `${sl.pct.toFixed(0)}%` : "info" };
+        return vs.some((v) => v != null) ? { ...base, numeric: true, values: vs, max: 100, fmt: (v) => `${Math.round(v)}%` } : { ...base, text: clip(ev || "Isian informasi, tanpa target angka.", 150) };
       }).filter(Boolean);
 
   const panelHas = panelItems.some((it) => (it.numeric ? (it.series || [{ values: it.values }]).some((sr) => (sr.values || []).some((v) => v != null)) : !!it.text));
   const money = data.cluster === "FINANCIAL" ? moneyPanels(y, solo) : [];
-  const moneySlide = money.length ? [{ id: "money", label: "Angka keuangan", node: <PanelsSlide eyebrow={`${solo ? solo.name : cfg.title} · 2024–2026`} title="Angka keuangan (Rp)" items={money} /> }] : [];
+  const moneySlide = money.length ? [{ id: "money", label: "Angka keuangan", node: <MoneyV5 eyebrow={`${solo ? solo.name : cfg.title} · 2024 sampai 2026`} items={money} accent={v5acc} entity={plantName} /> }] : [];
   const slides = [
     { id: "cover", label: "Cover", node: <CoverSlide accent={cfg.accent} eyebrow={cfg.eyebrow} title={`${solo ? solo.name : cfg.title} 2024–2027`} subtitle={cfg.tagline} meta={[plantName || "Plant terpilih"]} /> },
   ];
@@ -270,12 +278,12 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   } else {
     slides.push(
       ...logSlides,
-      ...(latest ? [{ id: "dashboard", label: "Dashboard", node: <DashboardSlide title={`${solo ? solo.name : cfg.title} · KPI Dashboard`} plantName={plantName} latest={latest} scores={scores} cur={cur} delta={delta}
+      ...(latest ? [{ id: "dashboard", label: "Dashboard", node: <DashboardV5 accent={v5acc} title={`${solo ? solo.name : cfg.title} · KPI Dashboard`} plantName={plantName} latest={latest} scores={scores} cur={cur} delta={delta}
           rows={latest ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]).map((r) => ({ dept: d.short, label: r.label, targetLabel: r.targetLabel, cell: r.cells[latest] }))) : []}
           attention={attention} badDebt={badInfo} solo={!!solo}
           completeness={Object.fromEntries(ALL_YEARS.map((yr) => [yr, data.completeness[yr] || null]))}
           filledNote={solo ? `Laporan ${ey} ${y[ey].byDept[solo.code] ? "sudah diisi" : "belum diisi"}.` : `${data.completeness[ey]?.filled ?? 0}/${data.completeness[ey]?.total ?? 0} departemen klaster mengisi laporan ${ey}.`} /> }] : []),
-      ...(panelHas ? [{ id: "panels", label: solo ? "Per indikator" : "Per departemen", node: <PanelsSlide eyebrow={`${solo ? solo.name : cfg.title} · 2024–2026`} title={solo ? "Capaian per indikator" : "Capaian per departemen"} items={panelItems} /> }] : []),
+      ...(panelHas ? [{ id: "panels", label: solo ? "Per indikator" : "Per departemen", node: <PanelsV5 eyebrow={`${solo ? solo.name : cfg.title} · ${solo ? "capaian per indikator" : "capaian per departemen"}`} title={solo ? "Capaian per indikator" : "Capaian per departemen"} items={panelItems} accent={v5acc} entity={plantName} latest={latest} solo={!!solo} /> }] : []),
       ...moneySlide, ...deptSlides, ...bad, ...notesSlides,
     );
   }
@@ -300,5 +308,5 @@ export default function KpiDeck({ cluster, deptCode = null, reports, plantId = n
   const data = useMemo(() => buildClusterData(reports, { cluster: cl, plantId }), [reports, cl, plantId]);
   const slides = useMemo(() => (cfg ? buildKpiSlides(data, cfg, { plantName, deptCode: dept?.code ?? null }) : []), [data, cfg, plantName, dept]);
   if (!cfg) return null;
-  return <DeckShell title={dept ? dept.name : cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} lockTheme="light" stageBgOverride={V5_STAGE_BG} fileName={`${dept ? dept.name : cfg.title}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
+  return <DeckShell title={dept ? dept.name : cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} defaultTheme="light" stageBgOverride={V5_STAGE_BG} fileName={`${dept ? dept.name : cfg.title}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
 }

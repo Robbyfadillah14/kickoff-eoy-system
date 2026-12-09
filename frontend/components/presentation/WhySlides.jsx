@@ -1,5 +1,5 @@
 import React from "react";
-import { SlideHead, Glass, Icon } from "./slides.jsx";
+import { INK, MUTE, HAIR, TRACK, GOOD, BAD, WARNC, YEARS as V5Y, ellipsis, clamp, idNum, V5Frame, col, colHead, Ladder, Big } from "./V5Kit.jsx";
 import { BRAND, toNum, isEmptyValue } from "../../lib/presentation/index.js";
 import { DEPT_KPIS, kpiMatrix, clip, countFromText } from "../../lib/presentation/kpi.js";
 import { isPlaceholderText } from "../../lib/presentation/placeholders.js";
@@ -13,8 +13,7 @@ import { logOf } from "./LogSlides.jsx";
  * Bentuk kartu menyesuaikan jenis data: persen -> ring + tren; jumlah -> angka + batang; bulanan (HR) -> peta panas.
  */
 
-const YEARS = [2024, 2025, 2026];
-const GOOD = BRAND.emerald, BAD = BRAND.bad, WARN = BRAND.warn;
+const YEARS = V5Y;
 const id1 = (n) => (Number.isFinite(n) ? String(Math.round(n * 10) / 10).replace(".", ",") : "—");
 const hrOf = (data, yr) => { const h = data?.years?.[yr]?.byDept?.HR_MR?.metrics?.hrData; return h && typeof h === "object" ? h : null; };
 
@@ -74,116 +73,84 @@ function monthsFor(code, key, data, year) {
   return { values: a, limit: ds.target?.value ?? null };
 }
 
-/* ------------------------------------------------------------------ visual kecil */
+/* ------------------------------------------------------------------ slide (gaya editorial) */
 
-function Ring({ pct, color, label, size = 92 }) {
-  const r = size / 2 - 8, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct ?? 0));
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden style={{ flex: "none" }}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={BRAND.line} strokeWidth="9" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-      <text x="50%" y="50%" dy="0.35em" textAnchor="middle" fontSize="20" fontWeight="800" fill={color}>{label}</text>
-    </svg>
-  );
-}
+const MON = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
-function Trend({ values, target, color, h = 66 }) {
-  const pts = values.map((v, i) => (v == null ? null : { i, v })).filter(Boolean);
-  if (pts.length < 2) return null;
-  const all = [...pts.map((p) => p.v), ...(target != null ? [target] : [])];
-  const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
-  const X = (i) => 14 + (i * (232 - 28)) / (YEARS.length - 1), Y = (v) => 10 + (1 - (v - lo) / span) * 34;
+function HeatStrip({ months }) {
   return (
-    <svg viewBox="0 0 232 66" width="100%" height={h} aria-hidden style={{ display: "block", marginTop: 6 }}>
-      {target != null && <line x1="6" x2="226" y1={Y(target)} y2={Y(target)} stroke={BRAND.muted} strokeDasharray="4 4" opacity=".7" />}
-      <polyline points={pts.map((p) => `${X(p.i)},${Y(p.v)}`).join(" ")} fill="none" stroke={color} strokeWidth="2.5" />
-      {pts.map((p) => <circle key={p.i} cx={X(p.i)} cy={Y(p.v)} r="4.5" fill={color} />)}
-      {YEARS.map((y, i) => <text key={y} x={X(i)} y="63" fontSize="12" textAnchor="middle" fill={BRAND.muted}>{y}</text>)}
-    </svg>
-  );
-}
-
-function HeatStrip({ months, color, h = 26 }) {
-  const MON = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 4, marginTop: 8 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 4, marginTop: 14 }}>
       {months.values.map((v, i) => {
         const over = v != null && months.limit != null && v > months.limit;
         return (
           <div key={i} style={{ textAlign: "center" }}>
-            <div title={v == null ? "" : `${id1(v)}%`} style={{ height: h, borderRadius: 6, background: v == null ? BRAND.line : over ? color : `${GOOD}55`, opacity: v == null ? 0.4 : 1 }} />
-            <div style={{ fontSize: 11, color: BRAND.muted, marginTop: 2 }}>{MON[i]}</div>
-          </div>
-        );
+            <div title={v == null ? "" : `${id1(v)}%`} style={{ height: 18, borderRadius: 2, background: v == null ? TRACK : over ? BAD : GOOD, opacity: v == null || over ? 1 : 0.4 }} />
+            <div style={{ fontSize: 11, color: MUTE, marginTop: 2 }}>{MON[i]}</div>
+          </div>);
       })}
     </div>
   );
 }
 
-function MissCard({ m, compact }) {
-  return (
-    <Glass style={{ padding: compact ? "12px 16px" : "16px 20px", border: `1px solid ${BAD}55` }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        {m.kind === "pct" && m.value != null
-          ? <Ring pct={m.target != null && m.dir === "max" ? Math.min(100, (m.value / Math.max(m.target, 0.0001)) * 50) : m.value} color={BAD} label={m.display} size={compact ? 76 : 92} />
-          : <div style={{ fontSize: compact ? 36 : 44, fontWeight: 850, color: BAD, minWidth: 92, lineHeight: 1 }}>{m.display}</div>}
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: compact ? 19 : 22, fontWeight: 750, lineHeight: 1.2 }}>{m.label}</div>
-          <div style={{ fontSize: 15, color: BRAND.muted, marginTop: 4 }}>{m.targetLabel ? `Target ${m.targetLabel}` : "Belum sesuai target"}{m.gap != null ? <span style={{ color: BAD }}> · {m.gap}</span> : null}</div>
-        </div>
-      </div>
-      {m.months ? <HeatStrip months={m.months} color={BAD} h={compact ? 16 : 26} /> : <Trend values={m.trend} target={m.target} color={BAD} h={compact ? 46 : 66} />}
-    </Glass>
-  );
+/** baris sintetis untuk Ladder dari deret nilai per tahun */
+function ladderRow(m) {
+  const cells = {};
+  YEARS.forEach((y, i) => {
+    const v = m.trend[i];
+    if (v == null) return;
+    const met = m.target != null ? (m.dir === "max" ? v <= m.target : v >= m.target) : null;
+    cells[y] = { value: v, met, display: m.kind === "pct" ? `${id1(v)}%` : id1(v) };
+  });
+  return { kind: m.kind, dir: m.dir, target: m.target, targetLabel: m.targetLabel, cells };
 }
 
-/* ------------------------------------------------------------------ slide */
-
-function WhySlide({ dept, year, missed, achieved, facts, reasons, accent }) {
-  const hasRight = facts.length > 0 || reasons.length > 0;
-  const compact = missed.length > 2;
-  const wide = compact; // 3+ indikator: kartu 2 kolom, panel "Kenapa" di bawahnya
+function WhySlide({ dept, year, missed, achieved, facts, reasons, accent, entity }) {
+  const cols = missed.slice(0, 3);
+  const rest = missed.slice(3);
+  const hasRight = facts.length > 0 || reasons.length > 0 || rest.length > 0;
+  const n = cols.length + (hasRight ? 1 : 0);
+  const big = cols.length >= 3 ? 56 : cols.length === 2 ? 72 : 84;
+  const names = missed.slice(0, 2).map((m) => m.label).join(" dan ");
+  const head = `${missed.length} dari ${missed.length + achieved.length} indikator ${dept.short} belum tercapai di ${year}: ${names}${missed.length > 2 ? `, dan ${missed.length - 2} lainnya` : ""}.`;
   return (
-    <div>
-      <SlideHead color={accent} eyebrow={`${dept.name} · ${year}`} title="Kenapa belum tercapai"
-        right={<div style={{ display: "flex", gap: 10 }}>
-          <span style={{ fontSize: 15, fontWeight: 800, color: GOOD, background: `${GOOD}1f`, border: `1px solid ${GOOD}66`, borderRadius: 99, padding: "6px 14px" }}>{achieved.length} tercapai</span>
-          <span style={{ fontSize: 15, fontWeight: 800, color: BAD, background: `${BAD}1f`, border: `1px solid ${BAD}66`, borderRadius: 99, padding: "6px 14px" }}>{missed.length} belum</span>
-        </div>} />
-      <div style={{ display: "grid", gridTemplateColumns: hasRight && !wide ? "1fr 1fr" : "1fr", gap: 14, alignItems: "start" }}>
-        <div style={{ display: "grid", gridTemplateColumns: wide ? "1fr 1fr" : "1fr", gap: wide ? 10 : 12 }}>
-          {missed.slice(0, 4).map((m) => <MissCard key={m.key} m={m} compact={compact} />)}
-        </div>
-        {hasRight && (
-          <Glass accent={accent} style={{ display: "grid", gap: wide ? 8 : 12, padding: wide ? "14px 20px" : 24 }}>
-            <div style={{ fontSize: 13, letterSpacing: 2.5, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase" }}>Kenapa begitu</div>
-            <div style={{ display: "grid", gridTemplateColumns: wide ? `repeat(${Math.max(1, Math.min(facts.length, 4))}, 1fr)` : "1fr", gap: wide ? 14 : 12 }}>
+    <V5Frame accent={accent} sub={`${dept.name} · kenapa belum tercapai`} entity={entity} head={head} cols={cols.length === 1 && hasRight ? "1.1fr 1fr" : `repeat(${n}, 1fr)`}
+      foot={achieved.length ? <div style={{ flex: "none", borderTop: `1px solid ${HAIR}`, marginTop: 10, paddingTop: 9, fontSize: 15, lineHeight: 1.4, color: MUTE }}><b style={{ color: GOOD }}>Tercapai</b>&nbsp; {clip(achieved.map((a) => a.label).join(", "), 190)}</div> : null}>
+      {cols.map((m, i) => (
+        <div key={m.key} style={col(i, n)}>
+          {colHead(m.label, m.targetLabel ? `target ${m.targetLabel}` : "")}
+          <Big size={String(m.display).length > 7 ? Math.min(big, 40) : big} color={BAD} title={m.display}>{idNum(m.display)}</Big>
+          <div style={{ fontSize: 15, color: MUTE, margin: "6px 0 18px" }}>belum memenuhi target{m.gap ? <span style={{ color: BAD }}>, {m.gap}</span> : null}</div>
+          {m.months ? <HeatStrip months={m.months} /> : <Ladder row={ladderRow(m)} years={YEARS} />}
+        </div>))}
+      {hasRight ? (
+        <div style={{ ...col(cols.length, n), paddingRight: 0 }}>
+          {colHead("Kenapa begitu", String(year))}
+          <div style={{ display: "grid", gap: 14 }}>
             {facts.map((f, i) => (
-              <div key={i} style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                <Icon name="alert" size={26} color={WARN} />
-                <div style={{ minWidth: 0 }}>
-                  <div><span style={{ fontSize: 30, fontWeight: 850, lineHeight: 1 }}>{f.big}</span> <span style={{ fontSize: 16, color: BRAND.muted }}>{f.unit}</span></div>
-                  <div style={{ fontSize: 15, color: BRAND.muted, lineHeight: 1.35 }}>{f.text}</div>
+              <div key={i} style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                  <span style={{ fontSize: facts.length > 2 ? 34 : 44, fontWeight: 300, lineHeight: 1, letterSpacing: -1.5, color: WARNC }}>{f.big}</span>
+                  <span style={{ fontSize: 15, color: MUTE, ...ellipsis }}>{f.unit}</span>
                 </div>
+                <div style={{ fontSize: 15, color: INK, lineHeight: 1.35, marginTop: 2, ...clamp(2) }}>{f.text}</div>
               </div>))}
-            </div>
-            {reasons.length > 0 && (
-              <div style={{ display: "grid", gap: 8, borderTop: facts.length ? `1px solid ${BRAND.line}` : "none", paddingTop: facts.length ? 12 : 0 }}>
-                {facts.length > 0 && <div style={{ fontSize: 12, letterSpacing: 2, color: BRAND.muted, fontWeight: 700, textTransform: "uppercase" }}>Keterangan divisi</div>}
-                {reasons.slice(0, wide ? 2 : 3).map((s, i) => <div key={i} style={{ fontSize: wide || reasons.length > 2 ? 16 : 19, lineHeight: 1.4, borderLeft: `3px solid ${accent}`, paddingLeft: 12 }}>{s}</div>)}
-              </div>)}
-          </Glass>)}
-      </div>
-      {achieved.length > 0 && (
-        <div style={{ marginTop: wide ? 10 : 16, fontSize: 16, color: GOOD, lineHeight: 1.4 }}>
-          <Icon name="check" size={18} color={GOOD} /> <b>Tercapai:</b> <span style={{ color: BRAND.text }}>{clip(achieved.map((a) => a.label).join(" · "), 170)}</span>
-        </div>)}
-    </div>
+            {reasons.length ? (
+              <div style={facts.length ? { paddingTop: 12, borderTop: `1px solid ${HAIR}` } : undefined}>
+                <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Keterangan divisi</div>
+                {reasons.slice(0, cols.length >= 3 || facts.length ? 2 : 3).map((t, i) => <div key={i} style={{ fontSize: cols.length >= 3 || facts.length > 1 ? 15 : 17, lineHeight: 1.4, marginBottom: 6 }}>{t}</div>)}
+              </div>) : null}
+            {rest.length ? (
+              <div style={{ paddingTop: 12, borderTop: `1px solid ${HAIR}`, fontSize: 15, lineHeight: 1.4 }}>
+                <b>Belum tercapai juga</b>&nbsp; {rest.map((r) => `${r.label} ${idNum(r.display)}`).join(", ")}
+              </div>) : null}
+          </div>
+        </div>) : null}
+    </V5Frame>
   );
 }
 
 /** satu slide "Kenapa" untuk divisi d, atau [] bila tidak ada indikator yang meleset di tahun terbaru */
-export function buildWhySlides(data, d, { accent }) {
+export function buildWhySlides(data, d, { accent, entity = "" }) {
   const mx = kpiMatrix(data, d.code, YEARS);
   const year = [...YEARS].reverse().find((y) => mx.rows.some((r) => r.cells[y]?.met != null));
   if (!year) return [];
@@ -204,5 +171,7 @@ export function buildWhySlides(data, d, { accent }) {
   const evKey = DEPT_KPIS[d.code]?.evaluationKey;
   const reasons = reasonSentences(data?.years?.[year]?.byDept?.[d.code]?.metrics?.[evKey]);
   const facts = factsFor(d.code, data, year, missedRows);
-  return [{ id: `why-${d.code}`, label: `${d.short} · kenapa`, node: <WhySlide dept={d} year={year} missed={missed} achieved={achieved} facts={facts} reasons={reasons} accent={accent} /> }];
+  // tanpa fakta, tanpa keterangan divisi, tanpa peta bulanan: isinya sama dengan slide divisi, jadi tidak perlu slide sendiri
+  if (!facts.length && !reasons.length && !missed.some((m) => m.months) && missed.length <= 3) return [];
+  return [{ id: `why-${d.code}`, label: `${d.short} · kenapa`, node: <WhySlide dept={d} year={year} missed={missed} achieved={achieved} facts={facts} reasons={reasons} accent={accent} entity={entity} /> }];
 }

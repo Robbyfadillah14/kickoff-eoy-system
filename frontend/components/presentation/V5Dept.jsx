@@ -10,65 +10,9 @@ import { reasonSentences } from "./WhySlides.jsx";
  * Tidak ada kalimat karangan: judul dibuat dari hasil indikator, bagian tanpa data tidak ditampilkan.
  */
 
-const INK = "#1F1A1A", MUTE = "#6B6560", HAIR = "#D9D3CD", TRACK = "#EFEBE7";
-const GOOD = "#2F7A45", BAD = "#DC2626";
-const YEARS = [2024, 2025, 2026];
-const ellipsis = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
-const clamp = (n) => ({ display: "-webkit-box", WebkitLineClamp: n, WebkitBoxOrient: "vertical", overflow: "hidden" });
-const idNum = (t) => String(t).replace(/(\d)\.(\d)/g, "$1,$2");
+import { INK, MUTE, HAIR, TRACK, GOOD, BAD, YEARS, ellipsis, clamp, idNum, metColor, V5Frame, col, colHead, scaleOf, Ladder } from "./V5Kit.jsx";
+
 const cellTxt = (r, c, max = 120) => (r.kind === "text" || r.kind === "info" ? clip(String(isEmptyValue(c.raw) ? c.display : c.raw), max) : idNum(c.display));
-const metColor = (met) => (met === true ? GOOD : met === false ? BAD : INK);
-
-export function V5Frame({ accent, sub, entity, head, cols, children, foot }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", borderTop: `4px solid ${accent}`, paddingTop: 14, color: INK }}>
-      <div style={{ flex: "none", paddingBottom: 18, borderBottom: `1px solid ${HAIR}` }}>
-        <div style={{ fontSize: 17, color: MUTE, marginBottom: 4, display: "flex", justifyContent: "space-between", gap: 12 }}>
-          <span>{sub}</span>{entity ? <span style={{ fontWeight: 700, color: accent }}>{entity}</span> : null}
-        </div>
-        <div style={{ fontSize: 33, lineHeight: 1.2, fontWeight: 600, letterSpacing: -0.4, maxWidth: 1120, ...clamp(2) }}>{head}</div>
-      </div>
-      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: cols }}>{children}</div>
-      {foot}
-    </div>
-  );
-}
-const col = (i, n) => ({ padding: `22px ${i === n - 1 ? 0 : 30}px 0 ${i === 0 ? 0 : 32}px`, borderLeft: i ? `1px solid ${HAIR}` : "none", minWidth: 0, minHeight: 0, overflow: "hidden" });
-const colHead = (t, sub) => (<div style={{ marginBottom: 14 }}><div style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.2, ...clamp(2) }}>{t}</div>{sub ? <div style={{ fontSize: 14, color: MUTE, marginTop: 2 }}>{sub}</div> : null}</div>);
-
-/** skala batang tangga tahun untuk satu indikator angka */
-function scaleOf(row, vals) {
-  const top = Math.max(0, ...vals.filter((v) => v != null));
-  const lt = parseFloat(String(row.targetLabel || "").replace(/\./g, "").replace(",", ".").match(/\d+(?:\.\d+)?/)?.[0]);
-  const t = Number.isFinite(lt) ? lt : Number.isFinite(row.target) ? row.target : null;
-  if (row.dir === "max") return { max: Math.max((t || 0) * 2.5, top * 1.3, row.kind === "pct" ? 1 : 1), t };
-  if (row.kind === "pct") return { max: Math.max(110, Math.ceil((top + 5) / 10) * 10), t };
-  return { max: Math.max((t || 0) * 1.5, top * 1.15, 1), t };
-}
-
-function Ladder({ row, years }) {
-  const vals = years.map((y) => row.cells[y]?.value ?? null);
-  const { max, t } = scaleOf(row, vals);
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: "46px minmax(0,1fr) 64px", gap: "13px 12px", alignItems: "center", fontSize: 16 }}>
-      {years.map((y, i) => {
-        const c = row.cells[y], last = i === years.length - 1, v = c?.value;
-        if (!c) return null;
-        return (
-          <React.Fragment key={y}>
-            <span style={{ color: last ? INK : MUTE, fontWeight: last ? 800 : 500 }}>{y}</span>
-            {v != null ? (
-              <div style={{ position: "relative", height: last ? 22 : 16, background: TRACK, borderRadius: 2 }}>
-                <div style={{ width: `${Math.min(Math.max(v, 0) / max, 1) * 100}%`, height: "100%", background: c.met == null ? INK : metColor(c.met), opacity: last ? 1 : 0.5, borderRadius: 2, minWidth: v > 0 ? 3 : 0 }} />
-                {t != null ? <div style={{ position: "absolute", left: `${Math.min(t / max, 1) * 100}%`, top: -4, bottom: -4, width: 2, background: INK }} /> : null}
-              </div>) : <span />}
-            <b title={c.raw} style={{ textAlign: "right", color: metColor(c.met), fontWeight: last ? 800 : 600, ...ellipsis }}>{idNum(c.display)}</b>
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-}
 
 /** satu slide untuk satu divisi. Mengembalikan null bila tidak ada isian. */
 export function buildV5DeptSlide(data, dept, { accent, entity = "" } = {}) {
@@ -195,6 +139,7 @@ export function buildV5DeptSlide(data, dept, { accent, entity = "" } = {}) {
   );
 }
 
-export const V5_STAGE_BG = "#FBFAF8";
-export const V5_ACCENT = { FINANCIAL: "#0E7490", OPERATIONAL_HOSPITALITY: "#047857" };
+export { V5Frame };
+export const V5_STAGE_BG = "var(--v5-paper, #FBFAF8)";
+export const V5_ACCENT = { FINANCIAL: "var(--v5-acc-fin, #0E7490)", OPERATIONAL_HOSPITALITY: "var(--v5-acc-ops, #047857)" };
 export { isEmptyValue };

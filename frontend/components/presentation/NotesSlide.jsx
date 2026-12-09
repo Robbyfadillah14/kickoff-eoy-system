@@ -1,8 +1,8 @@
 "use client";
 import React, { useState } from "react";
-import { SlideHead, Glass } from "./slides.jsx";
+import { MUTE, HAIR, V5Frame, col, hairRow } from "./V5Kit.jsx";
 import { PrintCss, DetailPopup, Block } from "./HrSlides.jsx";
-import { BRAND, phaseColor, phaseOf, isEmptyValue } from "../../lib/presentation/index.js";
+import { phaseOf, isEmptyValue } from "../../lib/presentation/index.js";
 import { DEPT_KPIS } from "../../lib/presentation/kpi.js";
 
 /**
@@ -48,40 +48,39 @@ export function notesFor(data, deptCode, yr) {
   return out;
 }
 
-function NotesSlide({ data, dept, accent }) {
+function NotesSlide({ data, dept, accent, entity }) {
   const [open, setOpen] = useState(false);
   const cols = YEARS.map((yr) => ({ yr, phase: phaseOf(yr)?.phase, label: phaseOf(yr)?.label, entries: notesFor(data, dept.code, yr) })).filter((c) => c.entries.length); // tahun tanpa isian tidak ditampilkan
   const total = cols.reduce((s, c) => s + c.entries.length, 0);
+  const n = Math.max(1, cols.length);
+  const head = `Isian teks ${dept.short}: ${total} catatan dari ${cols.length} tahun (${cols.map((c) => c.yr).join(", ")}).`;
   return (
-    <div>
+    <V5Frame accent={accent} sub={`${dept.name} · catatan dan isian divisi`} entity={entity} head={head} cols={`repeat(${n}, 1fr)`}
+      foot={<div style={{ flex: "none", borderTop: `1px solid ${HAIR}`, marginTop: 10, paddingTop: 9, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <span style={{ fontSize: 14, color: MUTE }}>Semua yang diketik staf di form, per tahun.</span>
+        <button type="button" className="hr-noprint" onClick={() => setOpen(true)} style={{ border: `2px solid ${accent}`, background: "transparent", color: accent, fontWeight: 700, fontSize: 14, borderRadius: 99, padding: "5px 16px", cursor: "pointer" }}>Lihat semua teks lengkap</button>
+      </div>}>
       <PrintCss />
-      <SlideHead color={accent} eyebrow={dept.name} title="Catatan & isian divisi"
-        sub="Semua yang diketik staf di form, per tahun."
-        right={<button type="button" className="hr-noprint" onClick={() => setOpen(true)} style={{ border: `2px solid ${accent}`, background: `${accent}1a`, color: accent, fontWeight: 800, fontSize: 15, borderRadius: 99, padding: "8px 18px", cursor: "pointer" }}>Lihat semua teks lengkap</button>} />
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cols.length)}, 1fr)`, gap: 16, minHeight: 0, gridAutoRows: "minmax(0, 400px)" }}>
-        {cols.map((c) => {
-          const col = phaseColor(c.phase);
-          const shown = c.entries.slice(0, 4), more = c.entries.length - shown.length;
-          const per = shown.length >= 4 ? 80 : shown.length === 3 ? 110 : shown.length === 2 ? 150 : 260;
-          const fs = shown.length === 1 ? 21 : shown.length === 2 ? 19 : 16;
-          return (
-            <Glass key={c.yr} accent={col} style={{ padding: "14px 18px", gap: 10, justifyContent: "flex-start", minHeight: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 8 }}>
-                <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: -1.5, lineHeight: 1, color: col }}>{c.yr}</div>
-              </div>
-              {shown.length ? shown.map((en, i) => (
-                <div key={i} style={{ borderLeft: `4px solid ${col}`, paddingLeft: 12 }}>
-                  <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase", marginBottom: 2 }}>{en.label}</div>
+      {cols.map((c, i) => {
+        const shown = c.entries.slice(0, 4), more = c.entries.length - shown.length;
+        const per = shown.length >= 4 ? 80 : shown.length === 3 ? 110 : shown.length === 2 ? 150 : 260;
+        const fs = shown.length === 1 ? 20 : shown.length === 2 ? 18 : 16;
+        const last = i === cols.length - 1;
+        return (
+          <div key={c.yr} style={col(i, n)}>
+            <div style={{ fontSize: 44, fontWeight: 300, lineHeight: 1, letterSpacing: -1.5, color: last ? accent : MUTE, marginBottom: 14 }}>{c.yr}</div>
+            <div style={{ display: "grid", gap: 12 }}>
+              {shown.map((en, k) => (
+                <div key={k} style={{ ...hairRow, paddingTop: 8 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: MUTE, marginBottom: 2 }}>{en.label}</div>
                   {en.items.length === 1
                     ? <div style={{ fontSize: fs, lineHeight: 1.4 }}>{cut(en.items[0], per)}</div>
-                    : <ul style={{ margin: 0, paddingLeft: 18, fontSize: 16, lineHeight: 1.35 }}>{en.items.slice(0, 3).map((t, k) => <li key={k}>{cut(t, 60)}</li>)}{en.items.length > 3 ? <li style={{ color: BRAND.muted }}>+{en.items.length - 3} lainnya</li> : null}</ul>}
-                </div>
-              )) : null}
-              {more > 0 && <div style={{ fontSize: 14, color: BRAND.muted }}>+{more} isian lain (lihat semua teks lengkap)</div>}
-            </Glass>
-          );
-        })}
-      </div>
+                    : <ul style={{ margin: 0, paddingLeft: 18, fontSize: 16, lineHeight: 1.35 }}>{en.items.slice(0, 3).map((t, j) => <li key={j}>{cut(t, 60)}</li>)}{en.items.length > 3 ? <li style={{ color: MUTE }}>+{en.items.length - 3} lainnya</li> : null}</ul>}
+                </div>))}
+              {more > 0 && <div style={{ fontSize: 14, color: MUTE }}>+{more} isian lain (lihat semua teks lengkap)</div>}
+            </div>
+          </div>);
+      })}
       {open && (
         <DetailPopup title={`Isian ${dept.name}`} sub={`${total} isian teks, ditampilkan lengkap`} onClose={() => setOpen(false)}>
           {cols.map((c) => c.entries.length ? (
@@ -98,13 +97,13 @@ function NotesSlide({ data, dept, accent }) {
           ) : null)}
         </DetailPopup>
       )}
-    </div>
+    </V5Frame>
   );
 }
 
 /** [] bila tidak ada isian teks sama sekali. Mode satu divisi: 1 slide; mode klaster (depts): 1 slide per departemen yang punya isian. */
-export function buildNotesSlides(data, { solo, depts, accent } = {}) {
+export function buildNotesSlides(data, { solo, depts, accent, entity = "" } = {}) {
   const has = (d) => YEARS.some((yr) => notesFor(data, d.code, yr).length);
-  if (solo) return has(solo) ? [{ id: "notes", label: "Catatan & isian", node: <NotesSlide data={data} dept={solo} accent={accent} /> }] : [];
-  return (depts || []).filter(has).map((d) => ({ id: `notes-${d.code}`, label: `Catatan · ${d.short}`, node: <NotesSlide data={data} dept={d} accent={accent} /> }));
+  if (solo) return has(solo) ? [{ id: "notes", label: "Catatan & isian", node: <NotesSlide data={data} dept={solo} accent={accent} entity={entity} /> }] : [];
+  return (depts || []).filter(has).map((d) => ({ id: `notes-${d.code}`, label: `Catatan · ${d.short}`, node: <NotesSlide data={data} dept={d} accent={accent} entity={entity} /> }));
 }
