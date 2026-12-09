@@ -51,6 +51,7 @@ export const DEPT_KPIS = {
       { key: "budgetHutangAch",   label: "Budget hutang bulanan",            kind: "pct", target: 100, dir: "min", targetLabel: "100%" },
       { key: "claimSpaAch",       label: "Claim SPA (KCID & KCTM) maks tgl 15", kind: "text" },
       { key: "sapUpdateAch",      label: "Update kartu hutang & petty cash SAP", kind: "text" },
+      { key: "sapCreateOpAch",    label: "Create OP bank, petty cash (EII CKR & SMRG) di SAP", kind: "text" },
     ],
   },
   // Form Accounting & Tax dipakai bersama oleh dept "Accounting" dan "Tax"
@@ -216,7 +217,7 @@ export function kpiMatrix(data, deptCode, years = [2024, 2025, 2026, 2027]) {
       const m = data?.years?.[y]?.byDept?.[deptCode]?.metrics;
       let kk = k;
       if (m && k.targetKey && !isEmptyValue(m[k.targetKey])) { const tv = countFromText(m[k.targetKey]); if (tv != null) kk = { ...k, target: tv, targetLabel: `${k.dir === "max" ? "≤" : "≥"} ${fmtNum(tv)}${k.kind === "pct" ? "%" : ""}` }; }
-            cells[y] = m ? judgeKpi(kk, m[k.key]) : null;
+      cells[y] = m ? judgeKpi(kk, m[k.key]) : null;
       const jv = m?.logJudge?.[k.key]; // vonis dari Excel (target tiap tahun berbeda), mis. cancel invoice Admin Logistic
       if (cells[y] && jv) { cells[y] = { ...cells[y], met: jv.met }; if (jv.targetLabel) targetLabel = jv.targetLabel; }
       if (cells[y] && kk.targetLabel && !targetLabel) targetLabel = kk.targetLabel;

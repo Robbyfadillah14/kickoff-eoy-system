@@ -257,6 +257,17 @@ export default function FinanceAPForm({ form, setForm }) {
                   className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white" 
                 />
               </div>
+
+              <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
+                <label className="text-[11px] text-sub block font-medium">Create OP Bank, Petty Cash (EII CKR & SMRG) pada SAP</label>
+                <input 
+                  type="text" 
+                  value={form.sapCreateOpAch || ""} 
+                  onChange={(e) => setForm({ ...form, sapCreateOpAch: e.target.value })} 
+                  placeholder="Contoh: Tercapai 100% / Rutin Bulanan" 
+                  className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white" 
+                />
+              </div>
             </div>
           </section>
 
