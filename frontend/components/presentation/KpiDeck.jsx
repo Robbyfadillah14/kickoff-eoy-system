@@ -9,6 +9,7 @@ import { buildLogSlides, withLogBackfill, logPanels, logOf } from "./LogSlides.j
 import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
 import { buildWhySlides } from "./WhySlides.jsx";
+import { buildV5DeptSlide, V5_STAGE_BG, V5_ACCENT } from "./V5Dept.jsx";
 import { DEPT_KPIS, OUTLOOK_KEYS, kpiMatrix, scoreOf, excelItems, clip } from "../../lib/presentation/kpi.js";
 
 const ACTUAL_YEARS = [2024, 2025, 2026];
@@ -180,7 +181,10 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   for (const d of feeders) {
     const m = kpiMatrix(data, d.code);
     const yearsItems = ACTUAL_YEARS.map((yr) => ({ year: yr, items: excelItems(y[yr].byDept[d.code]?.metrics) })).filter((x) => x.items.length);
-    if (m.hasData) deptSlides.push({ id: `d-${d.code}`, label: d.short, node: <DeptMatrixSlide dept={d} matrix={m} accent={cfg.accent} support={!ownCluster(d)} /> });
+    if (m.hasData) {
+      const v5 = buildV5DeptSlide(data, d, { accent: V5_ACCENT[data.cluster] || cfg.accent, entity: plantName });
+      deptSlides.push({ id: `d-${d.code}`, label: d.short, node: v5 || <DeptMatrixSlide dept={d} matrix={m} accent={cfg.accent} support={!ownCluster(d)} /> });
+    }
     if (m.hasData) deptSlides.push(...buildWhySlides(data, d, { accent: cfg.accent })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
     // Excel REKAP (AR) / Admin Logistic sudah punya slide khusus; baris mentah hasil baca generik tidak ditampilkan lagi
     const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data));
@@ -296,5 +300,5 @@ export default function KpiDeck({ cluster, deptCode = null, reports, plantId = n
   const data = useMemo(() => buildClusterData(reports, { cluster: cl, plantId }), [reports, cl, plantId]);
   const slides = useMemo(() => (cfg ? buildKpiSlides(data, cfg, { plantName, deptCode: dept?.code ?? null }) : []), [data, cfg, plantName, dept]);
   if (!cfg) return null;
-  return <DeckShell title={dept ? dept.name : cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} defaultTheme="dark" fileName={`${dept ? dept.name : cfg.title}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
+  return <DeckShell title={dept ? dept.name : cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} lockTheme="light" stageBgOverride={V5_STAGE_BG} fileName={`${dept ? dept.name : cfg.title}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
 }

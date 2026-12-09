@@ -223,7 +223,7 @@ export function kpiMatrix(data, deptCode, years = [2024, 2025, 2026, 2027]) {
       if (cells[y] && kk.targetLabel && !targetLabel) targetLabel = kk.targetLabel;
       if (cells[y]) hasData = true;
     }
-    return { key: k.key, label: k.label, targetLabel: targetLabel || k.targetLabel || "", kind: k.kind, cells };
+    return { key: k.key, label: k.label, targetLabel: targetLabel || k.targetLabel || "", kind: k.kind, dir: k.dir || null, target: k.target ?? null, cells };
   });
   return { rows, hasData };
 }
