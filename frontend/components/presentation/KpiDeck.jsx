@@ -205,9 +205,10 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   const f = y[2027];
   const outlooks = collectByDept(f, OUTLOOK_KEYS).map((o) => ({ ...o, value: clip(o.value, 170) }));
   // deck satu divisi: peluang/tantangan HANYA dari divisi itu (bukan dari divisi lain di klaster yang sama)
-  const f27 = solo ? Object.values(f.byDept).filter((e) => e.dept.code === solo.code).map((e) => e.report) : f.reports;
-  const wins = f27.flatMap((r) => asList(r.opportunities));
-  const risks = f27.flatMap((r) => asList(r.challenges));
+  const f27 = Object.values(f.byDept).filter((e) => !solo || e.dept.code === solo.code);
+  const pick = (e, k) => (e.report?.[k]?.length ? e.report[k] : e.metrics?.[k]);
+  const wins = f27.flatMap((e) => asList(pick(e, "opportunities")));
+  const risks = f27.flatMap((e) => asList(pick(e, "challenges")));
   const ey = latest ?? 2026;
   const attention = latest
     ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]?.met === false).map((r) => ({ dept: d.short, label: r.label, shown: r.cells[latest].display, target: r.targetLabel })))

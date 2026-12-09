@@ -1,5 +1,6 @@
 import { YEAR_LIST, CLUSTERS, feedersOf, ownersOf, phaseOf, resolveDepartment } from "./registry.js";
 import { isEmptyValue } from "./numbers.js";
+import { sanitizeMetrics, cleanList } from "./placeholders.js";
 
 /** key meta yang selalu terisi default form -> tidak dihitung sebagai "departemen sudah mengisi" */
 const META_KEYS = new Set(["salesType"]);
@@ -51,8 +52,10 @@ export function buildClusterData(reports, { cluster, plantId = null, years = YEA
       filled: [], missing: [], hasData: false,
     };
     for (const dept of feeders) {
-      const rep = index.get(`${year}|${dept.code}`);
-      const m = asObject(rep?.metricsJson);
+      const rep0 = index.get(`${year}|${dept.code}`);
+      // buang data contoh (seed) & kalimat bawaan; isian asli divisi tidak berubah
+      const rep = rep0 ? { ...rep0, ...("opportunities" in rep0 ? { opportunities: cleanList(rep0.opportunities) } : {}), ...("challenges" in rep0 ? { challenges: cleanList(rep0.challenges) } : {}) } : rep0;
+      const m = sanitizeMetrics(asObject(rep?.metricsJson));
       const content = Object.keys(m).filter((k) => !META_KEYS.has(k) && !isEmptyValue(m[k]));
 
       if (rep) {

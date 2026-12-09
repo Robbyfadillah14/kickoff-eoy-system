@@ -51,8 +51,9 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
   });
   const f = y[2027];
   const outlooks = collectByDept(f, [cfg.evaluationKey, "strategicOutlook2027", "generalNotes"]);
-  const wins = f.reports.flatMap((r) => asList(r.opportunities));
-  const risks = f.reports.flatMap((r) => asList(r.challenges));
+  const pick = (e, k) => (e.report?.[k]?.length ? e.report[k] : e.metrics?.[k]);
+  const wins = Object.values(f.byDept).flatMap((e) => asList(pick(e, "opportunities")));
+  const risks = Object.values(f.byDept).flatMap((e) => asList(pick(e, "challenges")));
   const ey = latest ?? 2026;
   const dept = resolveDepartment(cfg.deptCode);
   const matrix = cfg.deptCode ? kpiMatrix(data, cfg.deptCode) : { rows: [], hasData: false };
@@ -97,7 +98,7 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
     ...(matrix.hasData && dept ? [{ id: "matrix", label: "Indikator", node: <DeptMatrixSlide dept={dept} matrix={matrix} accent={cfg.accent} /> }] : []),
     ...(cfg.deptCode === "DIG_MKT" ? buildDmSlides(data, { accent: cfg.accent, plantName }) : []),
     ...(journey.some((c) => c.items.length) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
-    { id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} hint={data.completeness[2027]?.missing?.length ? `Belum mengisi 2027: ${data.completeness[2027].missing.map((c) => resolveDepartment(c)?.short || c).join(", ")}` : undefined} /> },
+    ...(outlooks.length || wins.length || risks.length ? [{ id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} /> }] : []),
     ...(scored.length || outlooks.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
       subtitle={latest ? `${cfg.title} ${latest}: ${pctText(latestVal)} dari target — berikut yang patut dirayakan, dijaga, dan dikejar di 2027.` : undefined}
       winsLabel={scored.length ? "Capaian terbaik" : "Sorotan tahun ini"} watchEmpty={scored.length ? undefined : "Isian berupa catatan — belum ada target angka yang dinilai."}
