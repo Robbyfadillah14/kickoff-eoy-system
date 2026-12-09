@@ -7,6 +7,30 @@ import { productsOf } from "../../lib/presentation/commercialData.js";
 
 /* Palet deck Sales per entitas (plant). Panggung selalu terang; warna identitas ikut nama plant. */
 const GREEN = "#2F7A45";
+/** Daftar inovasi: pecah per poin ("1. … 2. …" atau per baris), ukuran huruf menyesuaikan jumlah teks agar SEMUA poin muat.
+ *  Hanya bila benar-benar tidak muat pada huruf terkecil, poin terakhir diringkas jadi "+N poin lainnya" (bukan dipotong di tengah kalimat). */
+function InnovationList({ text }) {
+  const raw = String(text || "").replace(/\r/g, "").trim();
+  let items = raw.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  if (items.length === 1) items = raw.split(/\s+(?=\d{1,2}[.)]\s)/).map((x) => x.trim()).filter(Boolean);
+  const W = 335, H = 318, GAP = 8; // lebar teks & tinggi area kartu (px) pada panggung 1360x720
+  const heightAt = (list, fs) => list.reduce((h, it) => h + Math.ceil((it.length * fs * 0.52) / W) * fs * 1.42 + GAP, 0);
+  const sizes = [22, 20, 18, 17, 16, 15];
+  let fs = sizes.find((f) => heightAt(items, f) <= H);
+  let shown = items, more = 0;
+  if (!fs) {
+    fs = 15;
+    while (shown.length > 1 && heightAt(shown, fs) + fs * 1.6 > H) shown = shown.slice(0, -1);
+    more = items.length - shown.length;
+  }
+  return (
+    <div style={{ display: "grid", gap: GAP }}>
+      {shown.map((it, i) => <div key={i} style={{ fontSize: fs, color: SLATE[700], lineHeight: 1.42, overflowWrap: "anywhere" }}>{it}</div>)}
+      {more > 0 && <div style={{ fontSize: fs - 1, fontWeight: 800, color: SLATE[500] }}>+{more} poin lainnya</div>}
+    </div>
+  );
+}
+
 const THEMES = {
   default: { navy: "#12324A", blue: "#2B6285", accent: "#A3C400", accentD: "#7FA800", years: ["#2B6285", GREEN, "#C98A00"], tile2: ["#6A9A1E", "#356B1B"], ringLight: "#E4F28A", onAccent: "#1B2A02", onAccent2: "#2E4A00", stage: "#EEF3F0", warn: "#d97706", warnTrack: "#F59E0B", warnBg: "#fef3c7", warnText: "#92400e", warnG: ["#7A5600", "#C98A00"] },
   ugo: { navy: "#111111", blue: "#3F3F46", accent: "#93B4D6", accentD: "#3B5F85", years: ["#3F3F46", GREEN, "#71717A"], tile2: ["#3A3A3A", "#0D0D0D"], ringLight: "#C9DBEE", onAccent: "#0B1B2E", onAccent2: "#374151", stage: "#F0F0F0", warn: "#BE123C", warnTrack: "#E11D48", warnBg: "#ffe4e6", warnText: "#9f1239", warnG: ["#3F3F46", "#71717A"] },
@@ -586,7 +610,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
               <div style={{ position: "relative", flex: 1, minHeight: 0, padding: 24, overflow: "hidden" }}>
                 {d.innovations ? (<>
                   <div style={{ fontSize: 46, lineHeight: 1, fontWeight: 900, color: c, marginBottom: -4 }}>“</div>
-                  <p style={{ margin: 0, fontSize: 22, color: SLATE[700], lineHeight: 1.5, ...clamp(9) }}>{d.innovations}</p>
+                  <InnovationList text={d.innovations} />
                 </>) : null}
               </div>
               <div style={{ padding: "12px 24px", borderTop: `1px solid ${SLATE[100]}`, background: SLATE[50], display: "flex", alignItems: "center", justifyContent: "space-between" }}>
