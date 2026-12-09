@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
+import SarmutUpload from "./SarmutUpload";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
 export default function LogisticWarehouseForm({ form, setForm }) {
@@ -85,6 +86,7 @@ export default function LogisticWarehouseForm({ form, setForm }) {
       {/* ---------------------------------------------------- */}
       {inputMode === "EXCEL" && (
         <div className="space-y-4">
+          <SarmutUpload form={form} setForm={setForm} kinds={["sarmut","vehicle"]} />
           
           {/* BANNER PEMBERITAHUAN & PANDUAN FLEKSIBEL EXCEL */}
           <div className="bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-900 border border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3 shadow-lg">

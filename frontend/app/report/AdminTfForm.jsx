@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
+import SarmutUpload from "./SarmutUpload";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
 export default function AdminTfForm({ form, setForm }) {
@@ -85,6 +86,11 @@ export default function AdminTfForm({ form, setForm }) {
       {/* ---------------------------------------------------- */}
       {inputMode === "EXCEL" && (
         <div className="space-y-4">
+          <SarmutUpload form={form} setForm={setForm} kinds={["tf"]} />
+
+          <details className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+            <summary className="text-xs font-semibold text-slate-300 cursor-pointer select-none">Punya tabel Target–Aktual biasa (bukan file SARMUT / TF / kendaraan)? Klik di sini</summary>
+            <div className="space-y-4 mt-4">
           
           {/* BANNER PEMBERITAHUAN & PANDUAN FLEKSIBEL EXCEL */}
           <div className="bg-gradient-to-r from-indigo-950/40 via-slate-900 to-slate-900 border border-indigo-500/40 rounded-2xl p-4 sm:p-5 space-y-3 shadow-lg">
@@ -197,6 +203,8 @@ export default function AdminTfForm({ form, setForm }) {
               </div>
             )}
           </section>
+            </div>
+          </details>
         </div>
       )}
 
