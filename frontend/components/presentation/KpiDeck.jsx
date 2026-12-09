@@ -6,6 +6,7 @@ import { CoverSlide, SlideHead, Glass, Eyebrow, ArcGauge, YearBars, Pill, Empty,
 import { buildClusterData, collectByDept, resolveDepartment, feedersOf, ownersOf, phaseOf, toNum, formatRupiah, BRAND, phaseColor, statusOf, isEmptyValue } from "../../lib/presentation/index.js";
 import { buildHrSlides } from "./HrSlides.jsx";
 import { buildLogSlides, withLogBackfill, logPanels, logOf } from "./LogSlides.jsx";
+import { buildSarmutSlides, buildTfSlides, withSarmutBackfill, sarmutOf, tfOf } from "./SarmutSlides.jsx";
 import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
 import { buildWhySlides } from "./WhySlides.jsx";
@@ -167,7 +168,7 @@ export function moneyPanels(y, solo) {
 }
 
 export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null } = {}) {
-  const data = withArBackfill(withLogBackfill(rawData)); // kolom KPI Admin Logistic 2024/2025 diisi dari Excel bila laporan tahun itu belum menyimpannya
+  const data = withSarmutBackfill(withArBackfill(withLogBackfill(rawData))); // kolom KPI Admin Logistic 2024/2025 diisi dari Excel bila laporan tahun itu belum menyimpannya
   if (data.needsPlant) return [{ id: "plant", label: "Pilih plant", node: <div style={{ height: "100%", display: "grid", placeItems: "center" }}><Empty hint="Data berisi lebih dari satu plant — pilih plant dulu agar angka tidak tercampur.">Plant belum dipilih</Empty></div> }];
 
   const feeders = feedersOf(data.cluster).filter((d) => DEPT_KPIS[d.code] && (!deptCode || d.code === deptCode));
@@ -195,11 +196,13 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     }
     if (m.hasData) deptSlides.push(...buildWhySlides(data, d, { accent: v5acc, entity: plantName })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
     // Excel REKAP (AR) / Admin Logistic sudah punya slide khusus; baris mentah hasil baca generik tidak ditampilkan lagi
-    const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data));
+    const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data)) || (d.code === "LOG_WH" && sarmutOf(data)) || (d.code === "ADM_TF" && tfOf(data));
     if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={cfg.accent} /> });
     if (d.code === "HR_MR") deptSlides.push(...buildHrSlides(data, { accent: cfg.accent }));
     // mode klaster: slide detail tiap divisi mengikuti matriks divisinya (tidak melompat ke depan dashboard); mode satu divisi tetap di depan
     if (d.code === "ADM_LOG") (solo ? logSlides : deptSlides).push(...buildLogSlides(data, { accent: cfg.accent }));
+    if (d.code === "LOG_WH") (solo ? logSlides : deptSlides).push(...buildSarmutSlides(data, { accent: v5acc, entity: plantName }));
+    if (d.code === "ADM_TF") (solo ? logSlides : deptSlides).push(...buildTfSlides(data, { accent: v5acc, entity: plantName }));
     if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: v5acc, entity: plantName }));
     if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: v5acc, entity: plantName }));
   }

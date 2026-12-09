@@ -61,6 +61,8 @@ export const DEPT_KPIS = {
     kpis: [
       { key: "tfLuarKotaAch",       label: "Tagihan luar kota",            kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
       { key: "tfEmailSistemAch",    label: "Invoice by email & sistem",    kind: "pct", target: 99, dir: "min", targetLabel: "≥ 99%" },
+      { key: "tfOnTimeAch",         label: "Tukar faktur tepat waktu",     kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
+      { key: "totalInvTf",          label: "Total invoice tukar faktur",   kind: "info" },
       { key: "totalInvLuarKota",    label: "Total invoice luar kota",      kind: "info" },
       { key: "totalInvEmailSistem", label: "Total invoice email & sistem", kind: "info" },
     ],
