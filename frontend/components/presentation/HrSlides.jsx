@@ -297,14 +297,18 @@ function HrMonthlySlide({ snap, accent }) {
   for (const k of ["late", "absence"]) {
     const y = snap.last(k);
     if (!y) continue;
-    const ds = snap.by[y][k], py = snap.prevOf(k), pd = py ? snap.by[py][k] : null;
+    const ds = snap.by[y][k];
     const color = k === "late" ? BRAND.cyan : "#a78bfa";
+    const olderYs = snap.years(k).filter((yy) => yy < y); // tahun-tahun sebelumnya (2024, 2025, ...) ikut digambar, makin lama makin pudar
+    const OLD_OP = olderYs.length > 1 ? [0.3, 0.5] : [0.5];
+    const older = olderYs.map((yy, i) => ({ yy, op: OLD_OP[Math.max(0, i - (olderYs.length - OLD_OP.length))] ?? 0.5 }));
+    const py = olderYs.length ? olderYs[olderYs.length - 1] : null;
     const series = [
-      ...(pd ? [{ name: String(py), color: BRAND.muted, opacity: 0.5, values: monthly(pd) }] : []),
-      { name: String(y), color, colorOf: (v) => (v > ds.target.value ? BAD : color), showValues: !pd, values: monthly(ds) },
+      ...older.map(({ yy, op }) => ({ name: String(yy), color: BRAND.muted, opacity: op, values: monthly(snap.by[yy][k]) })),
+      { name: String(y), color, colorOf: (v) => (v > ds.target.value ? BAD : color), showValues: !older.length, values: monthly(ds) },
     ];
     const over = ds.months.filter((m) => m.pct > ds.target.value).length;
-    panels.push({ key: k, ds, y, py, color, series, label: k === "late" ? "Keterlambatan per bulan" : "Ketidakhadiran per bulan",
+    panels.push({ key: k, ds, y, py, older, color, series, label: k === "late" ? "Keterlambatan per bulan" : "Ketidakhadiran per bulan",
       fact: `${k === "late" ? "Keterlambatan" : "Ketidakhadiran"} ${y}: tertinggi ${ds.worst.label} (${fmtPct(ds.worst.pct)}%), terendah ${ds.best.label} (${fmtPct(ds.best.pct)}%); ${over} dari ${ds.months.length} bulan melewati batas ${ds.target.value}%.` });
   }
   const cur = panels.find((p) => p.key === open);
@@ -321,7 +325,7 @@ function HrMonthlySlide({ snap, accent }) {
               <InfoBtn onClick={() => setOpen(p.key)} color={p.color} />
             </div>
             <BarChart labels={MONTHS} series={p.series} target={p.ds.target.value} targetLabel={`target ${p.ds.target.label}`} fmtTick={(v) => `${v.toFixed(1).replace(".", ",")}%`} fmtVal={(v) => `${fmtPct(v, 2)}%`} />
-            <Legend items={[...(p.py ? [{ t: String(p.py), c: BRAND.muted, o: 0.5 }] : []), { t: String(p.y), c: p.color }, { t: "melewati batas", c: BAD }, { t: "batas target", c: BRAND.warn, dash: true }]} />
+            <Legend items={[...p.older.map((o) => ({ t: String(o.yy), c: BRAND.muted, o: o.op })), { t: String(p.y), c: p.color }, { t: "melewati batas", c: BAD }, { t: "batas target", c: BRAND.warn, dash: true }]} />
           </Glass>
         ))}
         <div style={{ gridColumn: "1 / -1" }}><Insight color={accent} label="Ringkasan">{panels.map((p) => p.fact).join(" ")}</Insight></div>
