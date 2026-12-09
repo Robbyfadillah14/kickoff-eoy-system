@@ -670,12 +670,27 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     { key: "supportTarget", title: "Target", icon: "bolt", g: "linear-gradient(135deg,#1F5A34,#2F7A45)", yearPlus: true },
   ].filter((sec) => supCols.some((d) => d[sec.key]));
   const supFs = supCols.length === 1 ? 25 : supCols.length === 2 ? 22 : 19;
+  // Muat-kan isi tiap tahun ke tinggi kartu: skala huruf diturunkan bertahap; bila tetap tidak muat, chip terakhir diringkas "+N lainnya".
+  const supW = Math.floor((1248 - 16 * (supCols.length - 1)) / Math.max(supCols.length, 1)) - 70, supH = 440;
+  const supFit = (d) => {
+    const secs = supSecs.filter((sec) => d[sec.key]);
+    const chipRows = (names, f) => { let rows = 1, x = 0; for (const n of names) { const w = n.length * f * 0.64 + 26; if (x > 0 && x + w > supW) { rows += 1; x = 0; } x += w + 8; } return rows; };
+    const heightOf = (sc, maxChips) => secs.reduce((h, sec) => {
+      const v = d[sec.key], head = 58;
+      if (sec.chips) { const names = v.split(" · ").filter(Boolean).slice(0, maxChips); const f = Math.round((supFs - 3) * sc); return h + head + chipRows(names, f) * (f * 1.25 + 10) + (names.length < v.split(" · ").filter(Boolean).length ? f * 1.3 : 0) + 12; }
+      const f = Math.round(supFs * sc); return h + head + Math.ceil((v.length * f * 0.52) / supW) * f * 1.35 + 12;
+    }, 0);
+    const total = d[supSecs.find((x) => x.chips)?.key]?.split(" · ").filter(Boolean).length || 0;
+    for (const sc of [1, 0.9, 0.82, 0.75, 0.68]) if (heightOf(sc, total) <= supH) return { sc, maxChips: total };
+    let mc = total; while (mc > 3 && heightOf(0.68, mc) > supH) mc -= 1;
+    return { sc: 0.68, maxChips: mc };
+  };
   const support = (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, height: "100%" }}>
       <SlideHeader icon={<Icon name="check" size={22} color={LIME} />} title="Sales Support · Catatan" subtitle="Customer baru ke list distribusi, kendala, dan target" />
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${supCols.length}, 1fr)`, gap: 16 }}>
         {supCols.map((d) => {
-          const c = YEAR_COLORS[d.ci];
+          const c = YEAR_COLORS[d.ci], fit = supFit(d), tFs = Math.round(supFs * fit.sc), cFs = Math.round((supFs - 3) * fit.sc);
           return (
             <div key={d.yr} style={{ ...card, borderRadius: 20, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: 0, maxHeight: "100%" }}>
               <div style={{ flex: "none", padding: "12px 20px", color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", background: `linear-gradient(135deg, ${c}, ${c}b3)` }}>
@@ -697,10 +712,10 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                       </div>
                       {chips ? (
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignContent: "flex-start", minHeight: 0, overflow: "hidden" }}>
-                          {chips.slice(0, 8).map((n) => <span key={n} style={{ padding: "4px 12px", borderRadius: 99, fontSize: supFs - 3, fontWeight: 800, color: NAVY, background: `${c}14`, border: `1px solid ${c}55` }}>{n}</span>)}
-                          {chips.length > 8 && <span style={{ padding: "4px 10px", fontSize: supFs - 3, fontWeight: 800, color: SLATE[500] }}>+{chips.length - 8} lainnya</span>}
+                          {chips.slice(0, fit.maxChips).map((n) => <span key={n} style={{ padding: "4px 12px", borderRadius: 99, fontSize: cFs, fontWeight: 800, color: NAVY, background: `${c}14`, border: `1px solid ${c}55` }}>{n}</span>)}
+                          {chips.length > fit.maxChips && <span style={{ padding: "4px 10px", fontSize: cFs, fontWeight: 800, color: SLATE[500] }}>+{chips.length - fit.maxChips} lainnya</span>}
                         </div>
-                      ) : <p style={{ margin: 0, fontSize: supFs, color: SLATE[700], lineHeight: 1.35, ...clamp(sec.yearPlus ? 2 : sec.key === "supportEval" ? 4 : 5) }}>{v}</p>}
+                      ) : <p style={{ margin: 0, fontSize: tFs, color: SLATE[700], lineHeight: 1.35, ...clamp(sec.yearPlus ? 3 : sec.key === "supportEval" ? 6 : 7) }}>{v}</p>}
                     </div>);
                 })}
               </div>
