@@ -552,13 +552,18 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     return { id: pg === 0 ? "salesProducts" : `salesProducts${pg + 1}`, label: spPages > 1 ? `Top 3 Produk ${pg + 1}/${spPages}` : "Top 3 Produk", node };
   });
 
-  const prodLvl = densityOf(prodRows.length);
-  const products = (
+  // Item group banyak -> dibagi beberapa slide (maks 6 baris/slide) agar tiap baris cukup tinggi dan terbaca penuh
+  const PROD_PER_PAGE = 6, prodPages = Math.max(1, Math.ceil(prodRows.length / PROD_PER_PAGE));
+  const productPages = Array.from({ length: prodPages }, (_, pg) => {
+  const pageRows = prodRows.slice(pg * PROD_PER_PAGE, (pg + 1) * PROD_PER_PAGE);
+  const prodLvl = pageRows.length <= 3 ? 0 : 1; // baris lega hanya untuk <=3 item; 4-6 item memakai baris ringkas yang pasti muat
+  return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
-      <SlideHeader icon={<Icon name="box" size={22} color={LIME} />} title="Top Produk / Item Group" subtitle={`Penjualan berjalan vs tahun lalu · ${prodRows.length} item group`} />
+      <SlideHeader icon={<Icon name="box" size={22} color={LIME} />} title="Top Produk / Item Group" subtitle={`Penjualan berjalan vs tahun lalu · ${prodRows.length} item group${prodPages > 1 ? ` · urutan ${pg * PROD_PER_PAGE + 1}–${pg * PROD_PER_PAGE + pageRows.length}` : ""}`} />
       <YearColHeaders yearData={yearData} label="Item group" sub="urut total penjualan" idW={prodLvl ? 230 : 250} />
       <div style={listFor(prodLvl)}>
-        {prodRows.length ? prodRows.map((row, ri) => {
+        {pageRows.length ? pageRows.map((row, rj) => {
+          const ri = pg * PROD_PER_PAGE + rj;
           const share = prodGrand > 0 ? (row.total / prodGrand) * 100 : 0;
           return (
             <div key={row.name} style={rowBoxFor(prodLvl)}>
@@ -593,6 +598,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
       </div>
     </div>
   );
+  });
 
   const innovation = (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
@@ -772,7 +778,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
       </div>) },
     { id: "team", label: "Tim Sales", node: team },
     ...salesProductSlides,
-    { id: "products", label: "Produk", node: products },
+    ...productPages.map((node, pg) => ({ id: pg === 0 ? "products" : `products${pg + 1}`, label: prodPages > 1 ? `Produk ${pg + 1}/${prodPages}` : "Produk", node })),
     ...(yearData.some((d) => d.innovations) ? [{ id: "innovation", label: "Inovasi", node: innovation }] : []),
     ...(spHas ? [{ id: "supportFigures", label: "Sales Support · Angka", node: supportFigures }] : []),
     ...(yearData.some((d) => d.supportDist || d.supportEval || d.supportTarget) ? [{ id: "support", label: "Sales Support · Catatan", node: support }] : []),
