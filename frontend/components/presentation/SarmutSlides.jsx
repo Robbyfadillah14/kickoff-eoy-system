@@ -7,8 +7,8 @@ import { fmtInt, fmtDec, fmtPct, MONTH_LABEL, sarmutStatus, sarmutCompare, sarmu
 
 /**
  * Slide dari Excel sasaran mutu:
- *  - Logistic & Warehouse (form.sarmutData, form.vehicleData): on-time & error delivery, DO per bulan, kendaraan delivery
- *  - Admin TF (form.tfData): tukar faktur tepat waktu per tahun dan per bulan
+ *  - Logistic & Warehouse (form.sarmutData, form.tfData, form.vehicleData): on-time & error delivery, DO per bulan, kendaraan delivery
+ *  - Tukar faktur (form.tfData, juga milik Logistic & Warehouse): tepat waktu per tahun dan per bulan
  * Tiap laporan tahun menyimpan data tahunnya sendiri; slide membaca dari laporan tiap tahun.
  */
 
@@ -26,7 +26,7 @@ export function sarmutOf(data) {
 }
 export function tfOf(data) {
   const by = {};
-  for (const yr of YEARS) { const m = data?.years?.[yr]?.byDept?.ADM_TF?.metrics?.tfData; if (isObj(m)) by[yr] = m; }
+  for (const yr of YEARS) { const m = data?.years?.[yr]?.byDept?.LOG_WH?.metrics?.tfData; if (isObj(m)) by[yr] = m; }
   return Object.keys(by).length ? by : null;
 }
 export function vehicleOf(data) {
@@ -60,7 +60,7 @@ export function withSarmutBackfill(data) {
     const s = sarmutStatus(ds);
     return { logisticOtd: { met: s.onTimeOk, targetLabel: `≥ ${ds.target.onTime}%` }, logisticError: { met: s.errorOk, targetLabel: `maks ${ds.target.error}%` } };
   });
-  d = backfill(d, "ADM_TF", tfOf(d), tfFieldsFrom, (ds) => ({ tfOnTimeAch: { met: tfStatus(ds).ok, targetLabel: `≥ ${fmtPct(ds.target, 0)}%` } }));
+  d = backfill(d, "LOG_WH", tfOf(d), tfFieldsFrom, (ds) => ({ tfOnTimeAch: { met: tfStatus(ds).ok, targetLabel: `≥ ${fmtPct(ds.target, 0)}%` } }));
   return d;
 }
 
@@ -247,7 +247,7 @@ function TfSlide({ by, accent, entity }) {
   const late = synth(ys.map((y) => ({ y, v: by[y].late, ok: null, text: `${fmtInt(by[y].late)} telat` })), "count", null, null);
   const targetsDiffer = new Set(ys.map((y) => by[y].target)).size > 1;
   return (
-    <V5Frame accent={accent} sub={`Admin TF · tukar faktur · target tahun ini ≥ ${fmtPct(L.target, 0)}%`} entity={entity} head={head} cols="0.9fr 1.3fr"
+    <V5Frame accent={accent} sub={`Logistic & Warehouse · tukar faktur · target tahun ini ≥ ${fmtPct(L.target, 0)}%`} entity={entity} head={head} cols="0.9fr 1.3fr"
       foot={targetsDiffer ? <div style={{ ...hairRow, padding: "10px 0 0", fontSize: 14, color: MUTE }}>Target per tahun: {ys.map((y) => `${y} ≥ ${fmtPct(by[y].target, 0)}%`).join(", ")}. Tiap tahun dinilai dengan targetnya sendiri.</div> : null}>
       <PrintCss />
       <div style={col(0, 2)}>
@@ -291,5 +291,5 @@ export function buildSarmutSlides(data, cfg = {}) {
 }
 export function buildTfSlides(data, cfg = {}) {
   const by = tfOf(data);
-  return by ? [{ id: "tf-main", label: "Admin TF · Tukar faktur", node: <TfSlide by={by} accent={cfg.accent} entity={cfg.entity || ""} /> }] : [];
+  return by ? [{ id: "log-tf", label: "Logistik · Tukar faktur", node: <TfSlide by={by} accent={cfg.accent} entity={cfg.entity || ""} /> }] : [];
 }

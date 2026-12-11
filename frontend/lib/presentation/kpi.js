@@ -61,8 +61,6 @@ export const DEPT_KPIS = {
     kpis: [
       { key: "tfLuarKotaAch",       label: "Tagihan luar kota",            kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
       { key: "tfEmailSistemAch",    label: "Invoice by email & sistem",    kind: "pct", target: 99, dir: "min", targetLabel: "≥ 99%" },
-      { key: "tfOnTimeAch",         label: "Tukar faktur tepat waktu",     kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
-      { key: "totalInvTf",          label: "Total invoice tukar faktur",   kind: "info" },
       { key: "totalInvLuarKota",    label: "Total invoice luar kota",      kind: "info" },
       { key: "totalInvEmailSistem", label: "Total invoice email & sistem", kind: "info" },
     ],
@@ -91,6 +89,8 @@ export const DEPT_KPIS = {
     kpis: [
       { key: "logisticOtd",        label: "On-time delivery",        kind: "pct", target: 99, dir: "min", targetLabel: "≥ 99%" },
       { key: "logisticError",      label: "Error delivery",          kind: "pct", target: 0,  dir: "max", targetLabel: "0%" },
+      { key: "tfOnTimeAch",         label: "Tukar faktur tepat waktu",     kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
+      { key: "totalInvTf",          label: "Total invoice tukar faktur",   kind: "info" },
       { key: "totalDo",            label: "Total DO",                kind: "info" },
       { key: "warehouseStockCtrl", label: "Pengelolaan stock & rework", kind: "text" },
       { key: "urgentDeliveryNote", label: "Mitigasi urgent delivery",   kind: "info" },

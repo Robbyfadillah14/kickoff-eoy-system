@@ -1,6 +1,6 @@
 // lib/presentation/sarmutExcel.js — baca tiga jenis file Logistik / Admin TF:
 //   1. SARMUT_LOG<tahun>.xls          sasaran mutu logistik: total DO, late delivery, error delivery per bulan (lembar "Kesalahan")
-//   2. TF_<tahun>.xlsx                tukar faktur Admin TF: total invoice & telat TF per bulan (lembar "RESULT") + lembar detail per bulan
+//   2. TF_<tahun>.xlsx                tukar faktur logistik: total invoice & telat TF per bulan (lembar "RESULT") + lembar detail per bulan
 //   3. MONITORING KENDARAAN DELIVERY  km, hari kerja, BBM per kendaraan + DO per hari kerja
 // Murni fungsi (tanpa React/xlsx): terima matriks teks hasil matrixFrom() di excelImport.js.
 // Prinsip sama dengan logisticsExcel.js: blok dikenali dari judul/header, persentase DIHITUNG ULANG dari angka,
@@ -276,7 +276,7 @@ export function parseLogisticsFile(sheets, opts = {}) {
   return null;
 }
 
-export const KIND_LABEL = { sarmut: "SARMUT Logistik (DO, late, error)", tf: "TF Admin TF (tukar faktur)", vehicle: "Monitoring kendaraan delivery" };
+export const KIND_LABEL = { sarmut: "SARMUT Logistik (DO, late, error)", tf: "Tukar faktur (TF)", vehicle: "Monitoring kendaraan delivery" };
 /** kolom form yang diisi otomatis dari hasil bacaan */
 export function fieldsOf(ds) {
   if (!ds) return {};

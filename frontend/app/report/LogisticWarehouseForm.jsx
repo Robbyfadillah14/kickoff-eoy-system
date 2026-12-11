@@ -86,7 +86,7 @@ export default function LogisticWarehouseForm({ form, setForm }) {
       {/* ---------------------------------------------------- */}
       {inputMode === "EXCEL" && (
         <div className="space-y-4">
-          <SarmutUpload form={form} setForm={setForm} kinds={["sarmut","vehicle"]} />
+          <SarmutUpload form={form} setForm={setForm} kinds={["sarmut","tf","vehicle"]} />
 
           <details className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
             <summary className="text-xs font-semibold text-slate-300 cursor-pointer select-none">Punya tabel Target–Aktual biasa (bukan file SARMUT / TF / kendaraan)? Klik di sini</summary>

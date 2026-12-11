@@ -60,7 +60,7 @@ export function buildV5DeptSlide(data, dept, { accent, entity = "" } = {}) {
                   <div style={{ fontSize: 13, color: MUTE, marginBottom: 6 }}>{r.targetLabel ? `target ${r.targetLabel}` : ""}</div>
                   <div title={c?.raw} style={{ fontSize: 60, lineHeight: 1, fontWeight: 300, letterSpacing: -2, color: met == null ? accent : metColor(met), whiteSpace: "nowrap" }}>{c ? idNum(c.display) : "–"}</div>
                   <div style={{ fontSize: 14, color: MUTE, margin: "4px 0 12px", minHeight: 18 }}>{met === true ? "memenuhi target" : met === false ? "belum memenuhi target" : ""}</div>
-                  <Ladder row={r} years={years} />
+                  <Ladder row={r} years={years} vw={84} />
                 </div>);
             })}
           </div>
@@ -116,7 +116,7 @@ export function buildV5DeptSlide(data, dept, { accent, entity = "" } = {}) {
             {colHead(r.label, r.targetLabel ? `target ${r.targetLabel}` : "")}
             <div title={c?.raw} style={{ fontSize: 84, lineHeight: 1, fontWeight: 300, letterSpacing: -3, color: met == null ? accent : metColor(met), whiteSpace: "nowrap" }}>{c ? idNum(c.display) : "–"}</div>
             <div style={{ fontSize: 15, color: MUTE, margin: "6px 0 20px", minHeight: 20 }}>{met === true ? `memenuhi target ${r.targetLabel}` : met === false ? `belum memenuhi target ${r.targetLabel}` : ""}</div>
-            <Ladder row={r} years={years} />
+            <Ladder row={r} years={years} vw={84} />
           </div>);
       })}
       {hasRight ? (
