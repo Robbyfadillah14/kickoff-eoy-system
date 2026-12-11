@@ -25,8 +25,11 @@ export function V5Frame({ accent, sub, entity, head, cols, children, foot }) {
         </div>
         <div style={{ fontSize: 33, lineHeight: 1.2, fontWeight: 600, letterSpacing: -0.4, maxWidth: 1120, ...clamp(2) }}>{head}</div>
       </div>
-      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: cols }}>{children}</div>
-      {foot}
+      {/* isi + foot dibungkus satu elemen: DeckShell membuat anak TERAKHIR slide melar (flex:1), jadi foot tidak boleh jadi anak terakhir */}
+      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: cols }}>{children}</div>
+        {foot}
+      </div>
     </div>
   );
 }
