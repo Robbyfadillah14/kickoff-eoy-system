@@ -85,9 +85,9 @@ const nf = (v) => (v === null || v === undefined ? "-" : Number(v).toLocaleStrin
 
 
 /* ───────── komponen kecil ───────── */
-function DeltaChip({ cur, prev, base = "Baseline" }) {
+function DeltaChip({ cur, prev, base = "Baseline", sm = false }) {
   const d = pctDelta(cur, prev);
-  const st = { padding: "2px 7px", borderRadius: 6, fontSize: 14, fontWeight: 800, whiteSpace: "nowrap", flex: "none" };
+  const st = { padding: sm ? "0 6px" : "2px 7px", borderRadius: 6, fontSize: sm ? 12.5 : 14, lineHeight: sm ? "18px" : undefined, fontWeight: 800, whiteSpace: "nowrap", flex: "none" };
   if (d === null) return <span style={{ ...st, background: SLATE[200], color: SLATE[700] }}>{base}</span>;
   const up = d >= 0;
   return <span style={{ ...st, background: up ? "#d1fae5" : "#ffe4e6", color: up ? "#065f46" : "#9f1239" }}>{up ? "▲" : "▼"} {Math.abs(d) > 999 ? ">999" : Math.abs(d).toFixed(0)}%</span>;
@@ -179,7 +179,7 @@ function YearColHeaders({ yearData, label, sub, idW = 230 }) {
           <span style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}>{d.yr}</span>
           <div style={{ textAlign: "right", lineHeight: 1.2 }}>
             <div style={{ fontSize: 19, fontWeight: 900 }}>{d.rep ? rp(d.actual) : "-"}</div>
-            <div style={{ fontSize: 14, opacity: 0.9 }}>{d.rep ? `Total${d.periodTxt ? " " + d.periodTxt : ""} · ${fmtAch(d.ach)} dari target` : ""}</div>
+            <div style={{ fontSize: 14, opacity: 0.9 }}>{d.rep ? `Total${d.periodTxt ? " " + d.periodTxt : ""} · ${d.target > 0 ? `${fmtAch(d.ach)} dari target` : "tanpa target"}` : ""}</div>
           </div>
         </div>
       ); })}
@@ -201,7 +201,7 @@ function RowIdentity({ name, rank, total, extra, compact = false, suffix = "", p
       </div>
       <div style={{ minWidth: 0 }}>
         <div title={name} style={{ ...ellipsis, fontSize: compact ? 17 : 19, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{name}</div>
-        <div style={{ ...ellipsis, fontSize: compact ? 14 : 15, color: SLATE[500] }}>Total {rp(total)}{suffix}</div>
+        <div style={{ ...ellipsis, fontSize: compact ? 13.5 : 15, lineHeight: 1.2, color: SLATE[500] }}>Total {rp(total)}{suffix}</div>
         {extra}
       </div>
     </div>
@@ -256,7 +256,7 @@ function YearTimeline({ yearData }) {
               <div style={{ position: "relative", width: W, height: W }}>
                 <svg viewBox="0 0 100 100" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: "rotate(-90deg)" }}>
                   <circle cx="50" cy="50" r={R} fill="white" stroke={`${c}26`} strokeWidth="5" />
-                  {d.rep && <circle cx="50" cy="50" r={R} fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(v / 100) * C} ${C}`} />}
+                  {d.rep && d.target > 0 && <circle cx="50" cy="50" r={R} fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(v / 100) * C} ${C}`} />}
                 </svg>
                 <div style={{ position: "absolute", inset: 10, borderRadius: 999, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 900, lineHeight: 1.15, background: `radial-gradient(circle at 30% 25%, ${c}cc, ${c})`, boxShadow: "0 10px 20px -8px rgba(0,0,0,.45)" }}>
                   {(() => { const label = d.rep ? rp(d.actual) : "-", inner = W - 20 - 16; const fs = Math.max(13, Math.min(20, Math.floor(inner / (label.length * 0.62)))); return <span style={{ fontSize: fs, padding: "0 4px", whiteSpace: "nowrap" }}>{label}</span>; })()}
@@ -273,11 +273,11 @@ function YearTimeline({ yearData }) {
           <div key={d.yr} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1, color: YEAR_COLORS[i] }}>{d.yr}</span>
-              {d.rep
+              {d.rep && d.target > 0
                 ? <span style={{ padding: "2px 10px", borderRadius: 99, fontSize: 15, fontWeight: 800, background: d.ach >= 100 ? "#d1fae5" : "#ffe4e6", color: d.ach >= 100 ? "#065f46" : "#9f1239" }}>{d.ach >= 100 ? "Tercapai" : "Belum"} · {fmtAch(d.ach)}</span>
-                : null}
+                : d.rep ? <span style={{ padding: "2px 10px", borderRadius: 99, fontSize: 15, fontWeight: 800, background: SLATE[100], color: SLATE[500] }}>Tanpa target</span> : null}
             </div>
-            <div style={{ fontSize: 15, color: SLATE[500], marginTop: 2 }}>Target {d.rep ? rp(d.target) : "-"}</div>
+            <div style={{ fontSize: 15, color: SLATE[500], marginTop: 2 }}>{d.rep && d.target > 0 ? `Target ${rp(d.target)}` : " "}</div>
           </div>
         ))}
       </div>
@@ -285,20 +285,20 @@ function YearTimeline({ yearData }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20, flex: 1, minHeight: 0, paddingBottom: 4 }}>
         {yearData.map((d, i) => {
           const c = YEAR_COLORS[i];
-          const sales = d.sList.map((sp) => { const t = toNum(sp.targetProfit || sp.targetVal), a = toNum(sp.actualVal); return { name: txt(sp.salesName), act: a, ach: t > 0 ? (a / t) * 100 : 0 }; }).filter((x) => x.name); // urutan nama = urutan saat penginputan
+          const sales = d.sList.map((sp) => { const t = toNum(sp.targetProfit || sp.targetVal), a = toNum(sp.actualVal); return { name: txt(sp.salesName), act: a, hasT: t > 0, ach: t > 0 ? (a / t) * 100 : 0 }; }).filter((x) => x.name); // urutan nama = urutan saat penginputan
           return (
             <div key={d.yr} style={{ ...card, borderTop: `4px solid ${c}`, padding: "10px 16px 8px", display: "flex", flexDirection: "column", gap: 10, minHeight: 0, overflow: "hidden" }}>
               {sales.length ? (
                 <div style={{ flex: "none" }}>
                   <SectionTitle color={BLUE} right={`${sales.length} personel`}>Tim Sales</SectionTitle>
-                  <MiniList twoAbove={d.innovations ? 4 : 7} items={sales.map((x) => ({ name: x.name, right: fmtAch(x.ach), color: x.ach >= 100 ? GREEN : T.warn }))} />
+                  <MiniList twoAbove={d.innovations ? 4 : 7} items={sales.map((x) => ({ name: x.name, right: x.hasT ? fmtAch(x.ach) : "—", color: !x.hasT ? SLATE[400] : x.ach >= 100 ? GREEN : T.warn }))} />
                 </div>
               ) : null}
               {d.innovations ? (
                 <div style={{ flex: "none", marginTop: "auto" }}>
                   <SectionTitle color={BLUE}>Inovasi</SectionTitle>
                   <div style={{ borderRadius: 10, padding: "6px 10px", background: `${c}14`, borderLeft: `3px solid ${c}` }} title={d.innovations}>
-                    <div style={{ fontSize: 15.5, color: SLATE[700], lineHeight: 1.3, ...clamp(4) }}>{d.innovations}</div>
+                    <div style={{ fontSize: d.innovations.length <= 140 ? 15.5 : d.innovations.length <= 240 ? 14 : 13, color: SLATE[700], lineHeight: 1.3, whiteSpace: "pre-line", ...clamp(9) }}>{d.innovations}</div>
                   </div>
                 </div>
               ) : null}
@@ -416,7 +416,9 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   const innovYrs = yearData.filter((d) => d.innovations).map((d) => d.yr);
   const evalLatest = yearData.slice().reverse().find((d) => d.supportEval);
   const notesLatest = yearData.slice().reverse().find((d) => d.notes);
-  const focus27 = pointsOf(outlook2027)[0] || opp2027[0] || (pastIssues[0] ? pointsOf(pastIssues[0].text)[0] : "") || "";
+  // teks keterangan ditampilkan UTUH (bukan hanya baris pertama: baris pertama sering cuma judul seperti "Internal:")
+  const fullTxt = (t) => String(t || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  const focus27 = fullTxt(outlook2027) || opp2027.join("\n") || (pastIssues[0] ? fullTxt(pastIssues[0].text) : "");
   const partYr = yearData.find((d) => d.periodTxt);
   const sumTiles = [
     names.size ? { icon: "users", label: "Tim sales", value: `${names.size} orang`, sub: topSales.some((x) => x.target > 0) ? `${aboveN} di atas target (gabungan 3 tahun)` : "" } : null,
@@ -426,25 +428,29 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     innovN ? { icon: "bolt", label: "Inovasi", value: `${innovN} program`, sub: innovYrs.join(", ") } : null,
   ].filter(Boolean);
   const sumNotes = [
-    evalLatest ? { label: `Kendala sales support ${evalLatest.yr}`, text: pointsOf(evalLatest.supportEval)[0] } : null,
-    notesLatest ? { label: `Catatan ${notesLatest.yr}`, text: pointsOf(notesLatest.notes)[0] } : null,
+    evalLatest ? { label: `Kendala sales support ${evalLatest.yr}`, text: fullTxt(evalLatest.supportEval) } : null,
+    notesLatest ? { label: `Catatan ${notesLatest.yr}`, text: fullTxt(notesLatest.notes) } : null,
     focus27 ? { label: "Fokus 2027", text: focus27 } : null,
   ].filter((x) => x && x.text);
   const maxSum = Math.max(1, ...repYears.flatMap((d) => [d.target, d.actual]));
+  // panjang teks terpanjang per kolom menentukan ukuran huruf & berapa ruang yang diambil kotak keterangan
+  const noteLen = Math.max(0, ...sumNotes.map((n) => n.text.length + (n.text.match(/\n/g) || []).length * 40));
+  const notesBig = noteLen > 160;
+  const noteFs = noteLen <= 160 ? 18 : noteLen <= 320 ? 16 : noteLen <= 520 ? 14.5 : 13;
   const th = { textAlign: "right", fontSize: 15, fontWeight: 700, color: SLATE[500], padding: "0 0 8px" };
   const master = (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, height: "100%" }}>
       <SlideHeader icon={<Icon name="chart" size={22} color={LIME} />} title="Ringkasan Sales" subtitle={`${salesType} · semua isian 2024–2026 dalam satu halaman, rinciannya di slide berikutnya`} />
       {repYears.length ? (
-        <div style={{ display: "grid", gridTemplateColumns: "1.25fr 1fr", gap: 16, flex: "1 1 0", minHeight: 0 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1.25fr 1fr", gap: 16, flex: notesBig ? "0 0 236px" : "1 1 0", minHeight: 0 }}>
           <div style={{ ...card, padding: "16px 22px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
               <thead><tr><th style={{ ...th, textAlign: "left" }}>Tahun</th><th style={th}>Target</th><th style={th}>Aktual</th><th style={th}>Capaian</th><th style={th}>vs tahun lalu</th></tr></thead>
               <tbody>
                 {repYears.map((d) => { const yi = YEARS.indexOf(d.yr), prev = yi > 0 ? yearData[yi - 1] : null, last = d === repYears[repYears.length - 1]; return (
                   <tr key={d.yr} style={{ borderTop: `1px solid ${SLATE[200]}`, fontSize: 23, fontWeight: last ? 900 : 600, color: last ? NAVY : SLATE[700] }}>
-                    <td style={{ padding: "16px 0" }}><span style={{ display: "inline-block", width: 12, height: 12, borderRadius: 99, background: YEAR_COLORS[yi], marginRight: 10 }} />{d.yr}{d.periodTxt ? <span style={{ fontSize: 14, fontWeight: 600, color: SLATE[500] }}> {d.periodTxt}</span> : null}</td>
-                    <td style={{ textAlign: "right" }}>{rp(d.target)}</td>
+                    <td style={{ padding: notesBig ? "9px 0" : "16px 0" }}><span style={{ display: "inline-block", width: 12, height: 12, borderRadius: 99, background: YEAR_COLORS[yi], marginRight: 10 }} />{d.yr}{d.periodTxt ? <span style={{ fontSize: 14, fontWeight: 600, color: SLATE[500] }}> {d.periodTxt}</span> : null}</td>
+                    <td style={{ textAlign: "right" }}>{d.target > 0 ? rp(d.target) : "-"}</td>
                     <td style={{ textAlign: "right", color: last ? BLUE : undefined }}>{rp(d.actual)}</td>
                     <td style={{ textAlign: "right" }}>{d.target > 0 ? fmtAch(d.ach) : "-"}</td>
                     <td style={{ textAlign: "right" }}>{prev && prev.rep && prev.actual > 0 ? <DeltaChip cur={d.actual} prev={prev.actual} /> : <span style={{ fontSize: 15, color: SLATE[400] }}>—</span>}</td>
@@ -485,11 +491,11 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
         </div>
       ) : null}
       {sumNotes.length ? (
-        <div style={{ ...card, padding: "14px 22px", display: "grid", gridTemplateColumns: `repeat(${sumNotes.length}, 1fr)`, gap: 20, flex: "none" }}>
+        <div style={{ ...card, padding: "12px 22px", display: "grid", gridTemplateColumns: `repeat(${sumNotes.length}, 1fr)`, gap: 20, flex: notesBig ? "1 1 0" : "none", minHeight: 0 }}>
           {sumNotes.map((n, k) => (
-            <div key={n.label} style={{ minWidth: 0, borderLeft: k ? `1px solid ${SLATE[200]}` : "none", paddingLeft: k ? 20 : 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", color: SLATE[500], marginBottom: 4 }}>{n.label}</div>
-              <div style={{ fontSize: 18, color: SLATE[800], lineHeight: 1.4 }}>{n.text}</div>
+            <div key={n.label} style={{ minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", borderLeft: k ? `1px solid ${SLATE[200]}` : "none", paddingLeft: k ? 20 : 0 }}>
+              <div style={{ flex: "none", fontSize: 14, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", color: SLATE[500], marginBottom: 4 }}>{n.label}</div>
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", fontSize: noteFs, color: SLATE[800], lineHeight: 1.38, whiteSpace: "pre-line" }}>{n.text}</div>
             </div>))}
         </div>
       ) : null}
@@ -507,7 +513,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   const teamLvl = densityOf(salesRows.length);
   const teamView = (pick) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
-      <SlideHeader icon={<Icon name="users" size={22} color={LIME} />} title="Tim Sales" subtitle={`Pencapaian per personel / brand · ${salesRows.length} personel · ${salesType} oriented · klik nama untuk detail`} />
+      <SlideHeader icon={<Icon name="users" size={22} color={LIME} />} title="Tim Sales" subtitle={`Pencapaian per personel / brand · ${salesRows.length} personel · ${salesType} oriented${bestSalesName && salesRows.length > 1 ? " · ★ total terbesar 3 tahun" : ""} · klik nama untuk detail`} />
       <YearColHeaders yearData={yearData} label="Sales / Brand" sub="sesuai urutan input" idW={teamLvl ? 230 : 250} />
       <div style={listFor(teamLvl)}>
         {salesRows.length ? salesRows.map((row, ri) => (
@@ -515,27 +521,28 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
             <RowIdentity name={row.name} photo={photoOf[row.name]} rank={row.name === bestSalesName ? 0 : ri + 1} total={row.total} compact={teamLvl > 0} />
             {row.cells.map((cell, yi) => {
               if (!cell) return <EmptyCell key={yi} />;
-              const ach = cell.tgt > 0 ? (cell.act / cell.tgt) * 100 : 0, ok = ach >= 100, prev = yi > 0 ? row.cells[yi - 1] : null;
+              const hasT = cell.tgt > 0, ach = hasT ? (cell.act / cell.tgt) * 100 : 0, ok = hasT && ach >= 100, prev = yi > 0 ? row.cells[yi - 1] : null;
+              const noT = (sz) => <div style={{ width: sz, height: sz, borderRadius: 99, border: `2px dashed ${SLATE[300]}`, display: "grid", placeItems: "center", fontSize: 11, fontWeight: 800, color: SLATE[400], flex: "none" }}>—</div>;
               if (teamLvl > 0) return (
                 <div key={yi} style={{ borderRadius: 10, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "0 10px", display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                  <MiniRing pct={ach} color={ok ? GREEN : T.warn} size={teamLvl === 1 ? 50 : 42} fs={teamLvl === 1 ? 13 : 11} />
+                  {hasT ? <MiniRing pct={ach} color={ok ? GREEN : T.warn} size={teamLvl === 1 ? 50 : 42} fs={teamLvl === 1 ? 13 : 11} /> : noT(teamLvl === 1 ? 50 : 42)}
                   <div style={{ minWidth: 0, flex: 1 }} title={cell.note || undefined}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                      <span style={{ ...ellipsis, fontSize: teamLvl === 1 ? 20 : 18, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip cur={cell.act} prev={prev ? prev.act : 0} />
+                      <span style={{ ...ellipsis, fontSize: teamLvl === 1 ? 20 : 17, lineHeight: 1.15, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip sm={teamLvl === 2} cur={cell.act} prev={prev ? prev.act : 0} />
                     </div>
-                    <div style={{ ...ellipsis, fontSize: 14, color: SLATE[500] }}>Target {rp(cell.tgt)} · <b style={{ color: ok ? "#065f46" : T.warnText }}>{ok ? "Tercapai" : "Belum tercapai"}</b></div>
+                    <div style={{ ...ellipsis, fontSize: teamLvl === 1 ? 14 : 13, lineHeight: 1.2, color: SLATE[500] }}>{hasT ? <>Target {rp(cell.tgt)} · <b style={{ color: ok ? "#065f46" : T.warnText }}>{ok ? "Tercapai" : "Belum tercapai"}</b></> : "Tanpa target"}</div>
                     {cell.note && teamLvl === 1 && <div style={{ ...ellipsis, fontSize: 14, fontStyle: "italic", color: SLATE[500] }}>“{cell.note}”</div>}
                   </div>
                 </div>);
               return (
                 <div key={yi} style={{ borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[yi]}`, padding: "0 12px", display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                  <MiniRing pct={ach} color={ok ? GREEN : T.warn} />
+                  {hasT ? <MiniRing pct={ach} color={ok ? GREEN : T.warn} /> : noT(72)}
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                       <span style={{ ...ellipsis, fontSize: 21, fontWeight: 900, color: NAVY }}>{rp(cell.act)}</span><DeltaChip cur={cell.act} prev={prev ? prev.act : 0} />
                     </div>
-                    <div style={{ fontSize: 15, color: SLATE[500] }}>Target {rp(cell.tgt)}</div>
-                    <span style={{ display: "inline-block", marginTop: 2, padding: "1px 8px", borderRadius: 99, fontSize: 14, fontWeight: 800, background: ok ? "#d1fae5" : T.warnBg, color: ok ? "#065f46" : T.warnText }}>{ok ? "Tercapai" : "Belum tercapai"}</span>
+                    <div style={{ fontSize: 15, color: SLATE[500] }}>{hasT ? `Target ${rp(cell.tgt)}` : "Tanpa target"}</div>
+                    {hasT ? <span style={{ display: "inline-block", marginTop: 2, padding: "1px 8px", borderRadius: 99, fontSize: 14, fontWeight: 800, background: ok ? "#d1fae5" : T.warnBg, color: ok ? "#065f46" : T.warnText }}>{ok ? "Tercapai" : "Belum tercapai"}</span> : null}
                     {cell.note && <div title={cell.note} style={{ ...ellipsis, fontSize: 15, fontStyle: "italic", color: SLATE[500], marginTop: 2 }}>“{cell.note}”</div>}
                   </div>
                 </div>);
@@ -853,6 +860,8 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     const cells = matrix[name]?.cells || [null, null, null];
     const yrs = yearData.map((d, yi) => ({ yr: d.yr, yi, period: d.periodTxt, cell: cells[yi], prods: spByYear[yi]?.get(name)?.prods || [] })).filter((x) => x.cell || x.prods.length);
     const totAct = yrs.reduce((a, x) => a + (x.cell?.act || 0), 0), totTgt = yrs.reduce((a, x) => a + (x.cell?.tgt || 0), 0);
+    // capaian gabungan hanya dari tahun yang punya target (tahun tanpa target tidak ikut dihitung)
+    const actWithT = yrs.reduce((a, x) => a + (x.cell && x.cell.tgt > 0 ? x.cell.act : 0), 0);
     const judged = yrs.filter((x) => x.cell && x.cell.tgt > 0), hit = judged.filter((x) => x.cell.act >= x.cell.tgt).length;
     const maxV = Math.max(1, ...yrs.flatMap((x) => [x.cell?.act || 0, x.cell?.tgt || 0]));
     const prodYrs = yrs.filter((x) => x.prods.length);
@@ -878,7 +887,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
 
         <div style={{ ...card, padding: "14px 22px", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, flex: "none" }}>
           {stat(`Total ${salesType.toLowerCase()} aktual`, rp(totAct), yrs.map((x) => x.yr).join(", "))}
-          {stat("Total target", totTgt > 0 ? rp(totTgt) : "-", totTgt > 0 ? `capaian gabungan ${fmtAch((totAct / totTgt) * 100)}` : "")}
+          {stat("Total target", totTgt > 0 ? rp(totTgt) : "-", totTgt > 0 ? `capaian gabungan ${fmtAch((actWithT / totTgt) * 100)}${yrs.some((x) => x.cell && !(x.cell.tgt > 0)) ? " (tahun bertarget)" : ""}` : "")}
           {stat("Tahun tercapai", judged.length ? `${hit} dari ${judged.length}` : "-", judged.length ? "tahun yang ada targetnya" : "")}
         </div>
 
@@ -924,7 +933,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
             <div style={{ ...card, padding: "14px 20px", display: "flex", flexDirection: "column", minHeight: 0 }}>
               <div style={{ fontSize: 17, fontWeight: 800, color: NAVY, flex: "none" }}>Produk / brand yang dipegang</div>
               <div style={{ fontSize: 14, color: SLATE[500], marginBottom: 8, flex: "none" }}>Per tahun, sesuai input{prodYrs.some((x) => x.prods.some((pr) => pr.jalan > 0)) ? " · nilai tahun berjalan" : ""}</div>
-              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, paddingRight: 14 }}>
                 {prodYrs.map((x) => (
                   <div key={x.yr}>
                     <div style={{ fontSize: 15, fontWeight: 900, color: YEAR_COLORS[x.yi], marginBottom: 4 }}>{x.yr}</div>
