@@ -337,7 +337,11 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   const prodGrand = prodRows.reduce((a, r) => a + r.total, 0);
 
   const fut = collectByDept(y[2027], ["strategicOutlook2027", "outlook2027", "futureOutlook", "generalNotes"]);
-  const outlook2027 = fut.length ? fut.map((o) => String(o.value)).join("\n\n") : (yearData.slice().reverse().map((d) => d.outlook).find(Boolean) || "");
+  // Rencana dari form 2027, plus "Strategic Outlook & Issue 2027" yang diisi di form 2024–2026 (sebelumnya hanya dipakai bila form 2027 kosong)
+  const outlook2027 = fut.length ? fut.map((o) => String(o.value)).join("\n\n") : "";
+  const norm = (t) => String(t).replace(/\s+/g, " ").trim().toLowerCase();
+  const pastIssues = [];
+  for (const d of yearData.slice().reverse()) if (d.outlook && norm(d.outlook) !== norm(outlook2027) && !pastIssues.some((x) => norm(x.text) === norm(d.outlook))) pastIssues.push({ yr: d.yr, text: d.outlook });
   // Peluang & Tantangan 2027 (form "Masa Depan" 2027) — sebelumnya tidak ikut tampil di deck Sales
   const listOf = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => txt(typeof x === "string" ? x : x?.title || x?.text)).filter(Boolean);
   const pick27 = (key) => {
@@ -749,9 +753,9 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   );
 
   const hasNotes = yearData.some((d) => d.notes);
-  const hasFuture = !!(outlook2027 || opp2027.length || chal2027.length);
+  const hasFuture = !!(outlook2027 || pastIssues.length || opp2027.length || chal2027.length);
   const noteYears = yearData.map((d, i) => ({ ...d, ci: i })).filter((d) => d.notes);
-  const futLen = outlook2027.length + [...opp2027, ...chal2027].join(" ").length;
+  const futLen = outlook2027.length + pastIssues.reduce((n, x) => n + x.text.length, 0) + [...opp2027, ...chal2027].join(" ").length;
   const futFs = fitFs(futLen, 24, 15), listFs = Math.max(14, futFs - 3);
   const FutList = ({ title, items, color, icon }) => (
     <div style={{ minWidth: 0, background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.15)", borderTop: `4px solid ${color}`, borderRadius: 14, padding: "12px 16px" }}>
@@ -772,10 +776,15 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
         <div style={{ position: "relative", flex: 1, minHeight: 0, marginTop: 14, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12 }}>
           {outlook2027 ? (
             <div style={{ background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.15)", padding: "14px 18px", borderRadius: 16 }}>
-              <span style={{ fontSize: 16, color: LIME, fontWeight: 800, display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}><Icon name="flag" size={16} color={LIME} /> Rencana, Isu & Fokus Perbaikan 2027</span>
+              <span style={{ fontSize: 16, color: LIME, fontWeight: 800, display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}><Icon name="star" size={16} color={LIME} /> Rencana & Harapan 2027</span>
               <p style={{ margin: 0, fontSize: futFs, color: "#f1f5f9", lineHeight: 1.45, whiteSpace: "pre-line" }}>{outlook2027}</p>
             </div>
           ) : null}
+          {pastIssues.map((x) => (
+            <div key={x.yr} style={{ background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.15)", padding: "14px 18px", borderRadius: 16 }}>
+              <span style={{ fontSize: 16, color: LIME, fontWeight: 800, display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}><Icon name="flag" size={16} color={LIME} /> Isu & Fokus Perbaikan 2027 <span style={{ fontWeight: 600, color: SLATE[300] }}>· dari laporan {x.yr}</span></span>
+              <p style={{ margin: 0, fontSize: futFs, color: "#f1f5f9", lineHeight: 1.45, whiteSpace: "pre-line" }}>{x.text}</p>
+            </div>))}
           {opp2027.length || chal2027.length ? (
             <div style={{ display: "grid", gridTemplateColumns: opp2027.length && chal2027.length ? "1fr 1fr" : "1fr", gap: 12 }}>
               {opp2027.length ? <FutList title="Peluang 2027" items={opp2027} color={LIME} icon="bolt" /> : null}
