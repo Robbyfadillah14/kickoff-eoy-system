@@ -338,6 +338,19 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
 
   const fut = collectByDept(y[2027], ["strategicOutlook2027", "outlook2027", "futureOutlook", "generalNotes"]);
   const outlook2027 = fut.length ? fut.map((o) => String(o.value)).join("\n\n") : (yearData.slice().reverse().map((d) => d.outlook).find(Boolean) || "");
+  // Peluang & Tantangan 2027 (form "Masa Depan" 2027) — sebelumnya tidak ikut tampil di deck Sales
+  const listOf = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => txt(typeof x === "string" ? x : x?.title || x?.text)).filter(Boolean);
+  const pick27 = (key) => {
+    const out = [];
+    for (const e of Object.values(y[2027]?.byDept || {})) {
+      const r = e.report || {};
+      for (const t of listOf(r[key]?.length ? r[key] : e.metrics?.[key])) if (!out.includes(t)) out.push(t);
+    }
+    return out;
+  };
+  const opp2027 = pick27("opportunities"), chal2027 = pick27("challenges");
+  // ukuran huruf mengikuti panjang teks supaya teks panjang tetap tampil utuh (sisanya bisa di-scroll)
+  const fitFs = (len, big, small) => (len <= 250 ? big : len <= 500 ? Math.round(big * 0.86) : len <= 900 ? Math.round(big * 0.74) : len <= 1500 ? Math.round(big * 0.64) : small);
 
   const bar = (children, extra) => <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", gap: 12, ...extra }}>{children}</div>;
   const BigStat = ({ icon, value, label }) => (
@@ -736,36 +749,53 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   );
 
   const hasNotes = yearData.some((d) => d.notes);
+  const hasFuture = !!(outlook2027 || opp2027.length || chal2027.length);
+  const noteYears = yearData.map((d, i) => ({ ...d, ci: i })).filter((d) => d.notes);
+  const futLen = outlook2027.length + [...opp2027, ...chal2027].join(" ").length;
+  const futFs = fitFs(futLen, 24, 15), listFs = Math.max(14, futFs - 3);
+  const FutList = ({ title, items, color, icon }) => (
+    <div style={{ minWidth: 0, background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.15)", borderTop: `4px solid ${color}`, borderRadius: 14, padding: "12px 16px" }}>
+      <div style={{ fontSize: 16, fontWeight: 900, color, display: "flex", alignItems: "center", gap: 8, marginBottom: 6, letterSpacing: 0.6, textTransform: "uppercase" }}><Icon name={icon} size={16} color={color} /> {title}</div>
+      <ul style={{ margin: 0, paddingLeft: 20, fontSize: listFs, color: "#f1f5f9", lineHeight: 1.4, display: "grid", gap: 4 }}>{items.map((t, k) => <li key={k}>{t}</li>)}</ul>
+    </div>
+  );
   const outlook = (
-    <div style={{ display: "grid", gridTemplateColumns: outlook2027 && hasNotes ? "1.4fr 1fr" : "1fr", gap: 20, height: "100%", padding: 4 }}>
-      {outlook2027 ? (
-      <div style={{ background: NAVY, color: "#fff", border: `1px solid ${BLUE}`, padding: 32, borderRadius: 24, boxShadow: "0 18px 40px -16px rgba(0,0,0,.5)", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", minHeight: 0 }}>
+    <div style={{ display: "grid", gridTemplateColumns: hasFuture && hasNotes ? "1.4fr 1fr" : "1fr", gap: 20, height: "100%", padding: 4 }}>
+      {hasFuture ? (
+      <div style={{ background: NAVY, color: "#fff", border: `1px solid ${BLUE}`, padding: 28, borderRadius: 24, boxShadow: "0 18px 40px -16px rgba(0,0,0,.5)", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", minHeight: 0 }}>
         <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: 8, background: `linear-gradient(90deg, ${BLUE}, ${LIME}, ${GREEN})` }} />
         <div style={{ position: "absolute", right: -64, top: -64, width: 288, height: 288, borderRadius: 999, background: `radial-gradient(circle, ${LIME}38, transparent 70%)` }} />
-        <span aria-hidden style={{ position: "absolute", right: 24, bottom: 80, fontSize: 150, fontWeight: 900, lineHeight: 1, opacity: 0.04 }}>2027</span>
-        <div style={{ position: "relative", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, background: LIME, color: T.onAccent, padding: "8px 16px", borderRadius: 99, fontSize: 17, fontWeight: 800 }}><Icon name="star" size={16} color={T.onAccent} /> Final stage: Strategic Outlook 2027</div>
-        <h2 style={{ position: "relative", margin: "16px 0 0", fontSize: 34, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1.15 }}>Proyeksi Masa Depan & Fokus Inovasi 2027</h2>
-        <div style={{ position: "relative", flex: 1, minHeight: 0, marginTop: 16, background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.15)", padding: 20, borderRadius: 16, overflow: "hidden" }}>
-          <span style={{ fontSize: 17, color: LIME, fontWeight: 800, display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}><Icon name="flag" size={16} color={LIME} /> Catatan Isu & Fokus Perbaikan 2027</span>
-          <p style={{ margin: 0, fontSize: 24, color: "#f1f5f9", lineHeight: 1.5, ...clamp(8) }}>{outlook2027}</p>
-        </div>
-        <div style={{ position: "relative", paddingTop: 16, marginTop: 16, borderTop: "1px solid rgba(255,255,255,.15)" }}>
-          <h4 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: LIME, display: "flex", alignItems: "center", gap: 8 }}><Icon name="check" size={20} color={LIME} /> Siap Melangkah ke Tahun 2027!</h4>
-          <p style={{ margin: "2px 0 0", fontSize: 17, color: SLATE[300] }}>Komitmen pertumbuhan berkelanjutan & pencapaian target komersial.</p>
+        <span aria-hidden style={{ position: "absolute", right: 24, bottom: 40, fontSize: 150, fontWeight: 900, lineHeight: 1, opacity: 0.04 }}>2027</span>
+        <div style={{ position: "relative", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, background: LIME, color: T.onAccent, padding: "8px 16px", borderRadius: 99, fontSize: 17, fontWeight: 800, flex: "none" }}><Icon name="star" size={16} color={T.onAccent} /> Final stage: Strategic Outlook 2027</div>
+        <h2 style={{ position: "relative", margin: "14px 0 0", fontSize: 32, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1.15, flex: "none" }}>Proyeksi Masa Depan & Fokus Inovasi 2027</h2>
+        {/* isi bisa di-scroll bila sangat panjang: tidak ada teks yang dipotong */}
+        <div style={{ position: "relative", flex: 1, minHeight: 0, marginTop: 14, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12 }}>
+          {outlook2027 ? (
+            <div style={{ background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.15)", padding: "14px 18px", borderRadius: 16 }}>
+              <span style={{ fontSize: 16, color: LIME, fontWeight: 800, display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}><Icon name="flag" size={16} color={LIME} /> Rencana, Isu & Fokus Perbaikan 2027</span>
+              <p style={{ margin: 0, fontSize: futFs, color: "#f1f5f9", lineHeight: 1.45, whiteSpace: "pre-line" }}>{outlook2027}</p>
+            </div>
+          ) : null}
+          {opp2027.length || chal2027.length ? (
+            <div style={{ display: "grid", gridTemplateColumns: opp2027.length && chal2027.length ? "1fr 1fr" : "1fr", gap: 12 }}>
+              {opp2027.length ? <FutList title="Peluang 2027" items={opp2027} color={LIME} icon="bolt" /> : null}
+              {chal2027.length ? <FutList title="Tantangan 2027" items={chal2027} color="#FCA5A5" icon="flag" /> : null}
+            </div>
+          ) : null}
         </div>
       </div>
       ) : null}
       {hasNotes ? (
       <div style={{ ...card, borderRadius: 24, padding: 20, display: "flex", flexDirection: "column", minHeight: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12, flex: "none" }}>
           <div style={{ width: 40, height: 40, borderRadius: 12, background: NAVY, display: "grid", placeItems: "center" }}><Icon name="file" size={20} color={LIME} /></div>
           <div><div style={{ fontSize: 20, fontWeight: 900, color: NAVY, lineHeight: 1 }}>Catatan & Evaluasi Bebas</div><div style={{ fontSize: 15, color: SLATE[500], marginTop: 4 }}>Dari departemen per tahun</div></div>
         </div>
-        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-          {yearData.map((d, i) => (
-            <div key={d.yr} style={{ flex: 1, minHeight: 0, borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[i]}`, padding: 12, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-              <div style={{ marginBottom: 6 }}><YearTag yr={d.yr} idx={i} /></div>
-              {d.notes ? <p style={{ margin: 0, fontSize: 20, color: SLATE[700], lineHeight: 1.4, ...clamp(3) }}>{d.notes}</p> : <Dash />}
+        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 10, overflowY: "auto" }}>
+          {noteYears.map((d) => (
+            <div key={d.yr} style={{ flex: "none", borderRadius: 12, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `4px solid ${YEAR_COLORS[d.ci]}`, padding: 12 }}>
+              <div style={{ marginBottom: 6 }}><YearTag yr={d.yr} idx={d.ci} /></div>
+              <p style={{ margin: 0, fontSize: fitFs(noteYears.reduce((n, x) => n + x.notes.length, 0), 20, 14), color: SLATE[700], lineHeight: 1.4, whiteSpace: "pre-line" }}>{d.notes}</p>
             </div>))}
         </div>
       </div>
@@ -786,7 +816,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     ...(yearData.some((d) => d.innovations) ? [{ id: "innovation", label: "Inovasi", node: innovation }] : []),
     ...(spHas ? [{ id: "supportFigures", label: "Sales Support · Angka", node: supportFigures }] : []),
     ...(yearData.some((d) => d.supportDist || d.supportEval || d.supportTarget) ? [{ id: "support", label: "Sales Support · Catatan", node: support }] : []),
-    ...(outlook2027 || hasNotes ? [{ id: "outlook", label: "Outlook 2027", node: outlook }] : []),
+    ...(hasFuture || hasNotes ? [{ id: "outlook", label: "Outlook 2027", node: outlook }] : []),
   ];
   return slidesOut.map((x) => ({ ...x, node: <Scoped plant={plantName}>{x.node}</Scoped> }));
 }
