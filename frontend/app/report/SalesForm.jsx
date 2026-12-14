@@ -14,6 +14,41 @@ const withMinProducts = (sp) => {
 };
 const filledCount = (sp) => (sp.topProducts || []).filter((p) => String(p?.productName || "").trim()).length;
 
+/** Foto sales: diperkecil jadi 200x200 JPEG (±10 KB) di browser lalu disimpan bersama laporan; tampil di slide Tim Sales & detail sales */
+function PhotoPicker({ value, name, onChange }) {
+  const pick = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { alert("File harus berupa gambar (JPG/PNG)."); return; }
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const S = 200, m = Math.min(img.width, img.height);
+      const c = document.createElement("canvas");
+      c.width = S; c.height = S;
+      // potong persegi; foto potret diambil agak ke atas supaya wajah tidak terpotong
+      c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) * 0.2, m, m, 0, 0, S, S);
+      URL.revokeObjectURL(url);
+      onChange(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); alert("Gambar tidak bisa dibaca. Coba file lain."); };
+    img.src = url;
+  };
+  return (
+    <div className="flex items-center gap-2">
+      {value
+        ? <img src={value} alt={`Foto ${name || "sales"}`} className="w-10 h-10 rounded-full object-cover border border-line" />
+        : <div className="w-10 h-10 rounded-full bg-slate-800 border border-line grid place-items-center text-[10px] text-slate-500">Foto</div>}
+      <label className="text-[11px] text-accent cursor-pointer hover:underline">
+        {value ? "Ganti foto" : "Upload foto"}
+        <input type="file" accept="image/*" className="hidden" onChange={pick} />
+      </label>
+      {value ? <button type="button" onClick={() => onChange("")} className="text-[11px] text-red-400 hover:underline cursor-pointer">Hapus</button> : null}
+    </div>
+  );
+}
+
 export default function SalesForm({ form, setForm }) {
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState(false);
@@ -467,6 +502,26 @@ export default function SalesForm({ form, setForm }) {
               ))}
             </div>
           </section>
+
+          {rows.some((sp) => String(sp.salesName || "").trim()) && (
+            <section className="bg-card border border-line rounded-xl p-4 space-y-3">
+              <div>
+                <h2 className="font-semibold text-sm text-white">Foto sales (opsional)</h2>
+                <p className="text-xs text-sub mt-0.5">Tampil di slide Tim Sales dan saat nama sales diklik di mode presentasi. Cukup diunggah di salah satu tahun; slide memakai foto terbaru.</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {rows.map((sp, idx) => String(sp.salesName || "").trim() ? (
+                  <div key={sp.id ?? idx} className="flex items-center justify-between gap-3 bg-bg2/60 border border-line rounded-lg px-3 py-2">
+                    <span className="text-xs text-white font-medium truncate">{sp.salesName}</span>
+                    <PhotoPicker value={sp.photo || ""} name={sp.salesName} onChange={(v) => {
+                      const updated = rows.map((r, i) => (i === idx ? { ...r, photo: v } : r));
+                      setForm({ ...form, salesPerformances: updated });
+                    }} />
+                  </div>
+                ) : null)}
+              </div>
+            </section>
+          )}
 
           <section className="bg-card border border-purple-500/40 rounded-xl p-4 space-y-3">
             <div>
