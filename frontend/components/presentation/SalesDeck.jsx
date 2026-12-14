@@ -197,7 +197,7 @@ function RowIdentity({ name, rank, total, extra, compact = false, suffix = "", p
     <div style={{ display: "flex", alignItems: "center", gap: compact ? 8 : 12, padding: "0 8px 0 4px", minWidth: 0 }}>
       <div style={{ position: "relative", flex: "none" }}>
         <Avatar name={name} photo={photo} size={compact ? 32 : 48} radius={compact ? 11 : 16} fs={compact ? 18 : 22} />
-        {rank === 0 && <span style={{ position: "absolute", top: -9, right: -9, width: 22, height: 22, borderRadius: 99, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 900, lineHeight: 1, background: T.accent, color: T.onAccent, border: `2px solid ${T.navy}` }}>★</span>}
+        {rank === 0 && <span style={{ position: "absolute", top: compact ? -5 : -9, right: compact ? -5 : -9, width: compact ? 15 : 22, height: compact ? 15 : 22, borderRadius: 99, display: "grid", placeItems: "center", fontSize: compact ? 9 : 13, fontWeight: 900, lineHeight: 1, background: T.accent, color: T.onAccent, border: `${compact ? 1.5 : 2}px solid ${T.navy}` }}>★</span>}
       </div>
       <div style={{ minWidth: 0 }}>
         <div title={name} style={{ ...ellipsis, fontSize: compact ? 17 : 19, fontWeight: 900, color: NAVY, lineHeight: 1.2 }}>{name}</div>
@@ -222,9 +222,9 @@ function LinkChip({ cur, prev, fromYr }) {
 }
 
 /** daftar ringkas SEMUA item: 1 kolom bila <=3 item, 2 kolom bila lebih (tidak ada "+N lainnya") */
-function MiniList({ items }) {
-  // sedikit personel: satu kolom, urutan ke bawah. Banyak personel (>7): dua kolom, isi kolom kiri dulu dari atas ke bawah, baru kolom kanan
-  const two = items.length > 7;
+function MiniList({ items, twoAbove = 7 }) {
+  // sedikit personel: satu kolom, urutan ke bawah. Banyak personel: dua kolom, isi kolom kiri dulu dari atas ke bawah, baru kolom kanan
+  const two = items.length > twoAbove;
   const perCol = Math.ceil(items.length / 2);
   return (
     <div style={{ display: "grid", gridTemplateColumns: two ? "1fr 1fr" : "1fr", ...(two ? { gridAutoFlow: "column", gridTemplateRows: `repeat(${perCol}, auto)` } : {}), gap: two ? "3px 16px" : "6px 0" }}>
@@ -241,7 +241,7 @@ function MiniList({ items }) {
 function YearTimeline({ yearData }) {
   const logs = yearData.filter((d) => d.actual > 0).map((d) => Math.log10(d.actual));
   const lo = logs.length ? Math.min(...logs) : 0, hi = logs.length ? Math.max(...logs) : 1;
-  const size = (v) => (v > 0 && hi > lo ? 108 + ((Math.log10(v) - lo) / (hi - lo)) * 32 : 108);
+  const size = (v) => (v > 0 && hi > lo ? 118 + ((Math.log10(v) - lo) / (hi - lo)) * 24 : 124);
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 8, padding: "0 20px" }}>
       <div style={{ position: "relative", display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20, height: 156, flex: "none" }}>
@@ -259,7 +259,7 @@ function YearTimeline({ yearData }) {
                   {d.rep && <circle cx="50" cy="50" r={R} fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(v / 100) * C} ${C}`} />}
                 </svg>
                 <div style={{ position: "absolute", inset: 10, borderRadius: 999, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 900, lineHeight: 1.15, background: `radial-gradient(circle at 30% 25%, ${c}cc, ${c})`, boxShadow: "0 10px 20px -8px rgba(0,0,0,.45)" }}>
-                  <span style={{ fontSize: 19, padding: "0 4px", whiteSpace: "nowrap" }}>{d.rep ? rp(d.actual) : "-"}</span>
+                  {(() => { const label = d.rep ? rp(d.actual) : "-", inner = W - 20 - 16; const fs = Math.max(13, Math.min(20, Math.floor(inner / (label.length * 0.62)))); return <span style={{ fontSize: fs, padding: "0 4px", whiteSpace: "nowrap" }}>{label}</span>; })()}
                   <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.8 }}>realisasi</span>
                 </div>
               </div>
@@ -287,17 +287,21 @@ function YearTimeline({ yearData }) {
           const c = YEAR_COLORS[i];
           const sales = d.sList.map((sp) => { const t = toNum(sp.targetProfit || sp.targetVal), a = toNum(sp.actualVal); return { name: txt(sp.salesName), act: a, ach: t > 0 ? (a / t) * 100 : 0 }; }).filter((x) => x.name); // urutan nama = urutan saat penginputan
           return (
-            <div key={d.yr} style={{ ...card, borderTop: `4px solid ${c}`, padding: "10px 16px 8px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 4, minHeight: 0, overflow: "hidden" }}>
-              <div>
-                <SectionTitle color={BLUE} right={`${sales.length} personel`}>Tim Sales</SectionTitle>
-                {sales.length ? <MiniList items={sales.map((x) => ({ name: x.name, right: fmtAch(x.ach), color: x.ach >= 100 ? GREEN : T.warn }))} /> : <Dash />}
-              </div>
-              <div>
-                <SectionTitle color={BLUE}>Inovasi</SectionTitle>
-                {d.innovations
-                  ? <div style={{ borderRadius: 10, padding: "5px 10px", fontSize: 15.5, color: SLATE[700], lineHeight: 1.3, background: `${c}14`, borderLeft: `3px solid ${c}`, ...clamp(2) }} title={d.innovations}>{d.innovations}</div>
-                  : <Dash />}
-              </div>
+            <div key={d.yr} style={{ ...card, borderTop: `4px solid ${c}`, padding: "10px 16px 8px", display: "flex", flexDirection: "column", gap: 10, minHeight: 0, overflow: "hidden" }}>
+              {sales.length ? (
+                <div style={{ flex: "none" }}>
+                  <SectionTitle color={BLUE} right={`${sales.length} personel`}>Tim Sales</SectionTitle>
+                  <MiniList twoAbove={d.innovations ? 4 : 7} items={sales.map((x) => ({ name: x.name, right: fmtAch(x.ach), color: x.ach >= 100 ? GREEN : T.warn }))} />
+                </div>
+              ) : null}
+              {d.innovations ? (
+                <div style={{ flex: "none", marginTop: "auto" }}>
+                  <SectionTitle color={BLUE}>Inovasi</SectionTitle>
+                  <div style={{ borderRadius: 10, padding: "6px 10px", background: `${c}14`, borderLeft: `3px solid ${c}` }} title={d.innovations}>
+                    <div style={{ fontSize: 15.5, color: SLATE[700], lineHeight: 1.3, ...clamp(4) }}>{d.innovations}</div>
+                  </div>
+                </div>
+              ) : null}
             </div>
           );
         })}
