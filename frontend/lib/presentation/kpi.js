@@ -205,6 +205,28 @@ export function judgeKpi(spec, raw) {
 }
 
 /**
+ * Target KPI yang berbeda untuk plant tertentu, per tahun. Kunci plant = potongan nama plant (huruf kecil).
+ * Ekasurya Bali: on-time delivery 2024 95%, 2025 96%, 2026 97% (permintaan Bali, 12 Des 2026).
+ */
+export const PLANT_KPI_TARGETS = {
+  bali: { LOG_WH: { logisticOtd: { 2024: 95, 2025: 96, 2026: 97 } } },
+};
+
+/** target khusus plant untuk satu KPI di satu tahun; null bila memakai target bawaan */
+export function plantKpiTarget(plantName, deptCode, key, year) {
+  const n = String(plantName || "").toLowerCase();
+  if (!n) return null;
+  for (const [frag, depts] of Object.entries(PLANT_KPI_TARGETS)) {
+    if (!n.includes(frag)) continue;
+    const byYear = depts?.[deptCode]?.[key];
+    if (!byYear) return null;
+    const t = byYear[year] ?? byYear[Math.max(...Object.keys(byYear).map(Number))]; // tahun setelahnya ikut target terakhir
+    return t ?? null;
+  }
+  return null;
+}
+
+/**
  * Matriks KPI satu departemen x 4 tahun.
  * @returns { rows:[{ key,label,targetLabel,kind, cells:{2024:judged|null,...} }], hasData }
  */
@@ -212,19 +234,25 @@ export function kpiMatrix(data, deptCode, years = [2024, 2025, 2026, 2027]) {
   const spec = DEPT_KPIS[deptCode];
   if (!spec) return { rows: [], hasData: false };
   let hasData = false;
+  const unit = (k) => (k.kind === "pct" ? "%" : "");
   const rows = spec.kpis.map((k) => {
     const cells = {};
     let targetLabel = "";
+    const plantTs = [];
     for (const y of years) {
       const m = data?.years?.[y]?.byDept?.[deptCode]?.metrics;
       let kk = k;
-      if (m && k.targetKey && !isEmptyValue(m[k.targetKey])) { const tv = countFromText(m[k.targetKey]); if (tv != null) kk = { ...k, target: tv, targetLabel: `${k.dir === "max" ? "≤" : "≥"} ${fmtNum(tv)}${k.kind === "pct" ? "%" : ""}` }; }
+      if (m && k.targetKey && !isEmptyValue(m[k.targetKey])) { const tv = countFromText(m[k.targetKey]); if (tv != null) kk = { ...k, target: tv, targetLabel: `${k.dir === "max" ? "≤" : "≥"} ${fmtNum(tv)}${unit(k)}` }; }
+      const pt = plantKpiTarget(data?.plantName, deptCode, k.key, y); // target khusus plant (mis. Bali) mengalahkan target bawaan & Excel
+      if (pt != null) kk = { ...kk, target: pt, targetLabel: `${k.dir === "max" ? "≤" : "≥"} ${fmtNum(pt)}${unit(k)}` };
       cells[y] = m ? judgeKpi(kk, m[k.key]) : null;
       const jv = m?.logJudge?.[k.key]; // vonis dari Excel (target tiap tahun berbeda), mis. cancel invoice Admin Logistic
-      if (cells[y] && jv) { cells[y] = { ...cells[y], met: jv.met }; if (jv.targetLabel) targetLabel = jv.targetLabel; }
+      if (cells[y] && jv && pt == null) { cells[y] = { ...cells[y], met: jv.met }; if (jv.targetLabel) targetLabel = jv.targetLabel; }
+      if (cells[y] && pt != null) { cells[y] = { ...cells[y], targetLabel: kk.targetLabel }; plantTs.push(`${fmtNum(pt)}${unit(k)} (${y})`); }
       if (cells[y] && kk.targetLabel && !targetLabel) targetLabel = kk.targetLabel;
       if (cells[y]) hasData = true;
     }
+    if (plantTs.length > 1) targetLabel = `${k.dir === "max" ? "≤" : "≥"} ${plantTs.join(" · ")}`;
     return { key: k.key, label: k.label, targetLabel: targetLabel || k.targetLabel || "", kind: k.kind, dir: k.dir || null, target: k.target ?? null, cells };
   });
   return { rows, hasData };

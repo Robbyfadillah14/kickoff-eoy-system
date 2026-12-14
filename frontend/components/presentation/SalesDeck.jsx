@@ -673,7 +673,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   const supSecs = [
     { key: "supportDist", title: "Customer Baru ke List Distribusi", icon: "users", g: `linear-gradient(135deg,${BLUE},${NAVY})`, chips: true },
     { key: "supportEval", title: "Evaluasi Kendala", icon: "flag", g: `linear-gradient(135deg, ${T.warnG[0]}, ${T.warnG[1]})` },
-    { key: "supportTarget", title: "Target", icon: "bolt", g: "linear-gradient(135deg,#1F5A34,#2F7A45)", yearPlus: true },
+    { key: "supportTarget", title: "Target & Strategi", icon: "bolt", g: "linear-gradient(135deg,#1F5A34,#2F7A45)", yearPlus: true },
   ].filter((sec) => supCols.some((d) => d[sec.key]));
   const supFs = supCols.length === 1 ? 25 : supCols.length === 2 ? 22 : 19;
   // Muat-kan isi tiap tahun ke tinggi kartu: skala huruf diturunkan bertahap; bila tetap tidak muat, chip terakhir diringkas "+N lainnya".
@@ -684,12 +684,16 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     const heightOf = (sc, maxChips) => secs.reduce((h, sec) => {
       const v = d[sec.key], head = 58;
       if (sec.chips) { const names = v.split(" · ").filter(Boolean).slice(0, maxChips); const f = Math.round((supFs - 3) * sc); return h + head + chipRows(names, f) * (f * 1.25 + 10) + (names.length < v.split(" · ").filter(Boolean).length ? f * 1.3 : 0) + 12; }
-      const f = Math.round(supFs * sc); return h + head + Math.ceil((v.length * f * 0.52) / supW) * f * 1.35 + 12;
+      // hitung per paragraf (enter di form tetap jadi baris baru), supaya teks panjang tidak terpotong
+      const f = Math.round(supFs * sc), lines = String(v).split(/\n/).reduce((n, p) => n + Math.max(1, Math.ceil((p.length * f * 0.52) / supW)), 0);
+      return h + head + lines * f * 1.35 + 12;
     }, 0);
     const total = d[supSecs.find((x) => x.chips)?.key]?.split(" · ").filter(Boolean).length || 0;
-    for (const sc of [1, 0.9, 0.82, 0.75, 0.68]) if (heightOf(sc, total) <= supH) return { sc, maxChips: total };
-    let mc = total; while (mc > 3 && heightOf(0.68, mc) > supH) mc -= 1;
-    return { sc: 0.68, maxChips: mc };
+    const SCALES = [1, 0.9, 0.82, 0.75, 0.68, 0.62, 0.56, 0.5];
+    for (const sc of SCALES) if (heightOf(sc, total) <= supH) return { sc, maxChips: total };
+    // teks tetap ditampilkan utuh; yang diringkas hanya daftar nama customer (chip)
+    let mc = total; while (mc > 3 && heightOf(0.5, mc) > supH) mc -= 1;
+    return { sc: 0.5, maxChips: mc };
   };
   const support = (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, height: "100%" }}>
@@ -706,12 +710,12 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                   <div style={{ fontSize: 14, opacity: 0.92 }}>{d.rep ? `Total${d.periodTxt ? " " + d.periodTxt : ""} · ${fmtAch(d.ach)} dari target` : ""}</div>
                 </div>
               </div>
-              <div style={{ flex: 1, minHeight: 0, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ flex: 1, minHeight: 0, padding: 16, display: "flex", flexDirection: "column", gap: 12, overflowY: "auto" }}>
                 {supSecs.map((sec) => {
                   const v = d[sec.key]; if (!v) return null;
                   const chips = sec.chips ? v.split(" · ").filter(Boolean) : null;
                   return (
-                    <div key={sec.key} style={{ flex: "0 1 auto", minHeight: 0, borderRadius: 14, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `5px solid ${c}`, padding: "10px 16px", display: "flex", flexDirection: "column", gap: 6, overflow: "hidden" }}>
+                    <div key={sec.key} style={{ flex: "none", borderRadius: 14, background: SLATE[50], border: `1px solid ${SLATE[200]}`, borderLeft: `5px solid ${c}`, padding: "10px 16px", display: "flex", flexDirection: "column", gap: 6, overflow: "hidden" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10, flex: "none" }}>
                         <span style={{ width: 30, height: 30, borderRadius: 10, display: "grid", placeItems: "center", background: sec.g, flex: "none" }}><Icon name={sec.icon} size={16} color="#fff" /></span>
                         <span style={{ fontSize: 15, fontWeight: 900, letterSpacing: 1.2, textTransform: "uppercase", color: SLATE[600] }}>{sec.yearPlus ? `${sec.title} ${d.yr + 1}` : sec.title}</span>
@@ -721,7 +725,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
                           {chips.slice(0, fit.maxChips).map((n) => <span key={n} style={{ padding: "4px 12px", borderRadius: 99, fontSize: cFs, fontWeight: 800, color: NAVY, background: `${c}14`, border: `1px solid ${c}55` }}>{n}</span>)}
                           {chips.length > fit.maxChips && <span style={{ padding: "4px 10px", fontSize: cFs, fontWeight: 800, color: SLATE[500] }}>+{chips.length - fit.maxChips} lainnya</span>}
                         </div>
-                      ) : <p style={{ margin: 0, fontSize: tFs, color: SLATE[700], lineHeight: 1.35, ...clamp(sec.yearPlus ? 3 : sec.key === "supportEval" ? 6 : 7) }}>{v}</p>}
+                      ) : <p style={{ margin: 0, fontSize: tFs, color: SLATE[700], lineHeight: 1.35, whiteSpace: "pre-line" }}>{v}</p>}
                     </div>);
                 })}
               </div>

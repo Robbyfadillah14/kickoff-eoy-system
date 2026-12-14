@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { INK, MUTE, HAIR, GOOD, BAD, WARNC, YEARS, ellipsis, clamp, V5Frame, col, colHead, Ladder, Big, hairRow } from "./V5Kit.jsx";
 import { PrintCss, InfoBtn, Block, Tbl, DetailPopup, BarChart } from "./HrSlides.jsx";
 import { feedersOf, isEmptyValue } from "../../lib/presentation/index.js";
+import { plantKpiTarget } from "../../lib/presentation/kpi.js";
 import { fmtInt, fmtDec, fmtPct, MONTH_LABEL, sarmutStatus, sarmutCompare, sarmutFieldsFrom, tfStatus, tfBelow, tfFieldsFrom } from "../../lib/presentation/sarmutExcel.js";
 
 /**
@@ -21,7 +22,12 @@ const isObj = (o) => o && typeof o === "object" && Array.isArray(o.months);
 
 export function sarmutOf(data) {
   const by = {};
-  for (const yr of YEARS) { const m = data?.years?.[yr]?.byDept?.LOG_WH?.metrics?.sarmutData; if (isObj(m)) by[yr] = m; }
+  for (const yr of YEARS) {
+    const m = data?.years?.[yr]?.byDept?.LOG_WH?.metrics?.sarmutData;
+    if (!isObj(m)) continue;
+    const pt = plantKpiTarget(data?.plantName, "LOG_WH", "logisticOtd", yr); // mis. Bali 95/96/97%
+    by[yr] = pt != null ? { ...m, target: { ...(m.target || {}), onTime: pt } } : m;
+  }
   return Object.keys(by).length ? by : null;
 }
 export function tfOf(data) {

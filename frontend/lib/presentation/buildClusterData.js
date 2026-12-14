@@ -75,8 +75,12 @@ export function buildClusterData(reports, { cluster, plantId = null, years = YEA
     out[year] = b;
   }
 
+  // nama plant (mis. "Ekasurya Bali") untuk target khusus per plant, lihat plantKpiTarget() di kpi.js
+  const plantRep = needsPlant ? null : list.find((r) => (!wantedPlant || pid(r) === wantedPlant) && (r.plant?.name || r.plantName));
+  const plantName = plantRep ? String(plantRep.plant?.name || plantRep.plantName) : "";
+
   return {
-    cluster, plantId: wantedPlant, needsPlant,
+    cluster, plantId: wantedPlant, plantName, needsPlant,
     years: out,
     availableYears: years.filter((y) => out[y].hasData),
     completeness: Object.fromEntries(years.map((y) => [y, { filled: out[y].filled.length, total: owners.length, missing: out[y].missing }])),

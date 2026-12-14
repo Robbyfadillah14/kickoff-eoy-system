@@ -594,11 +594,12 @@ export default function SalesForm({ form, setForm }) {
               placeholder="Tuliskan catatan evaluasi kendala internal/eksternal sales support..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 mt-2"
             />
+            <div className="text-[11px] text-sub pt-1">Target &amp; strategi sales support tahun berikutnya</div>
             <textarea
               rows={2}
               value={form.salesSupportTarget || ""}
               onChange={(e) => setForm({ ...form, salesSupportTarget: e.target.value })}
-              placeholder="Target / fokus perbaikan sales support tahun berikutnya..."
+              placeholder="Target, strategi, atau fokus perbaikan sales support tahun berikutnya..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 mt-2"
             />
           </section>
