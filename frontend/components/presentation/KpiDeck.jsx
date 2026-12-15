@@ -280,6 +280,12 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
         if (hasVal) { const vals = cs.map((c) => (c && c.value != null ? c.value : null)); const tg = parseFloat(String(r.targetLabel || "").replace(",", ".").match(/\d+(?:\.\d+)?/)?.[0]), top = Math.max(0, ...vals.map((v) => v ?? 0), Number.isFinite(tg) ? tg : 0);
           const small = r.kind === "pct" && top <= 25; // target kecil (mis. ≤ 2%): skala 0–100 membuat batang tak terlihat
           return { ...base, numeric: true, values: vals, max: r.kind === "pct" ? (small ? top * 1.6 : Math.max(100, top)) : Math.max(1, top) * 1.15, fmt: (v) => (r.kind === "pct" ? (v < 10 ? `${Math.round(v * 100) / 100}%` : `${Math.round(v)}%`) : `${Math.round(v * 10) / 10}`) }; }
+        // isian teks bervonis (mis. "7/11 tepat waktu, telat Jan…"): tampilkan kalimatnya per tahun, angka kunci di kanan
+        if (hasMet && r.kind === "text") {
+          const rawOf = (c) => String(c?.raw ?? c?.display ?? "").trim();
+          const key = (t) => (t.match(/\d+\s*\/\s*\d+/)?.[0]?.replace(/\s/g, "") || t.match(/\d+(?:[.,]\d+)?\s*%/)?.[0]?.replace(/\s/g, "").replace(".", ",") || null);
+          return { ...base, textCells: cs.map((c) => (c ? { met: c.met, text: rawOf(c) } : null)), value: key(rawOf(lastC)) || (lastC?.met ? "✓" : "✕") };
+        }
         if (hasMet) return { ...base, numeric: true, values: cs.map((c) => (c && c.met != null ? (c.met ? 100 : 35) : null)), max: 100, fmt: (v) => (v >= 100 ? "✓" : "✕") };
         return { ...base, text: clip(lastC?.raw ?? "", 150) };
       })
@@ -293,7 +299,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
         return vs.some((v) => v != null) ? { ...base, numeric: true, values: vs, max: 100, fmt: (v) => `${Math.round(v)}%` } : { ...base, text: clip(ev || "Isian informasi, tanpa target angka.", 150) };
       }).filter(Boolean);
 
-  const panelHas = panelItems.some((it) => (it.numeric ? (it.series || [{ values: it.values }]).some((sr) => (sr.values || []).some((v) => v != null)) : !!it.text));
+  const panelHas = panelItems.some((it) => (it.textCells ? it.textCells.some(Boolean) : it.numeric ? (it.series || [{ values: it.values }]).some((sr) => (sr.values || []).some((v) => v != null)) : !!it.text));
   const money = data.cluster === "FINANCIAL" ? moneyPanels(y, solo) : [];
   const moneySlide = money.length ? [{ id: "money", label: "Angka keuangan", node: <MoneyV5 eyebrow={`${solo ? solo.name : cfg.title} · 2024 sampai 2026`} items={money} accent={v5acc} entity={plantName} /> }] : [];
   const slides = [

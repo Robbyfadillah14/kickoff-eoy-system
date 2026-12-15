@@ -103,7 +103,7 @@ export function DashboardV5({ title, plantName, latest, scores, cur, delta, rows
 
 /** items: [{key,title,tag,sub,numeric,values,max,fmt,score,value,text}] */
 export function PanelsV5({ title, eyebrow, items, accent, entity, latest, solo }) {
-  const shown = items.filter((it) => (it.numeric ? (it.values || []).some((v) => v != null) : !!it.text)).slice(0, 8);
+  const shown = items.filter((it) => (it.textCells ? it.textCells.some(Boolean) : it.numeric ? (it.values || []).some((v) => v != null) : !!it.text)).slice(0, 8);
   const num = shown.filter((it) => it.numeric && it.score != null);
   const hi = num.length > 1 ? [...num].sort((a, b) => b.score - a.score) : null;
   const head = solo
@@ -127,7 +127,23 @@ export function PanelsV5({ title, eyebrow, items, accent, entity, latest, solo }
                 <div style={{ fontSize: shown.length > 6 ? 17 : 19, fontWeight: 700, lineHeight: 1.2, ...clamp(2) }} title={it.title}>{it.title}</div>
                 {it.tag ? <div style={{ fontSize: 13, color: MUTE }}>{it.tag}</div> : null}
               </div>
-              {it.numeric ? (
+              {it.textCells ? (
+                <>
+                  {YEARS.map((y, i) => {
+                    const c = it.textCells[i];
+                    if (!c) return <span key={y} style={{ color: HAIR }}>–</span>;
+                    const last = i === it.textCells.map((x, k) => (x ? k : -1)).filter((k) => k >= 0).pop();
+                    return (
+                      <div key={y} style={{ minWidth: 0, fontSize: shown.length > 4 ? 13.5 : 14.5, lineHeight: 1.3, color: last ? INK : MUTE, fontWeight: last ? 700 : 500, ...clamp(3) }} title={c.text}>
+                        <b style={{ color: c.met == null ? MUTE : c.met ? GOOD : BAD, marginRight: 4 }}>{c.met == null ? "•" : c.met ? "✓" : "✕"}</b>{c.text}
+                      </div>);
+                  })}
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 30, fontWeight: 300, lineHeight: 1, letterSpacing: -1, color: accent, whiteSpace: "nowrap" }}>{idNum(it.value ?? "")}</div>
+                    {it.sub ? <div style={{ fontSize: 12, color: MUTE, marginTop: 3 }}>{it.sub}</div> : null}
+                  </div>
+                </>
+              ) : it.numeric ? (
                 <>
                   {YEARS.map((y, i) => {
                     const v = tv[i];
