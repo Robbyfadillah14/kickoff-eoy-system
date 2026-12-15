@@ -300,6 +300,8 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
       }).filter(Boolean);
 
   const panelHas = panelItems.some((it) => (it.textCells ? it.textCells.some(Boolean) : it.numeric ? (it.series || [{ values: it.values }]).some((sr) => (sr.values || []).some((v) => v != null)) : !!it.text));
+  // satu divisi yang semua indikatornya isian teks: tabel "Per indikator" sama persis dengan slide divisi → tidak ditampilkan dobel
+  const panelDup = !!solo && panelItems.length > 0 && panelItems.every((it) => it.textCells || (!it.numeric && it.text));
   const money = data.cluster === "FINANCIAL" ? moneyPanels(y, solo) : [];
   const moneySlide = money.length ? [{ id: "money", label: "Angka keuangan", node: <MoneyV5 eyebrow={`${solo ? solo.name : cfg.title} · 2024 sampai 2026`} items={money} accent={v5acc} entity={plantName} /> }] : [];
   const slides = [
@@ -316,7 +318,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
           attention={attention} badDebt={badInfo} solo={!!solo}
           completeness={Object.fromEntries(ALL_YEARS.map((yr) => [yr, data.completeness[yr] || null]))}
           filledNote={solo ? `Laporan ${ey} ${y[ey].byDept[solo.code] ? "sudah diisi" : "belum diisi"}.` : `${data.completeness[ey]?.filled ?? 0}/${data.completeness[ey]?.total ?? 0} departemen klaster mengisi laporan ${ey}.`} /> }] : []),
-      ...(panelHas ? [{ id: "panels", label: solo ? "Per indikator" : "Per departemen", node: <PanelsV5 eyebrow={`${solo ? solo.name : cfg.title} · ${solo ? "capaian per indikator" : "capaian per departemen"}`} title={solo ? "Capaian per indikator" : "Capaian per departemen"} items={panelItems} accent={v5acc} entity={plantName} latest={latest} solo={!!solo} /> }] : []),
+      ...(panelHas && !panelDup ? [{ id: "panels", label: solo ? "Per indikator" : "Per departemen", node: <PanelsV5 eyebrow={`${solo ? solo.name : cfg.title} · ${solo ? "capaian per indikator" : "capaian per departemen"}`} title={solo ? "Capaian per indikator" : "Capaian per departemen"} items={panelItems} accent={v5acc} entity={plantName} latest={latest} solo={!!solo} /> }] : []),
       ...moneySlide, ...deptSlides, ...bad, ...notesSlides,
     );
   }
