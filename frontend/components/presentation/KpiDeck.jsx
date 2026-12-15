@@ -330,12 +330,12 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
 }
 
 /** deptCode (opsional): tampilkan HANYA satu divisi (deck pegangan divisi). Klaster diambil dari divisi itu sendiri. */
-export default function KpiDeck({ cluster, deptCode = null, reports, plantId = null, plantName = "", active = true, onClose }) {
+export default function KpiDeck({ cluster, deptCode = null, reports, plantId = null, plantName = "", active = true, onClose, onEdge = null }) {
   const dept = deptCode ? resolveDepartment(deptCode) : null;
   const cl = dept ? dept.cluster : cluster;
   const cfg = KPI_DECKS[cl];
   const data = useMemo(() => buildClusterData(reports, { cluster: cl, plantId }), [reports, cl, plantId]);
   const slides = useMemo(() => (cfg ? buildKpiSlides(data, cfg, { plantName, deptCode: dept?.code ?? null }) : []), [data, cfg, plantName, dept]);
   if (!cfg) return null;
-  return <DeckShell title={dept ? dept.name : cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} defaultTheme="light" stageBgOverride={V5_STAGE_BG} fileName={`${dept ? dept.name : cfg.title}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
+  return <DeckShell title={dept ? dept.name : cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} onEdge={onEdge} defaultTheme="light" stageBgOverride={V5_STAGE_BG} fileName={`${dept ? dept.name : cfg.title}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
 }

@@ -10,10 +10,10 @@ import KpiDeck from "./KpiDeck.jsx";
  * Sales / Digital Marketing / Product Development memang satu divisi = satu klaster, jadi memakai deck klasternya.
  * Divisi lain memakai KpiDeck mode satu divisi.
  */
-export default function DeptDeck({ dept, reports, plantId = null, plantName = "", mode = "OMZET", active = true, onClose }) {
+export default function DeptDeck({ dept, reports, plantId = null, plantName = "", mode = "OMZET", active = true, onClose, onEdge = null }) {
   const d = resolveDepartment(dept);
   if (!d) return null;
-  const common = { reports, plantId, plantName, active, onClose };
+  const common = { reports, plantId, plantName, active, onClose, onEdge };
   if (d.code === "SALES") return <CommercialDeck {...common} mode={mode} />;
   if (d.code === "DIG_MKT") return <DigitalMarketingDeck {...common} />;
   if (d.code === "PROD_DEV") return <ProductDevelopmentDeck {...common} />;

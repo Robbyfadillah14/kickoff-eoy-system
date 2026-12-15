@@ -971,9 +971,9 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
 }
 
 /** mode: "OMZET" | "PROFIT" — hanya label; sumber data sama. plantId wajib bila data >1 plant. */
-export default function SalesDeck({ reports, plantId = null, plantName = "", mode = "OMZET", active = true, onClose }) {
+export default function SalesDeck({ reports, plantId = null, plantName = "", mode = "OMZET", active = true, onClose, onEdge = null }) {
   const data = useMemo(() => buildClusterData(reports, { cluster: "COMMERCIAL", plantId }), [reports, plantId]);
   const slides = useMemo(() => buildSalesSlides(data, { mode, plantName }), [data, mode, plantName]);
-  return <DeckShell title={`Commercial — ${mode === "PROFIT" ? "Gross Profit" : "Omzet"} · Executive Master Deck`} subtitle={plantName} slides={slides} accent={THEMES[themeKeyFor(plantName)].accentD} active={active} onClose={onClose}
+  return <DeckShell title={`Commercial — ${mode === "PROFIT" ? "Gross Profit" : "Omzet"} · Executive Master Deck`} subtitle={plantName} slides={slides} accent={THEMES[themeKeyFor(plantName)].accentD} active={active} onClose={onClose} onEdge={onEdge}
     lockTheme="light" bare stageBgOverride={THEMES[themeKeyFor(plantName)].stage} fileName={`Sales ${mode === "PROFIT" ? "Gross Profit" : "Omzet"}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
 }

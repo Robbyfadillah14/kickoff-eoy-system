@@ -47,7 +47,7 @@ const StageFooter = ({ index, total, accent = BRAND.cyan, bare = false }) => bar
  * lalu window.print() -> pilih "Simpan sebagai PDF". Tampilan sama persis dengan layar (bukan tangkapan layar).
  * fileName dipakai sebagai nama file (browser memakai document.title).
  */
-export default function DeckShell({ title, subtitle, slides, accent = BRAND.cyan, active = true, autoplayMs = 9000, onClose, fileName, printable = true, lockTheme = null, bare = false, stageBgOverride = null, defaultTheme = "light" }) {
+export default function DeckShell({ title, subtitle, slides, accent = BRAND.cyan, active = true, autoplayMs = 9000, onClose, onEdge = null, fileName, printable = true, lockTheme = null, bare = false, stageBgOverride = null, defaultTheme = "light" }) {
   const [printing, setPrinting] = useState(false);
   // tema deck: terang (default, nyaman dibaca di ruang rapat & saat dicetak) atau gelap; pilihan diingat per browser
   const [theme0, setTheme] = useState(defaultTheme);
@@ -94,8 +94,9 @@ export default function DeckShell({ title, subtitle, slides, accent = BRAND.cyan
       const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
-      if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); go((p) => p + 1); }
-      else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); go((p) => p - 1); }
+      // onEdge (Mode Acara): lewat dari slide terakhir/pertama = pindah ke divisi berikutnya/sebelumnya
+      if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); if (onEdge && i >= n - 1) onEdge(1); else go((p) => p + 1); }
+      else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); if (onEdge && i <= 0) onEdge(-1); else go((p) => p - 1); }
       else if (k === "Home") go(0);
       else if (k === "End") go(n - 1);
       else if (k === "f" || k === "F") toggleFull();
@@ -104,7 +105,7 @@ export default function DeckShell({ title, subtitle, slides, accent = BRAND.cyan
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, go, n, toggleFull, onClose]);
+  }, [active, go, n, toggleFull, onClose, onEdge, i]);
 
   useEffect(() => {
     if (!playing || !active) return;

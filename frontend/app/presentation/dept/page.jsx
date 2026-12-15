@@ -85,6 +85,9 @@ function DeptContent() {
         {dept && (
           <Link href={`/report?year=2026&plantId=${plantId}&departmentId=${dept.id}`} className="px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-emerald-500/50 text-xs text-slate-300 hover:text-emerald-400 rounded-xl transition">✏️ Ubah isian divisi</Link>
         )}
+        {isSuper && (
+          <Link href={`/presentation/acara?plantId=${plantId}`} className="px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-amber-500/50 text-xs text-slate-300 hover:text-amber-400 rounded-xl transition">🎤 Mode Acara</Link>
+        )}
         <span className="text-xs text-slate-500 hidden md:inline">Berisi data yang sudah <b>tersimpan</b>. Habis mengubah isian, simpan dulu lalu muat ulang halaman ini.</span>
         <div className="ml-auto flex items-center gap-2">
           {isSuper || director ? (

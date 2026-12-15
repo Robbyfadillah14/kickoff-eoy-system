@@ -112,12 +112,12 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
   return hasNumbers || !matrix.hasData ? slides : slides.filter((s) => !["exec", "trend", "items"].includes(s.id));
 }
 
-export default function ClusterDeck({ cluster, reports, plantId = null, plantName = "", active = true, onClose }) {
+export default function ClusterDeck({ cluster, reports, plantId = null, plantName = "", active = true, onClose, onEdge = null }) {
   const cfg = CLUSTER_DECKS[cluster];
   const data = useMemo(() => buildClusterData(reports, { cluster, plantId }), [reports, cluster, plantId]);
   const slides = useMemo(() => (cfg ? buildClusterSlides(data, cfg, { plantName }) : []), [data, cfg, plantName]);
   if (!cfg) return null;
-  return <DeckShell title={cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} />;
+  return <DeckShell title={cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} onEdge={onEdge} />;
 }
 export const DigitalMarketingDeck = (p) => <ClusterDeck cluster="DIGITAL_MARKETING" {...p} />;
 export const ProductDevelopmentDeck = (p) => <ClusterDeck cluster="PRODUCT_DEVELOPMENT" {...p} />;
