@@ -139,7 +139,7 @@ export default function SalesForm({ form, setForm }) {
       {/* FOKUS OMZET / PROFIT — tampil di kedua mode (Excel & Manual) karena menentukan label di slide presentasi */}
       <section className="bg-card border border-accent/40 rounded-xl p-4 space-y-2.5">
         <h2 className="font-semibold text-sm text-accent">Fokus Strategi Target Komersial:</h2>
-        <p className="text-xs text-sub">Pilih sesuai angka yang diisi pada laporan ini. Pilihan ini menentukan tulisan <b>Omzet</b> atau <b>Profit</b> di seluruh slide presentasi Sales. Setelah mengubahnya, klik Simpan.</p>
+        <p className="text-xs text-sub">Pilih sesuai angka yang diisi pada laporan ini. Pilihan ini menentukan tulisan <b>Omzet</b> atau <b>Gross Profit</b> di seluruh slide presentasi Sales. Setelah mengubahnya, klik Simpan.</p>
         <div className="flex gap-4">
           <label className="flex items-center gap-2 text-xs cursor-pointer bg-bg2/60 border border-line p-3 rounded-lg flex-1">
             <input type="radio" name="salesType" value="OMZET" checked={form.salesType !== "PROFIT"} onChange={(e) => setForm({ ...form, salesType: e.target.value })} />
@@ -147,7 +147,7 @@ export default function SalesForm({ form, setForm }) {
           </label>
           <label className="flex items-center gap-2 text-xs cursor-pointer bg-bg2/60 border border-line p-3 rounded-lg flex-1">
             <input type="radio" name="salesType" value="PROFIT" checked={form.salesType === "PROFIT"} onChange={(e) => setForm({ ...form, salesType: e.target.value })} />
-            <span><b>Profit Oriented</b></span>
+            <span><b>Gross Profit Oriented</b></span>
           </label>
         </div>
         <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
@@ -188,7 +188,7 @@ export default function SalesForm({ form, setForm }) {
               <button
                 type="button"
                 onClick={() => {
-                  alert(`Panduan Format Excel:\nPastikan file Excel berisi data rekapitulasi Sales / Brand (Kolom 1: Nama Sales/Brand, Kolom 2: Target ${currentYear}, Kolom 3: Realisasi Penjualan/Profit, Kolom 4: Keterangan/Ach %).\nSistem akan otomatis membaca data untuk Live Deck.`);
+                  alert(`Panduan Format Excel:\nPastikan file Excel berisi data rekapitulasi Sales / Brand (Kolom 1: Nama Sales/Brand, Kolom 2: Target ${currentYear}, Kolom 3: Realisasi Penjualan/Gross Profit, Kolom 4: Keterangan/Ach %).\nSistem akan otomatis membaca data untuk Live Deck.`);
                 }}
                 className="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
               >
@@ -352,7 +352,7 @@ export default function SalesForm({ form, setForm }) {
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div>
                         <label className="text-[10px] text-sub block mb-1">
-                          {form.salesType === "OMZET" ? "Target Omzet (Rp)" : "Target Profit (Rp)"}
+                          {form.salesType === "OMZET" ? "Target Omzet (Rp)" : "Target Gross Profit (Rp)"}
                         </label>
                         <input 
                           type="text" 
@@ -370,7 +370,7 @@ export default function SalesForm({ form, setForm }) {
                       </div>
                       <div>
                         <label className="text-[10px] text-sub block mb-1">
-                          {form.salesType === "OMZET" ? "Omzet Aktual (Rp)" : "Profit Aktual (Rp)"}
+                          {form.salesType === "OMZET" ? "Omzet Aktual (Rp)" : "Gross Profit Aktual (Rp)"}
                         </label>
                         <input 
                           type="text" 

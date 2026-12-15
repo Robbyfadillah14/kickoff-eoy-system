@@ -24,7 +24,8 @@ export function buildV5DeptSlide(data, dept, { accent, entity = "" } = {}) {
   const years = YEARS.filter((y) => rows.some((r) => r.cells[y]));
   const L = years[years.length - 1];
   const evalText = spec.evaluationKey ? data?.years?.[L]?.byDept?.[dept.code]?.metrics?.[spec.evaluationKey] : null;
-  const evalSents = reasonSentences(evalText, 2);
+  // evaluasi divisi tampil utuh di slide "Catatan & isian" -> tidak dikutip ulang (dan dipotong) di sini
+  const evalSents = evalText ? [] : [];
 
   const numRows = rows.filter((r) => (r.kind === "pct" || r.kind === "count") && years.some((y) => r.cells[y]?.value != null));
   const textRows = rows.filter((r) => !numRows.includes(r) && years.some((y) => r.cells[y]));

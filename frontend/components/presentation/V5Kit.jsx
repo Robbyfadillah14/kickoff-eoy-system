@@ -13,7 +13,8 @@ export const GOOD = "var(--v5-good, #2F7A45)", BAD = "var(--v5-bad, #DC2626)", W
 export const YEARS = [2024, 2025, 2026];
 export const ellipsis = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 export const clamp = (n) => ({ display: "-webkit-box", WebkitLineClamp: n, WebkitBoxOrient: "vertical", overflow: "hidden" });
-export const idNum = (t) => String(t).replace(/(\d)\.(\d)/g, "$1,$2");
+// titik desimal -> koma ("98.5%" -> "98,5%"); titik ribuan ("12.398") dibiarkan
+export const idNum = (t) => String(t).replace(/(\d)\.(\d)(?!\d{2}(?:\D|$))/g, "$1,$2");
 export const metColor = (met) => (met === true ? GOOD : met === false ? BAD : INK);
 
 export function V5Frame({ accent, sub, entity, head, cols, children, foot }) {

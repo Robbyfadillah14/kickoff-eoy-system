@@ -169,7 +169,8 @@ export function buildWhySlides(data, d, { accent, entity = "" }) {
   });
   const achieved = mx.rows.filter((r) => r.cells[year]?.met === true);
   const evKey = DEPT_KPIS[d.code]?.evaluationKey;
-  const reasons = reasonSentences(data?.years?.[year]?.byDept?.[d.code]?.metrics?.[evKey]);
+  // keterangan divisi (teks evaluasi) sudah tampil utuh di slide "Catatan & isian" -> tidak diulang di sini
+  const reasons = evKey ? [] : [];
   const facts = factsFor(d.code, data, year, missedRows);
   // tanpa fakta, tanpa keterangan divisi, tanpa peta bulanan: isinya sama dengan slide divisi, jadi tidak perlu slide sendiri
   if (!facts.length && !reasons.length && !missed.some((m) => m.months) && missed.length <= 3) return [];

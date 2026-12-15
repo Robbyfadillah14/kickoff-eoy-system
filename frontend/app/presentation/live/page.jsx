@@ -132,7 +132,7 @@ function LiveContent() {
           {cluster === "COMMERCIAL" && (
             <div className="flex rounded-xl overflow-hidden border border-slate-700 text-xs">
               {["OMZET", "PROFIT"].map((m) => (
-                <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 ${deckMode === m ? "bg-emerald-500 text-slate-950 font-bold" : "bg-slate-800 text-slate-300"}`}>{m === "OMZET" ? "Omzet" : "Profit"}</button>
+                <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 ${deckMode === m ? "bg-emerald-500 text-slate-950 font-bold" : "bg-slate-800 text-slate-300"}`}>{m === "OMZET" ? "Omzet" : "Gross Profit"}</button>
               ))}
             </div>
           )}

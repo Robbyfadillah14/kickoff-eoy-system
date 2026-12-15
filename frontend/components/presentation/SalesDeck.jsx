@@ -319,7 +319,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   if (data.needsPlant) {
     return [{ id: "plant", label: "Pilih plant", node: <div style={{ height: "100%", display: "grid", placeItems: "center" }}><Empty hint="Data berisi lebih dari satu plant — pilih plant dulu agar angka tidak tercampur.">Plant belum dipilih</Empty></div> }];
   }
-  const salesType = mode === "PROFIT" ? "Profit" : "Omzet";
+  const salesType = mode === "PROFIT" ? "Gross Profit" : "Omzet";
   const y = data.years;
 
   const yearData = YEARS.map((yr) => {
@@ -886,7 +886,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
         </div>
 
         <div style={{ ...card, padding: "14px 22px", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, flex: "none" }}>
-          {stat(`Total ${salesType.toLowerCase()} aktual`, rp(totAct), yrs.map((x) => x.yr).join(", "))}
+          {stat(`Total ${salesType === "Omzet" ? "omzet" : salesType} aktual`, rp(totAct), yrs.map((x) => x.yr).join(", "))}
           {stat("Total target", totTgt > 0 ? rp(totTgt) : "-", totTgt > 0 ? `capaian gabungan ${fmtAch((actWithT / totTgt) * 100)}${yrs.some((x) => x.cell && !(x.cell.tgt > 0)) ? " (tahun bertarget)" : ""}` : "")}
           {stat("Tahun tercapai", judged.length ? `${hit} dari ${judged.length}` : "-", judged.length ? "tahun yang ada targetnya" : "")}
         </div>
@@ -974,6 +974,6 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
 export default function SalesDeck({ reports, plantId = null, plantName = "", mode = "OMZET", active = true, onClose }) {
   const data = useMemo(() => buildClusterData(reports, { cluster: "COMMERCIAL", plantId }), [reports, plantId]);
   const slides = useMemo(() => buildSalesSlides(data, { mode, plantName }), [data, mode, plantName]);
-  return <DeckShell title={`Commercial — ${mode === "PROFIT" ? "Profit" : "Omzet"} · Executive Master Deck`} subtitle={plantName} slides={slides} accent={THEMES[themeKeyFor(plantName)].accentD} active={active} onClose={onClose}
-    lockTheme="light" bare stageBgOverride={THEMES[themeKeyFor(plantName)].stage} fileName={`Sales ${mode === "PROFIT" ? "Profit" : "Omzet"}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
+  return <DeckShell title={`Commercial — ${mode === "PROFIT" ? "Gross Profit" : "Omzet"} · Executive Master Deck`} subtitle={plantName} slides={slides} accent={THEMES[themeKeyFor(plantName)].accentD} active={active} onClose={onClose}
+    lockTheme="light" bare stageBgOverride={THEMES[themeKeyFor(plantName)].stage} fileName={`Sales ${mode === "PROFIT" ? "Gross Profit" : "Omzet"}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
 }

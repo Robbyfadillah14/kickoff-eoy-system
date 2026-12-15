@@ -46,7 +46,8 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
   const journey = ACTUAL_YEARS.map((yr) => {
     const m = y[yr].metrics;
     // isian indikator per tahun ada di slide "Indikator"; kolom ini = RGT fase itu + evaluasi + catatan bebas (dipotong agar muat)
-    const list = [txt(m[cfg.evaluationKey]) && `Evaluasi: ${clip(txt(m[cfg.evaluationKey]), 120)}`, txt(m.generalNotes) && `Catatan: ${clip(txt(m.generalNotes), 120)}`].filter(Boolean);
+    // teks tampil utuh (tidak dipotong); slide ini satu-satunya tempat evaluasi & catatan per tahun di deck ini
+    const list = [txt(m[cfg.evaluationKey]) && `Evaluasi: ${txt(m[cfg.evaluationKey])}`, txt(m.generalNotes) && `Catatan: ${txt(m.generalNotes)}`].filter(Boolean);
     return { year: yr, phase: phaseOf(yr)?.phase, items: list };
   });
   const f = y[2027];
@@ -99,12 +100,13 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
     ...(cfg.deptCode === "DIG_MKT" ? buildDmSlides(data, { accent: cfg.accent, plantName }) : []),
     ...(journey.some((c) => c.items.length) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
     ...(outlooks.length || wins.length || risks.length ? [{ id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} /> }] : []),
-    ...(scored.length || outlooks.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
+    ...(scored.length || highlights.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
       subtitle={latest ? `${cfg.title} ${latest}: ${pctText(latestVal)} dari target — berikut yang patut dirayakan, dijaga, dan dikejar di 2027.` : undefined}
       winsLabel={scored.length ? "Capaian terbaik" : "Sorotan tahun ini"} watchEmpty={scored.length ? undefined : "Isian berupa catatan — belum ada target angka yang dinilai."}
       wins={scored.length ? scored.filter((i) => i.pct >= 100).slice(0, 3).map((i) => `${i.name} — ${pctText(i.pct, 0)} dari target`) : highlights}
       watch={[...scored].reverse().filter((i) => i.pct < 100).slice(0, 3).map((i) => `${i.name} — baru ${pctText(i.pct, 0)} dari target`)}
-      next={outlooks.slice(0, 3).map((o) => clip(String(o.value), 110))} /> }] : []),
+      watchLabel="Perlu dikejar"
+      next={[]} /> }] : []), // rencana 2027 sudah utuh di slide "Harapan & inovasi" -> tidak diulang
   ];
   // tanpa tabel angka (isian teks saja): sembunyikan slide angka yang kosong, indikator tetap tampil di slide "Indikator"
   return hasNumbers || !matrix.hasData ? slides : slides.filter((s) => !["exec", "trend", "items"].includes(s.id));

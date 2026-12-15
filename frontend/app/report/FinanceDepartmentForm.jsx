@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import FinanceFigures from "./FinanceFigures";
+import FinanceLegacyFields from "./FinanceLegacyFields";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
@@ -206,7 +207,8 @@ export default function FinanceDepartmentForm({ form, setForm }) {
       {/* ---------------------------------------------------- */}
       {inputMode === "MANUAL" && (
         <div className="space-y-6 animate-fadeIn">
-          {/* 1. TARGET UTAMA FINANCE DEPARTMENT */}
+          {/* 1. TARGET UTAMA FINANCE DEPARTMENT — 2024 & 2025 memakai format Excel lama (3% omset, tgl 12 / tgl 5) */}
+          {Number(form.year) <= 2025 ? <FinanceLegacyFields form={form} setForm={setForm} /> : (<>
           <section className="bg-card border border-amber-500/40 rounded-xl p-4 space-y-3">
             <div>
               <h2 className="font-semibold text-sm text-amber-400">Parameter & Target Finance Department</h2>
@@ -248,6 +250,8 @@ export default function FinanceDepartmentForm({ form, setForm }) {
               </div>
             </div>
           </section>
+
+          </>)}
 
           <FinanceFigures form={form} setForm={setForm} title="Angka Keuangan (Rp)" desc="Saldo kas, dana cadangan, serta arus kas masuk dan keluar tahun ini."
             fields={[

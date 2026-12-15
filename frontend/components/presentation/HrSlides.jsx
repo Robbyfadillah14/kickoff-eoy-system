@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { BRAND, formatRupiah } from "../../lib/presentation/index.js";
 import { fmtPct, fmtInt } from "../../lib/presentation/hrExcel.js";
+import { isUgoPlant } from "../../lib/presentation/dmFigures.js";
 import { INK, MUTE, GOOD as V5_GOOD, BAD as V5_BAD, WARNC as WARNC_V5, clamp, V5Frame, col, colHead, Ladder, Big, hairRow } from "./V5Kit.jsx";
 
 /**
@@ -382,7 +383,9 @@ function HrCsrSlide({ snap, accent, entity }) {
   const [open, setOpen] = useState(false);
   const ys = snap.years("csr");
   const ly = ys[ys.length - 1], L = snap.by[ly].csr;
-  const missing = YEARS.filter((y) => !ys.includes(y));
+  // UGO baru aktif sejak 2025: tahun sebelum plant aktif tidak disebut "belum diunggah"
+  const firstYear = isUgoPlant(entity) ? 2025 : YEARS[0];
+  const missing = YEARS.filter((y) => y >= firstYear && !ys.includes(y));
   const sty = (i) => { const back = ys.length - 1 - i; return back === 0 ? accent : V5_OLD[Math.max(0, 1 - (back - 1))] || "#94a3b8"; };
   const series = ys.map((y, i) => ({ name: String(y), color: sty(i), showValues: ys.length === 1, values: snap.by[y].csr.months.map((m) => (m.has ? m.inn : null)) }));
   const filled = L.months.filter((m) => m.has);

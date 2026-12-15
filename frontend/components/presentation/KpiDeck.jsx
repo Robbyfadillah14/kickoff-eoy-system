@@ -12,7 +12,7 @@ import { buildNotesSlides } from "./NotesSlide.jsx";
 import { buildWhySlides } from "./WhySlides.jsx";
 import { buildV5DeptSlide, V5_STAGE_BG, V5_ACCENT } from "./V5Dept.jsx";
 import { DashboardV5, PanelsV5, MoneyV5 } from "./V5Overview.jsx";
-import { V5Frame, col, MUTE, hairRow, ellipsis, clamp } from "./V5Kit.jsx";
+import { V5Frame, col, MUTE, hairRow, ellipsis, clamp, INK as INK5, GOOD as GOOD5, BAD as BAD5, WARNC as WARN5, TRACK as TRACK5 } from "./V5Kit.jsx";
 import { DEPT_KPIS, OUTLOOK_KEYS, kpiMatrix, scoreOf, excelItems, clip } from "../../lib/presentation/kpi.js";
 
 const ACTUAL_YEARS = [2024, 2025, 2026];
@@ -67,8 +67,8 @@ export function DeptMatrixSlide({ dept, matrix, accent, support }) {
   );
 }
 
-/** tabel target–aktual dari upload Excel (per departemen, tahun terbaru yang punya baris) */
-function ExcelSlide({ dept, yearsItems, accent }) {
+/** satu departemen x tahun: tabel target–aktual hasil upload Excel (gaya v5 operasional) */
+export function ExcelSlide({ dept, yearsItems, accent, entity }) {
   const unit = (v) => v.toLocaleString("id-ID", { maximumFractionDigits: 2 });
   const norm = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
   const years = yearsItems.map((x) => x.year);
@@ -83,35 +83,53 @@ function ExcelSlide({ dept, yearsItems, accent }) {
     });
   });
   const rows = [...byName.values()];
-  const cols = `320px ${years.map(() => "1fr").join(" ")}`;
-  const single = years.length === 1;
+  const L = years[years.length - 1];
+  const judged = rows.filter((r) => r.cells[L]?.pct != null);
+  const ok = judged.filter((r) => r.cells[L].pct >= 100);
+  const low = judged.length ? judged.reduce((m, r) => (r.cells[L].pct < m.cells[L].pct ? r : m), judged[0]) : null;
+  const pctTxt = (v) => `${v.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+  const head = judged.length
+    ? `${ok.length} dari ${judged.length} parameter ${L} mencapai target${low && low.cells[L].pct < 100 ? `; terendah ${low.name} ${pctTxt(low.cells[L].pct)}` : ""}.`
+    : `Rincian ${rows.length} parameter dari file Excel ${L}.`;
+  const colorOf = (pct) => (pct == null ? INK5 : pct >= 100 ? GOOD5 : pct >= 90 ? WARN5 : BAD5);
+  const shown = rows.slice(0, rows.length > 8 ? 7 : 8);
+  const grid = `minmax(0,1.25fr) ${years.map(() => "minmax(0,1fr)").join(" ")}`;
   return (
-    <div>
-      <SlideHead color={accent} eyebrow={`${dept.name} · ${years.join(" · ")}`} title="Detail dari file Excel" />
-      <div style={{ display: "grid", gap: rows.length > 5 ? 12 : 20, alignContent: "center" }}>
-        <div style={{ display: "grid", gridTemplateColumns: cols, gap: 20, fontSize: 13, letterSpacing: 2, color: BRAND.muted }}>
-          <div>PARAMETER</div>
-          {years.map((yy) => <div key={yy} style={{ textAlign: "center" }}>{yy}</div>)}
+    <V5Frame accent={accent} sub={`${dept.name} · detail dari file Excel · capaian = aktual ÷ target`} entity={entity} head={head} cols="1fr"
+      foot={<div style={{ ...hairRow, padding: "10px 0 0", fontSize: 14, color: MUTE }}>Hijau = mencapai target (≥ 100%), oranye = 90–99%, merah = di bawah 90%. Garis hitam = target.{rows.length > shown.length ? ` +${rows.length - shown.length} parameter lain ada di file.` : ""}</div>}>
+      <div style={col(0, 1)}>
+        <div style={{ display: "grid", gridTemplateColumns: grid, columnGap: 32, alignItems: "center" }}>
+          <div style={{ fontSize: 13, color: MUTE, paddingBottom: 8 }}>Parameter</div>
+          {years.map((yy) => <div key={yy} style={{ fontSize: 13, color: yy === L ? INK5 : MUTE, fontWeight: yy === L ? 800 : 500, paddingBottom: 8 }}>{yy}</div>)}
+          {shown.map((r, k) => (
+            <React.Fragment key={k}>
+              <div style={{ ...hairRow, padding: "12px 0", minWidth: 0, alignSelf: "stretch" }}>
+                <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.25, ...clamp(2) }} title={r.name}>{r.name}</div>
+                {r.note ? <div style={{ fontSize: 13, color: MUTE, marginTop: 2, ...ellipsis }} title={r.note}>{clip(r.note, 70)}</div> : null}
+              </div>
+              {years.map((yy) => {
+                const c = r.cells[yy], last = yy === L;
+                if (!c) return <div key={yy} style={{ ...hairRow, padding: "12px 0", color: MUTE, alignSelf: "stretch" }}>—</div>;
+                const colr = colorOf(c.pct);
+                return (
+                  <div key={yy} style={{ ...hairRow, padding: "12px 0", minWidth: 0, alignSelf: "stretch" }}>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                      <b style={{ fontSize: last ? 22 : 18, fontWeight: last ? 800 : 600, color: colr }}>{c.pct == null ? unit(c.a) : pctTxt(c.pct)}</b>
+                      <span style={{ fontSize: 13, color: MUTE, ...ellipsis }}>{unit(c.a)} / {unit(c.t)}</span>
+                    </div>
+                    {c.pct != null ? (
+                      <div style={{ position: "relative", height: last ? 8 : 6, background: TRACK5, borderRadius: 2, marginTop: 6 }}>
+                        <div style={{ width: `${Math.min(100, c.pct / 1.2)}%`, height: "100%", background: colr, opacity: last ? 1 : 0.5, borderRadius: 2 }} />
+                        <div style={{ position: "absolute", left: `${100 / 1.2}%`, top: -3, bottom: -3, width: 2, background: INK5 }} />
+                      </div>) : null}
+                  </div>
+                );
+              })}
+            </React.Fragment>
+          ))}
         </div>
-        {rows.slice(0, 8).map((r, k) => (
-          <div key={k} style={{ display: "grid", gridTemplateColumns: cols, alignItems: "center", gap: 20, fontSize: 18 }}>
-            <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}{r.note ? <div style={{ fontSize: 12, color: BRAND.muted, overflow: "hidden", textOverflow: "ellipsis" }}>{clip(r.note, 60)}</div> : null}</div>
-            {years.map((yy) => {
-              const c = r.cells[yy];
-              if (!c) return <div key={yy} aria-hidden />;
-              const s = statusOf(c.pct);
-              return (
-                <div key={yy} style={{ textAlign: "center" }}>
-                  {c.pct != null && <div style={{ height: 10, background: BRAND.line, borderRadius: 99, overflow: "hidden", marginBottom: 6 }}><div style={{ width: `${Math.min(100, c.pct)}%`, height: "100%", background: s.color, borderRadius: 99 }} /></div>}
-                  <div style={{ fontWeight: 700, color: c.pct == null ? BRAND.text : s.color }}>{c.pct == null ? unit(c.a) : `${c.pct.toFixed(1)}%`}</div>
-                  <div style={{ fontSize: 12, color: BRAND.muted }}>{unit(c.a)} / {unit(c.t)}</div>
-                </div>
-              );
-            })}
-          </div>))}
-        {rows.length > 8 && <div style={{ color: BRAND.muted, fontSize: 13 }}>+{rows.length - 8} baris lain ada di file</div>}
       </div>
-    </div>
+    </V5Frame>
   );
 }
 
@@ -197,10 +215,10 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     if (m.hasData) deptSlides.push(...buildWhySlides(data, d, { accent: v5acc, entity: plantName })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
     // Excel REKAP (AR) / Admin Logistic sudah punya slide khusus; baris mentah hasil baca generik tidak ditampilkan lagi
     const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data)) || (d.code === "LOG_WH" && (sarmutOf(data) || tfOf(data)));
-    if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={cfg.accent} /> });
+    if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={v5acc} entity={plantName} /> });
     if (d.code === "HR_MR") deptSlides.push(...buildHrSlides(data, { accent: cfg.accent, v5accent: v5acc, entity: plantName }));
     // mode klaster: slide detail tiap divisi mengikuti matriks divisinya (tidak melompat ke depan dashboard); mode satu divisi tetap di depan
-    if (d.code === "ADM_LOG") (solo ? logSlides : deptSlides).push(...buildLogSlides(data, { accent: cfg.accent }));
+    if (d.code === "ADM_LOG") (solo ? logSlides : deptSlides).push(...buildLogSlides(data, { accent: cfg.accent, v5accent: v5acc, entity: plantName }));
     if (d.code === "LOG_WH") (solo ? logSlides : deptSlides).push(...buildSarmutSlides(data, { accent: v5acc, entity: plantName }), ...buildTfSlides(data, { accent: v5acc, entity: plantName }));
     if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: v5acc, entity: plantName }));
     if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: v5acc, entity: plantName }));
@@ -219,7 +237,8 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   });
 
   const f = y[2027];
-  const outlooks = collectByDept(f, OUTLOOK_KEYS).map((o) => ({ ...o, value: clip(o.value, 170) }));
+  // deck satu divisi: harapan 2027 HANYA milik divisi itu; teks tampil utuh (tidak dipotong)
+  const outlooks = collectByDept(f, OUTLOOK_KEYS).filter((o) => !solo || o.code === solo.code).map((o) => ({ ...o, value: String(o.value).trim() }));
   // deck satu divisi: peluang/tantangan HANYA dari divisi itu (bukan dari divisi lain di klaster yang sama)
   const f27 = Object.values(f.byDept).filter((e) => !solo || e.dept.code === solo.code);
   const pick = (e, k) => (e.report?.[k]?.length ? e.report[k] : e.metrics?.[k]);
@@ -291,13 +310,15 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   }
 
   slides.push(
-    ...(journey.some((c) => c.items.length) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
+    // evaluasi tiap divisi sudah tampil utuh di slide "Catatan & isian" -> slide Perjalanan (potongan evaluasi yang sama) tidak diulang
+    ...(journey.some((c) => c.items.length) && !notesSlides.length && !deptSlides.some((s) => String(s.id).startsWith("notes-")) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
     ...(outlooks.length || wins.length || risks.length ? [{ id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} hint={!solo && data.completeness[2027]?.missing?.length ? `Belum mengisi 2027: ${data.completeness[2027].missing.map((c) => resolveDepartment(c)?.short || c).join(", ")}` : undefined} /> }] : []),
-    ...(latest && cur?.total > 0 || outlooks.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
+    ...(latest && cur?.total > 0 ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
       subtitle={cur && cur.total > 0 ? `${solo ? solo.name : cfg.title} ${latest}: ${cur.ok} dari ${cur.total} indikator bertarget tercapai — yang patut dirayakan, dijaga, dan dikejar di 2027.` : undefined}
-      wins={latest ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]?.met === true).map((r) => clip(`${solo ? "" : d.short + ": "}${r.label} — ${r.cells[latest].display}`, 62))) : []}
-      watch={attention.map((a) => clip(`${solo ? "" : a.dept + ": "}${a.label} — ${a.shown}${a.target ? ` (target ${a.target})` : ""}`, 62))}
-      next={outlooks.slice(0, 3).map((o) => clip(String(o.value), 110))} /> }] : []),
+      wins={latest ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]?.met === true).map((r) => `${solo ? "" : d.short + ": "}${r.label} — ${r.cells[latest].display}`)) : []}
+      watch={attention.map((a) => `${solo ? "" : a.dept + ": "}${a.label} — ${a.shown}${a.target ? ` (target ${a.target})` : ""}`)}
+      watchLabel="Perlu dikejar"
+      next={[]} /> }] : []), // rencana 2027 sudah utuh di slide "Harapan & inovasi" -> tidak diulang di penutup
   );
   return slides;
 }

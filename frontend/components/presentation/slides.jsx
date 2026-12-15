@@ -130,16 +130,16 @@ export const Insight = ({ children, color = BRAND.cyan, icon = "bulb", label = "
 );
 
 /** Slide penutup: apa yang berhasil, apa yang perlu dijaga, apa fokus berikutnya */
-export function ClosingSlide({ accent = BRAND.cyan, title = "Terima kasih", subtitle, wins = [], watch = [], next = [], winsLabel = "Capaian terbaik", winsEmpty, watchEmpty }) {
+export function ClosingSlide({ accent = BRAND.cyan, title = "Terima kasih", subtitle, wins = [], watch = [], next = [], winsLabel = "Capaian terbaik", watchLabel = "Perlu dijaga", winsEmpty, watchEmpty }) {
   const cols = [
     { k: winsLabel, icon: "star", color: BRAND.emerald, items: wins, empty: winsEmpty || "Belum ada indikator yang menonjol." },
-    { k: "Perlu dijaga", icon: "alert", color: BRAND.warn, items: watch, empty: watchEmpty || "Tidak ada indikator di bawah target." },
+    { k: watchLabel, icon: "alert", color: BRAND.warn, items: watch, empty: watchEmpty || "Tidak ada indikator di bawah target." },
     { k: "Fokus 2027", icon: "rocket", color: phaseColor("Future"), items: next, empty: "Belum ada rencana 2027 yang diisi." },
   ];
   const shown = cols.filter((c) => c.items.length); // kartu tanpa isi tidak ditampilkan
   const cw = Math.max(0, ...shown.map((c) => c.items.slice(0, 3).reduce((n, t) => n + String(t).length, 0)));
-  const cfs = cw <= 150 ? 23 : cw <= 300 ? 20 : 17; // huruf mengecil bila teks panjang
-  const ccut = (t) => { const x = String(t); const n = cw <= 300 ? 260 : 160; return x.length > n ? `${x.slice(0, n - 1).trimEnd()}…` : x; };
+  const cfs = cw <= 150 ? 23 : cw <= 300 ? 20 : cw <= 500 ? 17 : 15; // huruf mengecil bila teks panjang
+  const ccut = (t) => String(t); // teks tampil utuh, ukuran huruf yang menyesuaikan
   return (
     <div>
       <SlideHead eyebrow="Penutup" title={title} color={accent} sub={subtitle} />
@@ -148,7 +148,7 @@ export function ClosingSlide({ accent = BRAND.cyan, title = "Terima kasih", subt
           <Glass key={c.k} accent={c.color} style={{ justifyContent: "flex-start", gap: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}><IconBubble name={c.icon} color={c.color} /><div style={{ fontSize: 24, fontWeight: 850 }}>{c.k}</div></div>
             <ul style={{ margin: "20px 0 0", padding: 0, listStyle: "none", display: "grid", gap: cfs >= 23 ? 20 : 14, fontSize: cfs, lineHeight: 1.4 }}>
-              {c.items.slice(0, 3).map((t, k) => (
+              {c.items.slice(0, 4).map((t, k) => (
                 <li key={k} style={{ display: "flex", gap: 12 }}><span aria-hidden style={{ width: 10, height: 10, borderRadius: 99, background: c.color, flex: "none", marginTop: 13 }} /><span>{ccut(t)}</span></li>))}
             </ul>
           </Glass>))}
@@ -247,8 +247,8 @@ export function JourneySlide({ columns: allColumns }) {
   // ukuran huruf menyesuaikan banyaknya teks supaya tidak ada butir yang terpotong
   const cutTxt = (t, n) => { const x = String(t); return x.length > n ? `${x.slice(0, n - 1).trimEnd()}…` : x; };
   const weight = Math.max(...columns.map((c) => c.items.slice(0, 4).reduce((n, t) => n + String(t).length, 0)));
-  const jfs = weight <= 150 ? (columns.length === 1 ? 30 : 27) : weight <= 300 ? 22 : weight <= 480 ? 18 : 16;
-  const jcut = weight <= 300 ? 400 : weight <= 480 ? 170 : 120;
+  const jfs = weight <= 150 ? (columns.length === 1 ? 30 : 27) : weight <= 300 ? 22 : weight <= 480 ? 18 : weight <= 800 ? 16 : 14;
+  const jcut = 100000; // teks tampil utuh; huruf yang mengecil
   return (
     <div>
       <SlideHead eyebrow="Perjalanan" title="Perjalanan Kinerja 2024 – 2026" />
@@ -262,7 +262,7 @@ export function JourneySlide({ columns: allColumns }) {
               </div>
               <div aria-hidden style={{ height: 1, background: BRAND.line, margin: "16px 0 0" }} />
               <ul style={{ margin: "16px 0 0", padding: 0, listStyle: "none", display: "grid", gap: jfs >= 22 ? 22 : 14, fontSize: jfs, lineHeight: 1.4 }}>
-                {c.items.slice(0, 4).map((t, k) => <li key={k} style={{ display: "flex", gap: 12 }}><span aria-hidden style={{ width: 9, height: 9, borderRadius: 99, background: col, flex: "none", marginTop: 11 }} /><span>{cutTxt(t, jcut)}</span></li>)}
+                {c.items.slice(0, 4).map((t, k) => <li key={k} style={{ display: "flex", gap: 12 }}><span aria-hidden style={{ width: 9, height: 9, borderRadius: 99, background: col, flex: "none", marginTop: 11 }} /><span style={{ whiteSpace: "pre-line" }}>{cutTxt(t, jcut)}</span></li>)}
               </ul>
             </Glass>
           );
@@ -287,16 +287,16 @@ export function FutureSlide({ outlooks, wins: winsIn = [], risks: risksIn = [], 
                 <Glass key={o.code + o.key} accent={col} style={{ padding: outlooks.length > 4 ? "14px 20px" : "26px 34px" }}>
                   <span aria-hidden style={{ position: "absolute", right: 26, top: -2, fontSize: 110, fontWeight: 900, color: col, opacity: 0.22, lineHeight: 1 }}>”</span>
                   <div style={{ fontSize: 13, letterSpacing: 3, color: col, fontWeight: 800 }}>{o.name.toUpperCase()}</div>
-                  <div style={{ marginTop: 10, fontSize: outlooks.length > 4 ? 16 : String(o.value).length > 300 ? 18 : String(o.value).length > 160 ? (outlooks.length <= 2 ? 26 : 20) : (outlooks.length <= 2 ? 36 : 25), lineHeight: 1.4 }}>{(() => { const v = String(o.value), n = outlooks.length > 4 ? 200 : 520; return v.length > n ? v.slice(0, n - 1).trimEnd() + "…" : v; })()}</div>
+                  <div style={{ marginTop: 10, whiteSpace: "pre-line", fontSize: (() => { const L = String(o.value).length; if (outlooks.length > 4) return L > 260 ? 13 : 16; const one = outlooks.length === 1; if (L > 900) return one ? 18 : 15; if (L > 600) return one ? 20 : 16; if (L > 300) return one ? 23 : 18; if (L > 160) return outlooks.length <= 2 ? 26 : 20; return outlooks.length <= 2 ? 36 : 25; })(), lineHeight: 1.4 }}>{String(o.value)}</div>
                 </Glass>))
             : null}
         </div> : null}
         {(wins.length || risks.length) ? <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
           {wins.length ? <Glass><Eyebrow color={BRAND.emerald}>Peluang</Eyebrow>
-            <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{wins.slice(0, 3).map((w, k) => <li key={k} style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{w}</li>)}</ul>
+            <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{wins.map((w, k) => <li key={k}>{w}</li>)}</ul>
           </Glass> : null}
           {risks.length ? <Glass><Eyebrow color={BRAND.warn}>Tantangan</Eyebrow>
-            <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{risks.slice(0, 3).map((w, k) => <li key={k} style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{w}</li>)}</ul>
+            <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{risks.map((w, k) => <li key={k}>{w}</li>)}</ul>
           </Glass> : null}
         </div> : null}
       </div>

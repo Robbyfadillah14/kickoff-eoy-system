@@ -31,7 +31,7 @@ export const DEPT_KPIS = {
   FIN_DEPT: {
     evaluationKey: "financeDeptEvaluation",
     kpis: [
-      { key: "danaCadangan",     label: "Alokasi dana cadangan (10% net profit)", kind: "text" },
+      { key: "danaCadangan",     label: "Alokasi dana cadangan", kind: "text" }, // 2024–2025: 3% dari omset · 2026: 10% net profit (dasar ikut tertulis di isian)
       { key: "budgetReportDate", label: "Reporting budget hutang & piutang",      kind: "text" },
       { key: "salesReportDate",  label: "Reporting sales bulanan ke manajemen",   kind: "text" },
     ],
