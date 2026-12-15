@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { INK, MUTE, GOOD, BAD, YEARS, V5Frame, col, colHead, Ladder, Big, hairRow } from "./V5Kit.jsx";
+import { INK, MUTE, GOOD, BAD, YEARS, V5Frame, col, colHead, Ladder, Big, hairRow, ellipsis } from "./V5Kit.jsx";
 import { PrintCss, InfoBtn, Block, Tbl, DetailPopup, BarChart } from "./HrSlides.jsx";
 import { feedersOf, isEmptyValue } from "../../lib/presentation/index.js";
 import { fmtInt, fmtPct, MONTH_LABEL, fpStatus, fpFieldsFrom } from "../../lib/presentation/fakturPajakExcel.js";
@@ -66,36 +66,37 @@ function FpSlide({ by, accent, entity }) {
   const stat = (lab, v, tgt, ok, cnt) => (
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 13, color: MUTE }}>{lab} · maks {fmtPct(tgt)}%</div>
-      <Big color={ok ? GOOD : BAD} size={56}>{fmtPct(v)}%</Big>
-      <div style={{ fontSize: 13, color: MUTE, marginTop: 4 }}>{fmtInt(cnt)} dari {fmtInt(L.total)} faktur</div>
+      <Big color={ok ? GOOD : BAD} size={44}>{fmtPct(v)}%</Big>
+      <div style={{ fontSize: 13, color: MUTE, marginTop: 2 }}>{fmtInt(cnt)} dari {fmtInt(L.total)} faktur</div>
     </div>
   );
   const miniChart = (title, c, tKey) => (
-    <div style={{ marginBottom: 6 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, fontSize: 14, marginBottom: 2 }}>
+    <div style={{ marginBottom: 2 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, fontSize: 14, marginBottom: 0 }}>
         <b>{title}</b>
         <span style={{ color: MUTE, fontSize: 13 }}>{c.over.length ? `${ly}: ${c.over.length} bulan lewat batas (${c.over.map((x) => x.label).join(", ")})` : `${ly}: semua bulan di bawah batas`}</span>
       </div>
-      <BarChart h={150} w={640} labels={MONTHS} series={c.series} target={L.target[tKey]} targetLabel={`maks ${fmtPct(L.target[tKey])}%`} fmtTick={(v) => `${fmtPct(v, 1)}%`} fmtVal={(v) => `${fmtPct(v, 1)}`} />
+      <BarChart h={112} w={640} labels={MONTHS} series={c.series} target={L.target[tKey]} targetLabel={`maks ${fmtPct(L.target[tKey])}%`} fmtTick={(v) => `${fmtPct(v, 1)}%`} fmtVal={(v) => `${fmtPct(v, 1)}`} />
     </div>
   );
   return (
     <V5Frame accent={accent} sub="Tax · sasaran mutu pajak · persen dari total faktur" entity={entity} head={head} cols="0.85fr 1.4fr"
-      foot={<div style={{ ...hairRow, padding: "10px 0 0", fontSize: 14, color: MUTE }}>
-        {notes.length ? <>Keterangan: {notes.slice(-2).map((x) => `${x.label} ${x.y} — ${x.note}`).join(" · ")}{notes.length > 2 ? ` (+${notes.length - 2} lagi di ⓘ)` : ""}</> : "Persen = jumlah faktur batal/revisi ÷ total faktur, dihitung ulang dari angka per bulan."}
-        {ys.some((y) => by[y].partial) ? " * = belum setahun penuh." : ""}
+      foot={<div style={{ ...hairRow, padding: "8px 0 0", fontSize: 13.5, color: MUTE, display: "flex", gap: 12 }}>
+        <span style={{ ...ellipsis, flex: 1, minWidth: 0 }}>{notes.length ? `Keterangan: ${notes.map((x) => `${x.label} ${x.y} — ${x.note}`).join(" · ")}` : "Persen = jumlah faktur batal/revisi ÷ total faktur, dihitung ulang dari angka per bulan."}</span>
+        <span style={{ flex: "none" }}>{notes.length ? "rincian di ⓘ" : ""}{ys.some((y) => by[y].partial) ? `${notes.length ? " · " : ""}* belum setahun penuh` : ""}</span>
       </div>}>
       <PrintCss />
+      <style>{`.fp-tight>div{row-gap:7px!important}`}</style>
       <div style={col(0, 2)}>
         {colHead(`Tahun ${ly}${part}`, `${fmtInt(L.total)} faktur terbit`, <InfoBtn onClick={() => setOpen(true)} color={accent} />)}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, marginBottom: 18 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, marginBottom: 10 }}>
           {stat("Faktur batal", L.batalPct, L.target.batal, st.batalOk, L.batal)}
           {stat("Faktur revisi", L.revisiPct, L.target.revisi, st.revisiOk, L.revisi)}
         </div>
-        <div style={{ fontSize: 13, color: MUTE, marginBottom: 6 }}>Faktur batal per tahun</div>
-        <Ladder row={ladderOf(ys, by, "batalPct", "batal")} years={ys} vw={80} />
-        <div style={{ fontSize: 13, color: MUTE, margin: "14px 0 6px" }}>Faktur revisi per tahun</div>
-        <Ladder row={ladderOf(ys, by, "revisiPct", "revisi")} years={ys} vw={80} />
+        <div style={{ fontSize: 13, color: MUTE, marginBottom: 4 }}>Faktur batal per tahun</div>
+        <div className="fp-tight"><Ladder row={ladderOf(ys, by, "batalPct", "batal")} years={ys} vw={80} /></div>
+        <div style={{ fontSize: 13, color: MUTE, margin: "8px 0 4px" }}>Faktur revisi per tahun</div>
+        <div className="fp-tight"><Ladder row={ladderOf(ys, by, "revisiPct", "revisi")} years={ys} vw={80} /></div>
       </div>
       <div style={col(1, 2)}>
         {colHead("Per bulan (%)", ys.join(" · "))}
