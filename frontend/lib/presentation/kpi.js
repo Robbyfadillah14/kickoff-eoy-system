@@ -210,6 +210,7 @@ export function judgeKpi(spec, raw) {
  */
 export const PLANT_KPI_TARGETS = {
   bali: { LOG_WH: { logisticOtd: { 2024: 95, 2025: 96, 2026: 97 } } },
+  surabaya: { ADM_LOG: { cancelInvTarget: { 2024: 150, 2025: 150, 2026: 50 } } }, // Surabaya: cancel invoice maks 50 dokumen setahun mulai 2026
 };
 
 /** target khusus plant untuk satu KPI di satu tahun; null bila memakai target bawaan */
@@ -218,7 +219,9 @@ export const PLANT_KPI_TARGETS = {
  * Surabaya: tidak ada laporan pajak konsultan & analisa cost center; tidak ada tim HRD → "Check & update asset" saja.
  */
 const ACCT_SBY = { hide: ["taxConsultantReport", "costCenterAnalysis"], label: { assetUpdate: "Check & update asset" } };
-const PLANT_KPI_RULES = { surabaya: { ACCT: ACCT_SBY, TAX: ACCT_SBY } };
+// Surabaya tidak ada invoice luar kota: penagihan by kolektor & by email (kolom data tetap sama)
+const ADM_TF_SBY = { label: { tfLuarKotaAch: "Penagihan by kolektor", tfEmailSistemAch: "Penagihan by email", totalInvLuarKota: "Total invoice by kolektor", totalInvEmailSistem: "Total invoice by email" } };
+const PLANT_KPI_RULES = { surabaya: { ACCT: ACCT_SBY, TAX: ACCT_SBY, ADM_TF: ADM_TF_SBY } };
 export function plantKpiRule(plantName, deptCode) {
   const n = String(plantName || "").toLowerCase();
   if (!n) return null;
@@ -268,7 +271,7 @@ export function kpiMatrix(data, deptCode, years = [2024, 2025, 2026, 2027]) {
       if (cells[y] && kk.targetLabel && !targetLabel) targetLabel = kk.targetLabel;
       if (cells[y]) hasData = true;
     }
-    if (plantTs.length > 1) targetLabel = `${k.dir === "max" ? "≤" : "≥"} ${plantTs.join(" · ")}`;
+    if (plantTs.length > 1 && new Set(plantTs.map((t) => t.replace(/ \(\d{4}\)$/, ""))).size > 1) targetLabel = `${k.dir === "max" ? "≤" : "≥"} ${plantTs.join(" · ")}`; // target sama tiap tahun → cukup satu
     return { key: k.key, label: k.label, targetLabel: targetLabel || k.targetLabel || "", kind: k.kind, dir: k.dir || null, target: k.target ?? null, cells };
   });
   return { rows, hasData };

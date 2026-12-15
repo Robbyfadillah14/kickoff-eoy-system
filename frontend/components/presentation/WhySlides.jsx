@@ -37,7 +37,7 @@ function factsFor(code, data, year, missed) {
     const pairs = [["tfLuarKotaAch", "totalInvLuarKota", "Tagihan luar kota"], ["tfEmailSistemAch", "totalInvEmailSistem", "Invoice email & sistem"]];
     for (const [ach, tot, label] of pairs) {
       const row = missed.find((r) => r.key === ach); const v = row?.cells[year]?.value; const total = countFromText(m[tot]);
-      if (v != null && total > 0 && v < 100) { const late = Math.round(total * (1 - v / 100)); if (late > 0) out.push({ big: String(late), unit: `dari ${total} invoice`, text: `${label} belum tepat waktu (${id1(100 - v)}%)` }); }
+      if (v != null && total > 0 && v < 100) { const late = Math.round(total * (1 - v / 100)); if (late > 0) out.push({ big: String(late), unit: `dari ${total} invoice`, text: `${row.label || label} belum tepat waktu (${id1(100 - v)}%)` }); }
     }
   }
   if (code === "ADM_LOG") {

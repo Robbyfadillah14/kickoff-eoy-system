@@ -2,8 +2,10 @@
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
+import { isSurabayaPlant } from "../../lib/presentation/kpi";
 
-export default function AdminTfForm({ form, setForm }) {
+export default function AdminTfForm({ form, setForm, plantName }) {
+  const sby = isSurabayaPlant(plantName); // Surabaya: tidak ada invoice luar kota → penagihan by kolektor & by email
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState(false);
 
@@ -210,12 +212,12 @@ export default function AdminTfForm({ form, setForm }) {
           <section className="bg-card border border-indigo-500/40 rounded-xl p-4 space-y-3">
             <div>
               <h2 className="font-semibold text-sm text-indigo-400">Parameter & Kepatuhan Admin TF</h2>
-              <p className="text-xs text-sub mt-0.5">Input target tukar faktur (TF), tagihan luar kota, dan pengiriman via email/sistem.</p>
+              <p className="text-xs text-sub mt-0.5">{sby ? "Input target penagihan by kolektor dan by email." : "Input target tukar faktur (TF), tagihan luar kota, dan pengiriman via email/sistem."}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">Tagihan Luar Kota (Target 98%)</label>
+                <label className="text-[11px] text-sub block font-medium">{sby ? "Penagihan by Kolektor (Target 98%)" : "Tagihan Luar Kota (Target 98%)"}</label>
                 <input 
                   type="text" 
                   value={form.tfLuarKotaAch || ""} 
@@ -226,7 +228,7 @@ export default function AdminTfForm({ form, setForm }) {
               </div>
 
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">Inv Send by Email & Sistem (Target 99%)</label>
+                <label className="text-[11px] text-sub block font-medium">{sby ? "Penagihan by Email (Target 99%)" : "Inv Send by Email & Sistem (Target 99%)"}</label>
                 <input 
                   type="text" 
                   value={form.tfEmailSistemAch || ""} 
@@ -237,7 +239,7 @@ export default function AdminTfForm({ form, setForm }) {
               </div>
 
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5 font-mono">
-                <label className="text-[11px] text-sub block font-medium">Total Invoice Luar Kota</label>
+                <label className="text-[11px] text-sub block font-medium">{sby ? "Total Invoice by Kolektor" : "Total Invoice Luar Kota"}</label>
                 <input 
                   type="text" 
                   value={form.totalInvLuarKota || ""} 
@@ -248,7 +250,7 @@ export default function AdminTfForm({ form, setForm }) {
               </div>
 
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5 font-mono">
-                <label className="text-[11px] text-sub block font-medium">Total Invoice Email & Sistem</label>
+                <label className="text-[11px] text-sub block font-medium">{sby ? "Total Invoice by Email" : "Total Invoice Email & Sistem"}</label>
                 <input 
                   type="text" 
                   value={form.totalInvEmailSistem || ""} 
