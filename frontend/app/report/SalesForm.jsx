@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
+import { profitWord } from "../../lib/presentation/kpi";
 
 // Setiap sales / brand wajib punya minimal 3 top produk (tampil di presentasi: "Top 3 Produk per Sales")
 const MIN_PRODUCTS = 3;
@@ -49,7 +50,9 @@ function PhotoPicker({ value, name, onChange }) {
   );
 }
 
-export default function SalesForm({ form, setForm }) {
+export default function SalesForm({ form, setForm, plantName }) {
+  const pw = profitWord(plantName); // "Gross Profit" hanya Cikarang, plant lain "Profit"
+  const isProfit = form.salesType === "PROFIT";
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState(false);
 
@@ -139,15 +142,15 @@ export default function SalesForm({ form, setForm }) {
       {/* FOKUS OMZET / PROFIT — tampil di kedua mode (Excel & Manual) karena menentukan label di slide presentasi */}
       <section className="bg-card border border-accent/40 rounded-xl p-4 space-y-2.5">
         <h2 className="font-semibold text-sm text-accent">Fokus Strategi Target Komersial:</h2>
-        <p className="text-xs text-sub">Pilih sesuai angka yang diisi pada laporan ini. Pilihan ini menentukan tulisan <b>Omzet</b> atau <b>Gross Profit</b> di seluruh slide presentasi Sales. Setelah mengubahnya, klik Simpan.</p>
+        <p className="text-xs text-sub">Pilih sesuai angka yang diisi pada laporan ini. Pilihan ini menentukan tulisan <b>Omzet</b> atau <b>{pw}</b> di seluruh slide presentasi Sales. Setelah mengubahnya, klik Simpan.</p>
         <div className="flex gap-4">
           <label className="flex items-center gap-2 text-xs cursor-pointer bg-bg2/60 border border-line p-3 rounded-lg flex-1">
-            <input type="radio" name="salesType" value="OMZET" checked={form.salesType !== "PROFIT"} onChange={(e) => setForm({ ...form, salesType: e.target.value })} />
+            <input type="radio" name="salesType" value="OMZET" checked={!isProfit} onChange={(e) => setForm({ ...form, salesType: e.target.value })} />
             <span><b>Omzet Oriented</b></span>
           </label>
           <label className="flex items-center gap-2 text-xs cursor-pointer bg-bg2/60 border border-line p-3 rounded-lg flex-1">
             <input type="radio" name="salesType" value="PROFIT" checked={form.salesType === "PROFIT"} onChange={(e) => setForm({ ...form, salesType: e.target.value })} />
-            <span><b>Gross Profit Oriented</b></span>
+            <span><b>{pw} Oriented</b></span>
           </label>
         </div>
         <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
@@ -352,7 +355,7 @@ export default function SalesForm({ form, setForm }) {
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div>
                         <label className="text-[10px] text-sub block mb-1">
-                          {form.salesType === "OMZET" ? "Target Omzet (Rp)" : "Target Gross Profit (Rp)"}
+                          {!isProfit ? "Target Omzet (Rp)" : `Target ${pw} (Rp)`}
                         </label>
                         <input 
                           type="text" 
@@ -370,7 +373,7 @@ export default function SalesForm({ form, setForm }) {
                       </div>
                       <div>
                         <label className="text-[10px] text-sub block mb-1">
-                          {form.salesType === "OMZET" ? "Omzet Aktual (Rp)" : "Gross Profit Aktual (Rp)"}
+                          {!isProfit ? "Omzet Aktual (Rp)" : `${pw} Aktual (Rp)`}
                         </label>
                         <input 
                           type="text" 

@@ -10,6 +10,7 @@ import CommercialDeck from "../../../components/presentation/CommercialDeck";
 import { DigitalMarketingDeck, ProductDevelopmentDeck } from "../../../components/presentation/ClusterDeck";
 import FinancialDeck from "../../../components/presentation/FinancialDeck";
 import OperationalHospitalityDeck from "../../../components/presentation/OperationalHospitalityDeck";
+import { profitWord } from "../../../lib/presentation/kpi";
 
 const asList = (d) => (Array.isArray(d) ? d : d?.data || d?.reports || d?.plants || d?.departments || []);
 const CLUSTER_IDS = Object.keys(CLUSTERS);
@@ -95,7 +96,7 @@ function LiveContent() {
     if (cluster !== "COMMERCIAL") return "OMZET";
     const sales = normalized
       .filter((r) => (!plantId || (r.plantId || r.plant?.id) === plantId) && resolveDepartment(r.department)?.cluster === "COMMERCIAL")
-      .sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0) || Number(b.year) - Number(a.year));
+      .sort((a, b) => Number(b.year) - Number(a.year) || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0));
     const t = sales.map((r) => r.metricsJson?.salesType || r.salesType).find(Boolean);
     return String(t || "OMZET").toUpperCase() === "PROFIT" ? "PROFIT" : "OMZET";
   }, [normalized, cluster, plantId, plantName]);
@@ -132,7 +133,7 @@ function LiveContent() {
           {cluster === "COMMERCIAL" && (
             <div className="flex rounded-xl overflow-hidden border border-slate-700 text-xs">
               {["OMZET", "PROFIT"].map((m) => (
-                <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 ${deckMode === m ? "bg-emerald-500 text-slate-950 font-bold" : "bg-slate-800 text-slate-300"}`}>{m === "OMZET" ? "Omzet" : "Gross Profit"}</button>
+                <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 ${deckMode === m ? "bg-emerald-500 text-slate-950 font-bold" : "bg-slate-800 text-slate-300"}`}>{m === "OMZET" ? "Omzet" : profitWord(plantName)}</button>
               ))}
             </div>
           )}

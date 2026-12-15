@@ -4,6 +4,7 @@ import DeckShell from "./DeckShell.jsx";
 import { Icon, Empty } from "./slides.jsx";
 import { buildClusterData, collectByDept, toNum, formatRupiah, fmtAch, pctDelta, isEmptyValue } from "../../lib/presentation/index.js";
 import { productsOf } from "../../lib/presentation/commercialData.js";
+import { profitWord } from "../../lib/presentation/kpi.js";
 
 /* Palet deck Sales per entitas (plant). Panggung selalu terang; warna identitas ikut nama plant. */
 const GREEN = "#2F7A45";
@@ -319,7 +320,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   if (data.needsPlant) {
     return [{ id: "plant", label: "Pilih plant", node: <div style={{ height: "100%", display: "grid", placeItems: "center" }}><Empty hint="Data berisi lebih dari satu plant — pilih plant dulu agar angka tidak tercampur.">Plant belum dipilih</Empty></div> }];
   }
-  const salesType = mode === "PROFIT" ? "Gross Profit" : "Omzet";
+  const salesType = mode === "PROFIT" ? profitWord(plantName) : "Omzet"; // "Gross Profit" hanya Cikarang
   const y = data.years;
 
   const yearData = YEARS.map((yr) => {
@@ -974,6 +975,6 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
 export default function SalesDeck({ reports, plantId = null, plantName = "", mode = "OMZET", active = true, onClose, onEdge = null }) {
   const data = useMemo(() => buildClusterData(reports, { cluster: "COMMERCIAL", plantId }), [reports, plantId]);
   const slides = useMemo(() => buildSalesSlides(data, { mode, plantName }), [data, mode, plantName]);
-  return <DeckShell title={`Commercial — ${mode === "PROFIT" ? "Gross Profit" : "Omzet"} · Executive Master Deck`} subtitle={plantName} slides={slides} accent={THEMES[themeKeyFor(plantName)].accentD} active={active} onClose={onClose} onEdge={onEdge}
-    lockTheme="light" bare stageBgOverride={THEMES[themeKeyFor(plantName)].stage} fileName={`Sales ${mode === "PROFIT" ? "Gross Profit" : "Omzet"}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
+  return <DeckShell title={`Commercial — ${mode === "PROFIT" ? profitWord(plantName) : "Omzet"} · Executive Master Deck`} subtitle={plantName} slides={slides} accent={THEMES[themeKeyFor(plantName)].accentD} active={active} onClose={onClose} onEdge={onEdge}
+    lockTheme="light" bare stageBgOverride={THEMES[themeKeyFor(plantName)].stage} fileName={`Sales ${mode === "PROFIT" ? profitWord(plantName) : "Omzet"}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;
 }

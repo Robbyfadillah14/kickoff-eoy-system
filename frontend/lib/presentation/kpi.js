@@ -228,6 +228,9 @@ export function plantKpiRule(plantName, deptCode) {
   for (const [frag, depts] of Object.entries(PLANT_KPI_RULES)) if (n.includes(frag) && depts[deptCode]) return depts[deptCode];
   return null;
 }
+/** pilihan Omzet / Profit tiap plant dipakai apa adanya; kata "Gross Profit" hanya untuk Cikarang, plant lain "Profit" */
+export const isCikarangPlant = (plantName) => /cikarang|\bckrg\b/i.test(String(plantName || ""));
+export const profitWord = (plantName) => (isCikarangPlant(plantName) ? "Gross Profit" : "Profit");
 export const isSurabayaPlant = (plantName) => /surabaya|\bsby\b/i.test(String(plantName || ""));
 
 export function plantKpiTarget(plantName, deptCode, key, year) {
