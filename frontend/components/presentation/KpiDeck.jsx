@@ -8,6 +8,7 @@ import { buildHrSlides } from "./HrSlides.jsx";
 import { buildLogSlides, withLogBackfill, logPanels, logOf } from "./LogSlides.jsx";
 import { buildSarmutSlides, buildTfSlides, withSarmutBackfill, sarmutOf, tfOf } from "./SarmutSlides.jsx";
 import { buildFpSlides, withFpBackfill } from "./FakturPajakSlides.jsx";
+import { buildFinDeptSlides, withFinDeptBackfill, finDeptOf } from "./FinDeptSlides.jsx";
 import { buildGpBrandSlides } from "./GpBrandSlides.jsx";
 import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
@@ -188,7 +189,7 @@ export function moneyPanels(y, solo) {
 }
 
 export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null } = {}) {
-  const data = withFpBackfill(withSarmutBackfill(withArBackfill(withLogBackfill(rawData)))); // kolom KPI Admin Logistic 2024/2025 diisi dari Excel bila laporan tahun itu belum menyimpannya
+  const data = withFinDeptBackfill(withFpBackfill(withSarmutBackfill(withArBackfill(withLogBackfill(rawData))))); // kolom KPI Admin Logistic 2024/2025 diisi dari Excel bila laporan tahun itu belum menyimpannya
   if (data.needsPlant) return [{ id: "plant", label: "Pilih plant", node: <div style={{ height: "100%", display: "grid", placeItems: "center" }}><Empty hint="Data berisi lebih dari satu plant — pilih plant dulu agar angka tidak tercampur.">Plant belum dipilih</Empty></div> }];
 
   const feeders = feedersOf(data.cluster).filter((d) => DEPT_KPIS[d.code] && (!deptCode || d.code === deptCode));
@@ -216,7 +217,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     }
     if (m.hasData) deptSlides.push(...buildWhySlides(data, d, { accent: v5acc, entity: plantName })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
     // Excel REKAP (AR) / Admin Logistic sudah punya slide khusus; baris mentah hasil baca generik tidak ditampilkan lagi
-    const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data)) || (d.code === "LOG_WH" && (sarmutOf(data) || tfOf(data))) || d.code === "TAX" || d.code === "ACCT"; // Accounting & Tax: file Excel mereka (GP per brand, Sasaran Mutu Pajak) punya upload & slide sendiri; pembaca Excel umum salah baca nomor akun sebagai target
+    const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data)) || (d.code === "LOG_WH" && (sarmutOf(data) || tfOf(data))) || d.code === "TAX" || d.code === "ACCT" || (d.code === "FIN_DEPT" && finDeptOf(data)); // Accounting & Tax: file Excel mereka (GP per brand, Sasaran Mutu Pajak) punya upload & slide sendiri; pembaca Excel umum salah baca nomor akun sebagai target
     if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={v5acc} entity={plantName} /> });
     if (d.code === "HR_MR") deptSlides.push(...buildHrSlides(data, { accent: cfg.accent, v5accent: v5acc, entity: plantName }));
     // mode klaster: slide detail tiap divisi mengikuti matriks divisinya (tidak melompat ke depan dashboard); mode satu divisi tetap di depan
@@ -224,6 +225,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     if (d.code === "LOG_WH") (solo ? logSlides : deptSlides).push(...buildSarmutSlides(data, { accent: v5acc, entity: plantName }), ...buildTfSlides(data, { accent: v5acc, entity: plantName }));
     if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: v5acc, entity: plantName }));
     if (d.code === "TAX") (solo ? logSlides : deptSlides).push(...buildFpSlides(data, { accent: v5acc, entity: plantName })); // sasaran mutu pajak (faktur batal & revisi)
+    if (d.code === "FIN_DEPT") (solo ? logSlides : deptSlides).push(...buildFinDeptSlides(data, { accent: v5acc, entity: plantName })); // dana cadangan & ketepatan laporan
     if (d.code === "ACCT") (solo ? logSlides : deptSlides).push(...buildGpBrandSlides(data, { accent: v5acc, entity: plantName })); // gross profit per brand
     if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: v5acc, entity: plantName }));
   }

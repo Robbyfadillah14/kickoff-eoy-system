@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import FinanceFigures from "./FinanceFigures";
 import FinanceLegacyFields from "./FinanceLegacyFields";
+import FinDeptUpload from "./FinDeptUpload";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
@@ -204,6 +205,7 @@ export default function FinanceDepartmentForm({ form, setForm }) {
 
       {/* ---------------------------------------------------- */}
       {/* JIKA PILIH MODE MANUAL: TAMPILKAN FORM PARAMETER FINANCE */}
+      <FinDeptUpload form={form} setForm={setForm} />
       {/* ---------------------------------------------------- */}
       {inputMode === "MANUAL" && (
         <div className="space-y-6 animate-fadeIn">
