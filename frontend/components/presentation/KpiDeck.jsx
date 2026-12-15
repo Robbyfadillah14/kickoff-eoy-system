@@ -7,6 +7,7 @@ import { buildClusterData, collectByDept, resolveDepartment, feedersOf, ownersOf
 import { buildHrSlides } from "./HrSlides.jsx";
 import { buildLogSlides, withLogBackfill, logPanels, logOf } from "./LogSlides.jsx";
 import { buildSarmutSlides, buildTfSlides, withSarmutBackfill, sarmutOf, tfOf } from "./SarmutSlides.jsx";
+import { buildFpSlides, withFpBackfill } from "./FakturPajakSlides.jsx";
 import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
 import { buildWhySlides } from "./WhySlides.jsx";
@@ -186,7 +187,7 @@ export function moneyPanels(y, solo) {
 }
 
 export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null } = {}) {
-  const data = withSarmutBackfill(withArBackfill(withLogBackfill(rawData))); // kolom KPI Admin Logistic 2024/2025 diisi dari Excel bila laporan tahun itu belum menyimpannya
+  const data = withFpBackfill(withSarmutBackfill(withArBackfill(withLogBackfill(rawData)))); // kolom KPI Admin Logistic 2024/2025 diisi dari Excel bila laporan tahun itu belum menyimpannya
   if (data.needsPlant) return [{ id: "plant", label: "Pilih plant", node: <div style={{ height: "100%", display: "grid", placeItems: "center" }}><Empty hint="Data berisi lebih dari satu plant — pilih plant dulu agar angka tidak tercampur.">Plant belum dipilih</Empty></div> }];
 
   const feeders = feedersOf(data.cluster).filter((d) => DEPT_KPIS[d.code] && (!deptCode || d.code === deptCode));
@@ -221,6 +222,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     if (d.code === "ADM_LOG") (solo ? logSlides : deptSlides).push(...buildLogSlides(data, { accent: cfg.accent, v5accent: v5acc, entity: plantName }));
     if (d.code === "LOG_WH") (solo ? logSlides : deptSlides).push(...buildSarmutSlides(data, { accent: v5acc, entity: plantName }), ...buildTfSlides(data, { accent: v5acc, entity: plantName }));
     if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: v5acc, entity: plantName }));
+    if (d.code === "ADM_TF") (solo ? logSlides : deptSlides).push(...buildFpSlides(data, { accent: v5acc, entity: plantName })); // sasaran mutu pajak (faktur batal & revisi)
     if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: v5acc, entity: plantName }));
   }
 

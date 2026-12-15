@@ -63,6 +63,8 @@ export const DEPT_KPIS = {
       { key: "tfEmailSistemAch",    label: "Invoice by email & sistem",    kind: "pct", target: 99, dir: "min", targetLabel: "≥ 99%" },
       { key: "totalInvLuarKota",    label: "Total invoice luar kota",      kind: "info" },
       { key: "totalInvEmailSistem", label: "Total invoice email & sistem", kind: "info" },
+      { key: "fpBatalPct",          label: "Faktur pajak batal",           kind: "pct", target: 1, dir: "max", targetLabel: "maks 1%" },  // dari Excel Sasaran Mutu Pajak
+      { key: "fpRevisiPct",         label: "Faktur pajak revisi",          kind: "pct", target: 2, dir: "max", targetLabel: "maks 2%" },
     ],
   },
   PURCH: {

@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
+import FakturPajakUpload from "./FakturPajakUpload";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
 export default function AdminTfForm({ form, setForm }) {
@@ -200,6 +201,9 @@ export default function AdminTfForm({ form, setForm }) {
           </section>
         </div>
       )}
+
+      {/* Sasaran mutu pajak (faktur batal & revisi) — tampil di kedua mode */}
+      <FakturPajakUpload form={form} setForm={setForm} />
 
       {/* ---------------------------------------------------- */}
       {/* JIKA PILIH MODE MANUAL: TAMPILKAN FORM PARAMETER ADMIN TF */}
