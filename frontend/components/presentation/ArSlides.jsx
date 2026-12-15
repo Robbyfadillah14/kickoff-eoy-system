@@ -219,7 +219,7 @@ function ArKeySlide({ ds, accent, entity }) {
     const c = ds.collect.byYear[ly], s = collectStatus(c, cur);
     if (!s) continue;
     const items = cy.map((yy) => { const sy = collectStatus(ds.collect.byYear[yy], cur); return sy ? { y: yy, v: sy.avg, ok: sy.ok, text: `${fmtDec(sy.avg, 1)}%` } : null; }).filter(Boolean);
-    cols.push({ cid: cur, kind: "collect", short: cur.toUpperCase(), title: `Pencapaian piutang ${cur.toUpperCase()}`, sub: `${ly}${c.partial ? ` s/d ${c.lastLabel}` : ""} · target ≥ ${s.target}%`,
+    cols.push({ cid: cur, kind: "collect", short: cur.toUpperCase(), title: `Piutang ${cur.toUpperCase()} tertagih`, sub: `${ly}${c.partial ? ` s/d ${c.lastLabel}` : ""} · target ≥ ${s.target}%`,
       big: `${fmtDec(s.avg, 1)}%`, ok: s.ok, status: `${metWord(s.ok)}, ${sgnPt(s.gap)}`, note: `${s.okMonths} dari ${s.n} bulan ≥ ${s.target}% · terendah ${s.worst.label} ${fmtDec(s.worst[cur], 1)}%`,
       row: synth(items, "pct", s.target, "min"), vw: 64 });
   }
@@ -236,7 +236,7 @@ function ArKeySlide({ ds, accent, entity }) {
     conc = { kind: "customers", text: bys.map((yy) => `${yy} ${fmtDec((top(yy).amount / by[yy].total) * 100, 0)}% ${clipTxt(top(yy).name.split(",")[0], 18)}`), lead: `${clipTxt(top(bl).name, 30)} memegang ${fmtDec((top(bl).amount / by[bl].total) * 100, 0)}% bad debt ${bl}${top(bl).remarks[0] ? `: ${clipTxt(top(bl).remarks[0], 60)}` : ""}` };
   }
 
-  const head = [...cols.filter((c) => c.kind === "collect").map((c) => `${c.short} ${c.big} ${c.ok ? "memenuhi" : "belum memenuhi"} target`), ...cols.filter((c) => c.kind === "baddebt").map((c) => `bad debt ${c.big}`)].join(", ").replace(/, bad debt/, "; bad debt") + ".";
+  const head = [...cols.filter((c) => c.kind === "collect").map((c, i) => `${i ? "piutang" : "Piutang"} ${c.short} tertagih ${c.big} ${c.ok ? "memenuhi" : "belum memenuhi"} target`), ...cols.filter((c) => c.kind === "baddebt").map((c) => `bad debt ${c.big}`)].join(", ").replace(/, bad debt/, "; bad debt") + ".";
   const n = cols.length;
   const cur = cols.find((c) => c.cid === open) || (open === "cust" ? { kind: "customers", title: "Customer bad debt per tahun" } : null);
   return (
@@ -294,7 +294,7 @@ function ArTrendSlide({ ds, accent, entity }) {
               </React.Fragment>))}
           </div>
         </div>))}
-      {open && <DetailPopup title="Pencapaian piutang per bulan" sub="Rincian per bulan, IDR dan USD" onClose={() => setOpen(false)}><ArDetailContent kind="collect" ds={ds} /></DetailPopup>}
+      {open && <DetailPopup title="Piutang tertagih per bulan" sub="Rincian per bulan, IDR dan USD" onClose={() => setOpen(false)}><ArDetailContent kind="collect" ds={ds} /></DetailPopup>}
     </V5Frame>
   );
 }
@@ -364,8 +364,8 @@ export function arPanels(data) {
   const bvals = AR_YEARS.map((y) => ds.badDebt.byYear[y]?.total ?? null);
   const bl = AR_YEARS[bvals.map((v) => v != null).lastIndexOf(true)];
   return {
-    arIdrAch: [mk("arIdr", "Pencapaian piutang IDR", "file", BRAND.cyan, "idr")].filter(Boolean),
-    arUsdAch: [mk("arUsd", "Pencapaian piutang USD", "star", "#a78bfa", "usd")].filter(Boolean),
+    arIdrAch: [mk("arIdr", "Piutang IDR tertagih", "file", BRAND.cyan, "idr")].filter(Boolean),
+    arUsdAch: [mk("arUsd", "Piutang USD tertagih", "star", "#a78bfa", "usd")].filter(Boolean),
     badDebtControl: bys.length ? [{ key: "arBd", title: "Bad debt per tahun", icon: "alert", color: "#F59E0B", tag: ds.badDebt.byYear[bl]?.targetPct != null ? `target maks ${ds.badDebt.byYear[bl].targetPct}%` : "total tiap tahun", numeric: true, values: bvals, max: Math.max(1, ...bvals.map((v) => v ?? 0)) * 1.15, fmt: (v) => rpShort(v).replace("Rp ", ""), label: `${bl}`, value: rpShort(bvals[AR_YEARS.indexOf(bl)]) }] : [],
   };
 }

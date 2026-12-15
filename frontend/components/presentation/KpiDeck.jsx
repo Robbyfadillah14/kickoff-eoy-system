@@ -246,7 +246,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   const risks = f27.flatMap((e) => asList(pick(e, "challenges")));
   const ey = latest ?? 2026;
   const attention = latest
-    ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]?.met === false).map((r) => ({ dept: d.short, label: r.label, shown: r.cells[latest].display, target: r.targetLabel })))
+    ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]?.met === false).map((r) => ({ dept: d.short, label: r.label, shown: r.kind === "text" ? String(r.cells[latest].raw ?? r.cells[latest].display) : r.cells[latest].display, target: r.targetLabel })))
     : [];
 
   // bad debt (Finance AR): tahun terbaru yang punya daftar
@@ -314,10 +314,12 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     ...(journey.some((c) => c.items.length) && !notesSlides.length && !deptSlides.some((s) => String(s.id).startsWith("notes-")) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
     ...(outlooks.length || wins.length || risks.length ? [{ id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} hint={!solo && data.completeness[2027]?.missing?.length ? `Belum mengisi 2027: ${data.completeness[2027].missing.map((c) => resolveDepartment(c)?.short || c).join(", ")}` : undefined} /> }] : []),
     ...(latest && cur?.total > 0 ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
-      subtitle={cur && cur.total > 0 ? `${solo ? solo.name : cfg.title} ${latest}: ${cur.ok} dari ${cur.total} indikator bertarget tercapai — yang patut dirayakan, dijaga, dan dikejar di 2027.` : undefined}
-      wins={latest ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]?.met === true).map((r) => `${solo ? "" : d.short + ": "}${r.label} — ${r.cells[latest].display}`)) : []}
+      subtitle={cur && cur.total > 0 ? `${solo ? solo.name : cfg.title} ${latest}: ${cur.ok} dari ${cur.total} indikator bertarget tercapai${solo?.code === "FIN_AR" ? "." : " — yang patut dirayakan, dijaga, dan dikejar di 2027."}` : undefined}
+      wins={latest ? feeders.flatMap((d) => kpiMatrix(data, d.code, [latest]).rows.filter((r) => r.cells[latest]?.met === true).map((r) => `${solo ? "" : d.short + ": "}${r.label} — ${r.kind === "text" ? String(r.cells[latest].raw ?? r.cells[latest].display) : r.cells[latest].display}`)) : []} // teks isian tampil utuh
       watch={attention.map((a) => `${solo ? "" : a.dept + ": "}${a.label} — ${a.shown}${a.target ? ` (target ${a.target})` : ""}`)}
-      watchLabel="Perlu dikejar"
+      // Finance AR: "dikejar" berarti menagih piutang -> pakai label netral supaya tidak salah makna
+      winsLabel={solo?.code === "FIN_AR" ? "Sudah capai target" : "Capaian terbaik"}
+      watchLabel={solo?.code === "FIN_AR" ? "Belum capai target" : "Perlu dikejar"}
       next={[]} /> }] : []), // rencana 2027 sudah utuh di slide "Harapan & inovasi" -> tidak diulang di penutup
   );
   return slides;

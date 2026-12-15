@@ -39,8 +39,8 @@ export const DEPT_KPIS = {
   FIN_AR: {
     evaluationKey: null,
     kpis: [
-      { key: "arIdrAch",       label: "Pencapaian piutang IDR", kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
-      { key: "arUsdAch",       label: "Pencapaian piutang USD", kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
+      { key: "arIdrAch",       label: "Piutang IDR tertagih", kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
+      { key: "arUsdAch",       label: "Piutang USD tertagih", kind: "pct", target: 98, dir: "min", targetLabel: "≥ 98%" },
       { key: "badDebtControl", label: "Mitigasi & kontrol bad debt", kind: "text" },
     ],
   },
