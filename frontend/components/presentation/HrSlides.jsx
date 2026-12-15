@@ -1,9 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { SlideHead, Glass, IconBubble, Sparkline, Insight, fitSize } from "./slides.jsx";
 import { BRAND, formatRupiah } from "../../lib/presentation/index.js";
 import { fmtPct, fmtInt } from "../../lib/presentation/hrExcel.js";
-import { INK, MUTE, GOOD as V5_GOOD, BAD as V5_BAD, clamp, V5Frame, col, colHead, Ladder, Big, hairRow } from "./V5Kit.jsx";
+import { INK, MUTE, GOOD as V5_GOOD, BAD as V5_BAD, WARNC as WARNC_V5, clamp, V5Frame, col, colHead, Ladder, Big, hairRow } from "./V5Kit.jsx";
 
 /**
  * Slide HRD & MR dari data hasil upload Excel (form.hrData): poin penting, tren bulanan, riwayat beberapa tahun.
@@ -216,177 +215,160 @@ export function BarChart({ labels, series, target, targetLabel, fmtTick, fmtVal,
   );
 }
 
-const Legend = ({ items }) => (
-  <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", fontSize: 13, color: BRAND.muted }}>
-    {items.map((it) => <span key={it.t} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: it.dash ? 16 : 11, height: it.dash ? 0 : 11, borderRadius: 3, background: it.dash ? "transparent" : it.c, borderTop: it.dash ? `2px dashed ${it.c}` : "none", opacity: it.o ?? 1 }} />{it.t}</span>)}
+const V5Legend = ({ items }) => (
+  <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: 13, color: MUTE, marginTop: 8 }}>
+    {items.map((x, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: x.dash ? 16 : 12, height: x.dash ? 0 : 8, background: x.dash ? "transparent" : x.c, borderTop: x.dash ? `2px dashed ${x.c}` : "none", display: "inline-block", borderRadius: 1 }} />{x.t}</span>)}
   </div>
 );
+const OLDC = ["#94a3b8", "#F5B83D"];
+/** warna seri tahun: tahun terbaru = aksen, sebelumnya kuning, lebih lama abu (sama dengan grafik DO Logistik) */
+const yearColor = (ys, i, accent) => { const back = ys.length - 1 - i; return back === 0 ? accent : OLDC[Math.max(0, 1 - (back - 1))] || "#94a3b8"; };
+const rowOf = (ys, get, kind, target, dir, fmt) => ({ kind, dir, target, targetLabel: target != null ? String(target) : "", cells: Object.fromEntries(ys.map((y) => { const v = get(y); return v == null ? [y, null] : [y, { value: v.value, met: v.met ?? null, display: fmt(v.value) }]; }).filter((e) => e[1])) });
+const pctTxt = (d) => (v) => `${fmtPct(v, d)}%`;
+const rpJt = (v) => `Rp ${(v / 1e6).toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Jt`;
 
-/* ------------------------------------------------------------------ slide 1: poin penting */
+/* ------------------------------------------------------------------ slide 1: poin penting (gaya v5 operasional) */
 
-function KeyCard({ icon, color, label, value, status, sub, chip, chipColor, spark, onInfo }) {
-  return (
-    <Glass accent={color} style={{ padding: "16px 24px", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <IconBubble name={icon} color={color} size={42} />
-        <div style={{ flex: 1, fontSize: 14, letterSpacing: 2.5, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase", lineHeight: 1.25 }}>{label}</div>
-        {status != null && <span style={{ fontSize: 13, fontWeight: 800, color, background: `${color}1f`, border: `1px solid ${color}66`, borderRadius: 99, padding: "4px 12px", whiteSpace: "nowrap" }}>{status ? "✓ Tercapai" : "✕ Belum tercapai"}</span>}
-        <InfoBtn onClick={onInfo} color={color} />
-      </div>
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ fontSize: fitSize(value, 62, 38), fontWeight: 850, letterSpacing: -2, lineHeight: 1, whiteSpace: "nowrap" }}>{value}</div>
-        {spark}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        {chip && <span style={{ fontSize: 14, fontWeight: 800, color: chipColor || color, background: `${chipColor || color}1f`, borderRadius: 99, padding: "3px 12px", whiteSpace: "nowrap" }}>{chip}</span>}
-        <span style={{ fontSize: 15, color: BRAND.muted, lineHeight: 1.35 }}>{sub}</span>
-      </div>
-    </Glass>
-  );
-}
+const KEY_META = {
+  late: { label: "Keterlambatan", dec: 2, unitSub: (ds) => `${fmtInt(ds.late)} kejadian telat · terbaik ${ds.best.label}, terburuk ${ds.worst.label}` },
+  absence: { label: "Ketidakhadiran", dec: 2, unitSub: (ds) => `${fmtInt(ds.count)} hari ${ds.formula.label}${ds.formula.countsCuti ? "" : " (cuti tidak dihitung)"}` },
+  training: { label: "Pelatihan", dec: 0, unitSub: (ds) => `${fmtInt(ds.actual)} dari ${fmtInt(ds.plan)} pelatihan terprogram terlaksana` },
+};
 
-function HrKeySlide({ snap, accent }) {
+function HrKeySlide({ snap, accent, entity }) {
   const [open, setOpen] = useState(null);
-  const cards = [];
-  const facts = [];
-
-  const ly = snap.last("late");
-  if (ly) {
-    const ds = snap.by[ly].late, py = snap.prevOf("late"), pd = py ? snap.by[py].late : null, d = pd ? ds.pct - pd.pct : null;
-    cards.push({ cid: "late", kind: "late", ds, icon: "alert", color: ds.met ? GOOD : BAD, label: `Keterlambatan ${ly}`, value: `${fmtPct(ds.pct)}%`, status: ds.met,
-      sub: `target ${ds.target.label} · ${fmtInt(ds.late)} kejadian · terbaik ${ds.best.label}, terburuk ${ds.worst.label}`,
-      chip: d == null ? null : `${dPt(d)} vs ${py}`, chipColor: d != null && d <= 0 ? GOOD : BAD,
-      spark: <Sparkline values={ds.months.map((m) => m.pct)} color={ds.met ? GOOD : BAD} target={ds.target.value} w={200} h={62} /> });
-    facts.push(`Keterlambatan ${ly} ${fmtPct(ds.pct)}% ${ds.met ? "masih di bawah" : "melewati"} batas ${ds.target.value}%${d == null ? "" : `, ${d <= 0 ? "turun" : "naik"} ${fmtPct(Math.abs(d))} poin dari ${py}`}.`);
-  }
-  const ay = snap.last("absence");
-  if (ay) {
-    const ds = snap.by[ay].absence, py = snap.prevOf("absence"), pd = py ? snap.by[py].absence : null, d = pd ? ds.pct - pd.pct : null;
-    cards.push({ cid: "absence", kind: "absence", ds, icon: "calendar", color: ds.met ? GOOD : BAD, label: `Ketidakhadiran ${ay}`, value: `${fmtPct(ds.pct)}%`, status: ds.met,
-      sub: `target ${ds.target.label} · ${ds.formula.label}${ds.formula.countsCuti ? "" : " (cuti tidak dihitung)"}`,
-      chip: d == null ? null : `${dPt(d)} vs ${py}`, chipColor: d != null && d <= 0 ? GOOD : BAD,
-      spark: <Sparkline values={ds.months.map((m) => m.pct)} color={ds.met ? GOOD : BAD} target={ds.target.value} w={200} h={62} /> });
-    facts.push(`Ketidakhadiran ${ay} ${fmtPct(ds.pct)}% (${ds.met ? "di bawah" : "di atas"} batas ${ds.target.value}%).`);
-  }
-  const ty = snap.last("training");
-  if (ty) {
-    const ds = snap.by[ty].training, py = snap.prevOf("training"), pd = py ? snap.by[py].training : null, d = pd && pd.pct != null && ds.pct != null ? ds.pct - pd.pct : null;
-    const sp = pd && pd.pct != null && ds.pct != null ? <Sparkline values={[pd.pct, ds.pct]} color={ds.met ? GOOD : BAD} target={100} w={200} h={62} /> : null;
-    cards.push({ cid: "training", kind: "training", ds, icon: "star", color: ds.met ? GOOD : BAD, label: `Pelatihan ${ty}`, value: `${fmtPct(ds.pct, 0)}%`, status: ds.met,
-      sub: `${fmtInt(ds.actual)} dari ${fmtInt(ds.plan)} pelatihan terprogram terlaksana`,
-      chip: d == null ? null : `${dPt(d)} vs ${py}`, chipColor: d != null && d >= 0 ? GOOD : BAD, spark: sp });
-    facts.push(`Pelatihan ${ty}: ${fmtInt(ds.actual)} dari ${fmtInt(ds.plan)} terlaksana.`);
-  }
+  const kinds = ["late", "absence", "training"].filter((k) => snap.years(k).length);
+  const items = kinds.map((k) => {
+    const ys = snap.years(k), y = ys[ys.length - 1], ds = snap.by[y][k], M = KEY_META[k];
+    const t = ds.target;
+    return { k, y, ys, ds, M, row: rowOf(ys, (yy) => { const d = snap.by[yy][k]; return d.pct == null ? null : { value: d.pct, met: d.met }; }, "pct", t.value, t.dir, pctTxt(M.dec)) };
+  });
   const hist = snap.hist, dm = metricOf(hist, "denda");
-  if (hist && dm) {
-    const ys = hist.years.filter((y) => dm.values[y] != null);
-    const Y = ys[ys.length - 1], P = ys[ys.length - 2];
-    if (Y != null) {
-      const v = dm.values[Y], pv = P != null ? dm.values[P] : null, g = pv ? ((v - pv) / pv) * 100 : null;
-      cards.push({ cid: "history", kind: "history", ds: hist, icon: "file", color: BRAND.warn, label: `Denda karyawan ${Y}`, value: formatRupiah(v),
-        sub: `total denda tahun ${Y}${P != null ? ` · ${P}: ${formatRupiah(pv)}` : ""}`,
-        chip: g == null ? null : `${g >= 0 ? "+" : "−"}${fmtPct(Math.abs(g), 0)}% vs ${P}`, chipColor: BRAND.warn,
-        spark: <Sparkline values={ys.slice(-6).map((y) => dm.values[y])} color={BRAND.warn} w={200} h={62} /> });
-    }
-  }
-
-  const cur = cards.find((c) => c.cid === open);
+  const dys = dm ? hist.years.filter((y) => dm.values[y] != null) : [];
+  const n = Math.max(items.length, 1);
+  const bad = items.filter((x) => x.ds.met === false), good = items.filter((x) => x.ds.met === true);
+  const say = (x) => `${x.M.label.toLowerCase()} ${x.y} ${fmtPct(x.ds.pct, x.M.dec)}%`;
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const head = !items.length ? "Ringkasan HRD dari file Excel." : bad.length === 0 ? `${cap(items.map(say).join(", "))}: semua memenuhi target.` : `${cap(bad.map(say).join(" dan "))} belum memenuhi target${good.length ? `; ${good.map((x) => x.M.label.toLowerCase()).join(" dan ")} tercapai` : ""}.`;
+  const cur = items.find((x) => x.k === open);
   return (
-    <div>
-      <SlideHead color={accent} eyebrow="HR & MR" title="Poin penting HRD" sub="Dihitung otomatis dari file Excel HRD. Klik ⓘ di tiap angka untuk melihat sumber dan cara hitungnya." />
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr auto", gap: 16, alignContent: "stretch", minHeight: 0 }}>
-        <PrintCss />
-        {cards.map((c, i) => <div key={c.cid} style={{ display: "flex", flexDirection: "column", minHeight: 0, gridColumn: cards.length % 2 === 1 && i === cards.length - 1 ? "1 / -1" : "auto" }}><KeyCard {...c} onInfo={() => setOpen(c.cid)} /></div>)}
-        {facts.length > 0 && <div style={{ gridColumn: "1 / -1" }}><Insight color={accent} label="Ringkasan">{facts.slice(0, 2).join(" ")}</Insight></div>}
-        {cur && <DetailPopup title={cur.label} sub="Rincian sumber dan perhitungan" onClose={() => setOpen(null)}><HrDetailContent kind={cur.kind} ds={cur.ds} /></DetailPopup>}
-      </div>
-    </div>
+    <V5Frame accent={accent} sub="HR & MR · poin penting HRD · dihitung dari file Excel HRD" entity={entity} head={head} cols={`repeat(${n}, 1fr)`}
+      foot={dm && dys.length ? <div style={{ ...hairRow, padding: "10px 0 0", fontSize: 14, color: MUTE }}>Denda karyawan {dys[dys.length - 1]}: <b style={{ color: INK }}>{rpJt(dm.values[dys[dys.length - 1]])}</b>{dys.length > 1 ? ` (${dys[dys.length - 2]}: ${rpJt(dm.values[dys[dys.length - 2]])})` : ""}. Rincian per tahun di slide Riwayat.</div> : null}>
+      <PrintCss />
+      {items.map((x, i) => {
+        const prevY = x.ys.length > 1 ? x.ys[x.ys.length - 2] : null, pd = prevY ? snap.by[prevY][x.k] : null;
+        const d = pd && pd.pct != null && x.ds.pct != null ? x.ds.pct - pd.pct : null;
+        const better = d == null ? null : x.ds.target.dir === "max" ? d <= 0 : d >= 0;
+        return (
+          <div key={x.k} style={col(i, n)}>
+            {colHead(`${x.M.label} ${x.y}`, `target ${x.ds.target.label}`, <InfoBtn onClick={() => setOpen(x.k)} color={accent} />)}
+            <Big color={x.ds.met === false ? V5_BAD : x.ds.met ? V5_GOOD : INK} size={72}>{fmtPct(x.ds.pct, x.M.dec)}%</Big>
+            <div style={{ fontSize: 15, fontWeight: 700, margin: "8px 0 2px", color: x.ds.met === false ? V5_BAD : V5_GOOD }}>{x.ds.met === false ? "Belum tercapai" : "Tercapai"}{d != null ? <span style={{ color: better ? V5_GOOD : V5_BAD }}> · {dPt(d)} vs {prevY}</span> : null}</div>
+            <div style={{ fontSize: 14, color: MUTE, margin: "0 0 18px", lineHeight: 1.45 }}>{x.M.unitSub(x.ds)}</div>
+            <Ladder row={x.row} years={x.ys} vw={84} />
+            {x.k === "training" && x.ds.items?.length ? (
+              <div style={{ marginTop: 16, display: "grid", fontSize: 14 }}>
+                {x.ds.items.slice(0, 4).map((it) => <div key={it.name} style={{ ...hairRow, padding: "6px 0", display: "flex", gap: 8 }}><span style={{ flex: 1, minWidth: 0, ...clamp(1) }}>{it.name}</span><b style={{ color: it.actual >= it.plan ? INK : V5_BAD }}>{fmtInt(it.actual)}/{fmtInt(it.plan)}</b></div>)}
+              </div>) : null}
+          </div>
+        );
+      })}
+      {cur && <DetailPopup title={`${cur.M.label} ${cur.y}`} sub="Rincian sumber dan perhitungan" onClose={() => setOpen(null)}><HrDetailContent kind={cur.k} ds={cur.ds} /></DetailPopup>}
+    </V5Frame>
   );
 }
 
-/* ------------------------------------------------------------------ slide 2: tren bulanan */
+/* ------------------------------------------------------------------ slide 2: tren bulanan (gaya v5) */
 
-function HrMonthlySlide({ snap, accent }) {
+function HrMonthlySlide({ snap, accent, entity }) {
   const [open, setOpen] = useState(null);
   const panels = [];
   for (const k of ["late", "absence"]) {
-    const y = snap.last(k);
-    if (!y) continue;
-    const ds = snap.by[y][k];
-    const color = k === "late" ? BRAND.cyan : "#a78bfa";
-    const olderYs = snap.years(k).filter((yy) => yy < y); // tahun-tahun sebelumnya (2024, 2025, ...) ikut digambar, makin lama makin pudar
-    const OLD_OP = olderYs.length > 1 ? [0.3, 0.5] : [0.5];
-    const older = olderYs.map((yy, i) => ({ yy, op: OLD_OP[Math.max(0, i - (olderYs.length - OLD_OP.length))] ?? 0.5 }));
-    const py = olderYs.length ? olderYs[olderYs.length - 1] : null;
-    const series = [
-      ...older.map(({ yy, op }) => ({ name: String(yy), color: BRAND.muted, opacity: op, values: monthly(snap.by[yy][k]) })),
-      { name: String(y), color, colorOf: (v) => (v > ds.target.value ? BAD : color), showValues: !older.length, values: monthly(ds) },
-    ];
-    const over = ds.months.filter((m) => m.pct > ds.target.value).length;
-    panels.push({ key: k, ds, y, py, older, color, series, label: k === "late" ? "Keterlambatan per bulan" : "Ketidakhadiran per bulan",
-      fact: `${k === "late" ? "Keterlambatan" : "Ketidakhadiran"} ${y}: tertinggi ${ds.worst.label} (${fmtPct(ds.worst.pct)}%), terendah ${ds.best.label} (${fmtPct(ds.best.pct)}%); ${over} dari ${ds.months.length} bulan melewati batas ${ds.target.value}%.` });
+    const ys = snap.years(k);
+    if (!ys.length) continue;
+    const y = ys[ys.length - 1], ds = snap.by[y][k];
+    const series = ys.map((yy, i) => {
+      const last = yy === y, c = yearColor(ys, i, accent);
+      return { name: String(yy), color: c, colorOf: last ? (v) => (v > ds.target.value ? "#DC2626" : c) : undefined, showValues: ys.length === 1, values: monthly(snap.by[yy][k]) };
+    });
+    const over = ds.months.filter((m) => m.pct > ds.target.value);
+    panels.push({ k, y, ys, ds, series, over, label: k === "late" ? "Keterlambatan" : "Ketidakhadiran" });
   }
-  const cur = panels.find((p) => p.key === open);
+  const n = Math.max(panels.length, 1);
+  const head = panels.map((p, i) => `${i ? p.label.toLowerCase() : p.label} ${p.y} ${p.over.length ? `melewati batas ${p.ds.target.value}% di ${p.over.length} bulan` : `di bawah batas ${p.ds.target.value}% setiap bulan`}`).join("; ") + ".";
+  const cur = panels.find((p) => p.k === open);
   return (
-    <div>
-      <SlideHead color={accent} eyebrow="HR & MR" title="Tren bulanan kedisiplinan" sub="Persentase per bulan terhadap batas target. Batang merah = bulan yang melewati batas." />
-      <div style={{ display: "grid", gridTemplateColumns: panels.length > 1 ? "1fr 1fr" : "1fr", gridTemplateRows: "1fr auto", gap: 16, minHeight: 0 }}>
-        <PrintCss />
-        {panels.map((p) => (
-          <Glass key={p.key} style={{ padding: "16px 20px", gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ flex: 1, fontSize: 19, fontWeight: 800 }}>{p.label}</div>
-              <span style={{ fontSize: 24, fontWeight: 850, color: p.ds.met ? GOOD : BAD }}>{fmtPct(p.ds.pct)}%</span>
-              <InfoBtn onClick={() => setOpen(p.key)} color={p.color} />
-            </div>
-            <BarChart labels={MONTHS} series={p.series} target={p.ds.target.value} targetLabel={`target ${p.ds.target.label}`} fmtTick={(v) => `${v.toFixed(1).replace(".", ",")}%`} fmtVal={(v) => `${fmtPct(v, 2)}%`} />
-            <Legend items={[...p.older.map((o) => ({ t: String(o.yy), c: BRAND.muted, o: o.op })), { t: String(p.y), c: p.color }, { t: "melewati batas", c: BAD }, { t: "batas target", c: BRAND.warn, dash: true }]} />
-          </Glass>
-        ))}
-        <div style={{ gridColumn: "1 / -1" }}><Insight color={accent} label="Ringkasan">{panels.map((p) => p.fact).join(" ")}</Insight></div>
-        {cur && <DetailPopup title={cur.label} sub={`Tahun ${cur.y}`} onClose={() => setOpen(null)}><HrDetailContent kind={cur.key} ds={cur.ds} /></DetailPopup>}
-      </div>
-    </div>
+    <V5Frame accent={accent} sub="HR & MR · tren bulanan kedisiplinan" entity={entity} head={head} cols={`repeat(${n}, 1fr)`}
+      foot={<div style={{ ...hairRow, padding: "10px 0 0", fontSize: 14, color: MUTE }}>{panels.map((p) => `${p.label} ${p.y}: tertinggi ${p.ds.worst.label} (${fmtPct(p.ds.worst.pct)}%), terendah ${p.ds.best.label} (${fmtPct(p.ds.best.pct)}%).`).join(" ")}</div>}>
+      <PrintCss />
+      {panels.map((p, i) => (
+        <div key={p.k} style={col(i, n)}>
+          {colHead(`${p.label} per bulan`, `${p.y}: ${fmtPct(p.ds.pct)}% setahun · batas ${p.ds.target.label}`, <InfoBtn onClick={() => setOpen(p.k)} color={accent} />)}
+          <BarChart h={300} w={n > 1 ? 560 : 1000} labels={MONTHS} series={p.series} target={p.ds.target.value} targetLabel={`batas ${p.ds.target.label}`} fmtTick={(v) => `${v.toFixed(1).replace(".", ",")}%`} fmtVal={(v) => `${fmtPct(v, 2)}%`} />
+          <V5Legend items={[...p.ys.map((yy, j) => ({ t: String(yy), c: yearColor(p.ys, j, accent) })), { t: "melewati batas", c: "#DC2626" }, { t: "batas", c: BRAND.warn, dash: true }]} />
+          {p.over.length ? <div style={{ marginTop: 10, fontSize: 14, color: MUTE }}>Bulan di atas batas {p.y}: <b style={{ color: V5_BAD }}>{p.over.map((m) => `${m.label} ${fmtPct(m.pct)}%`).join(", ")}</b></div> : null}
+        </div>
+      ))}
+      {cur && <DetailPopup title={`${cur.label} per bulan`} sub={`Tahun ${cur.y}`} onClose={() => setOpen(null)}><HrDetailContent kind={cur.k} ds={cur.ds} /></DetailPopup>}
+    </V5Frame>
   );
 }
 
-/* ------------------------------------------------------------------ slide 3: riwayat beberapa tahun */
+/* ------------------------------------------------------------------ slide 3: riwayat beberapa tahun (gaya v5) */
 
-function HrHistorySlide({ snap, accent }) {
+function HrHistorySlide({ snap, accent, entity }) {
   const [open, setOpen] = useState(false);
   const hist = snap.hist;
   const dm = metricOf(hist, "denda"), tm = metricOf(hist, "training");
-  const panels = [];
+  const others = hist.metrics.filter((m) => m.key !== "denda" && m.key !== "training");
+  const cols = [];
   if (dm) {
-    const ys = hist.years.filter((y) => dm.values[y] != null);
-    panels.push({ key: "denda", label: "Rekapitulasi denda per tahun", labels: ys.map(String), values: ys.map((y) => dm.values[y]), color: BRAND.warn, fmtTick: (v) => (v >= 1e6 ? `${Math.round(v / 1e6)} Jt` : String(Math.round(v))), fmtVal: (v) => `${(v / 1e6).toFixed(1).replace(".", ",")}`, unit: "Rp juta" });
+    const ys = hist.years.filter((y) => dm.values[y] != null), Y = ys[ys.length - 1], P = ys[ys.length - 2];
+    const g = P != null && dm.values[P] ? ((dm.values[Y] - dm.values[P]) / dm.values[P]) * 100 : null;
+    cols.push({ key: "denda", title: "Denda karyawan", sub: `total per tahun · ${ys[0]}–${Y}`, big: rpJt(dm.values[Y]), bigSub: `${Y}${g != null ? ` · ${g >= 0 ? "naik" : "turun"} ${fmtPct(Math.abs(g), 0)}% dari ${P}` : ""}`, bigColor: INK,
+      row: rowOf(ys, (y) => ({ value: dm.values[y], met: null }), "count", null, null, rpJt), ys, fact: g != null ? `Denda ${Y} ${rpJt(dm.values[Y])}, ${g >= 0 ? "naik" : "turun"} ${fmtPct(Math.abs(g), 0)}% dari ${P}` : null });
   }
   if (tm) {
-    const ys = hist.years.filter((y) => tm.values[y] != null);
-    panels.push({ key: "training", label: "Pencapaian pelatihan per tahun", labels: ys.map(String), values: ys.map((y) => tm.values[y]), color: BRAND.emerald, target: tm.target ?? 100, fmtTick: (v) => `${Math.round(v)}%`, fmtVal: (v) => `${Math.round(v)}%`, unit: "%" });
+    const ys = hist.years.filter((y) => tm.values[y] != null), Y = ys[ys.length - 1], t = tm.target ?? 100;
+    const low = ys.reduce((a, y) => (tm.values[y] < tm.values[a] ? y : a), ys[0]);
+    cols.push({ key: "training", title: "Pencapaian pelatihan", sub: `target ${fmtPct(t, 0)}%`, big: `${fmtPct(tm.values[Y], 0)}%`, bigSub: `${Y} · terendah ${fmtPct(tm.values[low], 0)}% pada ${low}`, bigColor: tm.values[Y] >= t ? V5_GOOD : V5_BAD,
+      row: rowOf(ys, (y) => ({ value: tm.values[y], met: tm.values[y] >= t }), "pct", t, "min", pctTxt(0)), ys, fact: `pelatihan ${Y} ${fmtPct(tm.values[Y], 0)}%` });
   }
-  const facts = [];
-  if (dm) { const ys = hist.years.filter((y) => dm.values[y] != null); const Y = ys[ys.length - 1], P = ys[ys.length - 2]; if (P != null) { const g = ((dm.values[Y] - dm.values[P]) / dm.values[P]) * 100; facts.push(`Denda ${Y} ${formatRupiah(dm.values[Y])}, ${g >= 0 ? "naik" : "turun"} ${fmtPct(Math.abs(g), 0)}% dari ${P} (${formatRupiah(dm.values[P])}).`); } }
-  if (tm) { const ys = hist.years.filter((y) => tm.values[y] != null); const low = ys.reduce((a, y) => (tm.values[y] < tm.values[a] ? y : a), ys[0]); facts.push(`Pelatihan terendah ${fmtPct(tm.values[low], 0)}% pada ${low}.`); }
+  const n = cols.length + (others.length ? 1 : 0);
+  const facts = cols.map((c) => c.fact).filter(Boolean);
+  const head = facts.length ? `${facts.join("; ")}.` : "Rekap HRD beberapa tahun.";
+  const decOf = (m) => { const vs = Object.values(m.values).filter((v) => v != null); return vs.some((v) => v > 0 && v < 1 && v % 1) ? 2 : vs.some((v) => v % 1) ? 1 : 0; };
+  const cell = (m, y) => { const v = m.values[y]; if (v == null) return "-"; const d = decOf(m); return m.key.startsWith("x:") ? (d ? fmtPct(v, d) : fmtInt(v)) : `${fmtPct(v, d)}%`; };
+  const oys = hist.years.slice(-4);
   return (
-    <div>
-      <SlideHead color={accent} eyebrow="HR & MR" title="Riwayat beberapa tahun" sub="Rekap dari file Review HRD. Klik ⓘ untuk tabel lengkap dan catatan kualitas data."
-        right={hist.warnings?.length ? <span style={{ fontSize: 13, fontWeight: 700, color: BRAND.warn, border: `1px solid ${BRAND.warn}66`, background: `${BRAND.warn}1a`, borderRadius: 99, padding: "6px 14px", whiteSpace: "nowrap" }}>⚠ {hist.warnings.length} catatan data</span> : null} />
-      <div style={{ display: "grid", gridTemplateColumns: panels.length > 1 ? "1fr 1fr" : "1fr", gridTemplateRows: "1fr auto", gap: 16, minHeight: 0 }}>
-        <PrintCss />
-        {panels.map((p) => (
-          <Glass key={p.key} style={{ padding: "16px 20px", gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ flex: 1, fontSize: 19, fontWeight: 800 }}>{p.label}<span style={{ fontSize: 13, color: BRAND.muted, fontWeight: 500 }}> · {p.unit}{p.target != null ? ` · target ${Math.round(p.target)}%` : ""}</span></div>
-              <InfoBtn onClick={() => setOpen(true)} color={p.color} />
-            </div>
-            <BarChart labels={p.labels} series={[{ name: p.label, color: p.color, showValues: true, values: p.values }]} target={p.target} targetLabel="" fmtTick={p.fmtTick} fmtVal={p.fmtVal} />
-          </Glass>
-        ))}
-        {facts.length > 0 && <div style={{ gridColumn: "1 / -1" }}><Insight color={accent} label="Ringkasan">{facts.join(" ")}</Insight></div>}
-        {open && <DetailPopup title="Review beberapa tahun" sub="Seluruh isi file, disamakan satuannya" onClose={() => setOpen(false)}><HrDetailContent kind="history" ds={hist} /></DetailPopup>}
-      </div>
-    </div>
+    <V5Frame accent={accent} sub="HR & MR · riwayat beberapa tahun · dari file Review HRD" entity={entity} head={head} cols={others.length ? `${"1fr ".repeat(cols.length)}1.15fr` : `repeat(${n}, 1fr)`}
+      foot={hist.warnings?.length ? <div style={{ ...hairRow, padding: "10px 0 0", fontSize: 14, color: WARNC_V5 }}>⚠ {hist.warnings.length} catatan data pada file ini. Klik ⓘ untuk melihatnya.</div> : null}>
+      <PrintCss />
+      {cols.map((c, i) => (
+        <div key={c.key} style={col(i, n)}>
+          {colHead(c.title, c.sub, i === 0 ? <InfoBtn onClick={() => setOpen(true)} color={accent} /> : null)}
+          <Big color={c.bigColor} size={64}>{c.big}</Big>
+          <div style={{ fontSize: 14, color: MUTE, margin: "8px 0 18px" }}>{c.bigSub}</div>
+          <Ladder row={c.row} years={c.ys} vw={96} />
+        </div>
+      ))}
+      {others.length > 0 && (
+        <div style={col(cols.length, n)}>
+          {colHead("Indikator lain", "angka apa adanya dari file", cols.length ? null : <InfoBtn onClick={() => setOpen(true)} color={accent} />)}
+          <div style={{ display: "grid", gridTemplateColumns: `minmax(0,1fr) ${oys.map(() => "66px").join(" ")}`, fontSize: 14, alignItems: "baseline" }}>
+            <span />{oys.map((y) => <span key={y} style={{ textAlign: "right", color: MUTE, fontSize: 12, paddingBottom: 6 }}>{y}</span>)}
+            {others.slice(0, 7).map((m) => (
+              <React.Fragment key={m.label}>
+                <span style={{ ...hairRow, padding: "7px 8px 7px 0", ...clamp(1) }}>{m.label}</span>
+                {oys.map((y) => <b key={y} style={{ ...hairRow, padding: "7px 0", textAlign: "right", fontWeight: y === oys[oys.length - 1] ? 800 : 500 }}>{cell(m, y)}</b>)}
+              </React.Fragment>
+            ))}
+          </div>
+          {others.length > 7 && <div style={{ fontSize: 13, color: MUTE, paddingTop: 6 }}>+{others.length - 7} lainnya, lihat ⓘ</div>}
+        </div>
+      )}
+      {open && <DetailPopup title="Review beberapa tahun" sub="Seluruh isi file, disamakan satuannya" onClose={() => setOpen(false)}><HrDetailContent kind="history" ds={hist} /></DetailPopup>}
+    </V5Frame>
   );
 }
 
@@ -462,13 +444,13 @@ function HrCsrSlide({ snap, accent, entity }) {
 /** [] bila belum ada data hasil upload Excel HR. Dipanggil KpiDeck tepat setelah slide matriks HRD & MR. */
 export function buildHrSlides(data, cfg = {}) {
   const snap = snapshot(data);
-  const accent = cfg.accent;
+  const accent = cfg.v5accent || cfg.accent, entity = cfg.entity || "";
   const hasKey = ["late", "absence", "training"].some((k) => snap.years(k).length);
-  const hasHist = !!(snap.hist && (metricOf(snap.hist, "denda") || metricOf(snap.hist, "training")));
+  const hasHist = !!(snap.hist && snap.hist.metrics?.length);
   const out = [];
-  if (hasKey || hasHist) out.push({ id: "hr-key", label: "HRD · Poin penting", node: <HrKeySlide snap={snap} accent={accent} /> });
-  if (snap.years("late").length || snap.years("absence").length) out.push({ id: "hr-monthly", label: "HRD · Tren bulanan", node: <HrMonthlySlide snap={snap} accent={accent} /> });
-  if (hasHist) out.push({ id: "hr-history", label: "HRD · Riwayat", node: <HrHistorySlide snap={snap} accent={accent} /> });
-  if (snap.years("csr").length) out.push({ id: "hr-csr", label: "HRD · Dana CSR", node: <HrCsrSlide snap={snap} accent={cfg.v5accent || accent} entity={cfg.entity || ""} /> });
+  if (hasKey) out.push({ id: "hr-key", label: "HRD · Poin penting", node: <HrKeySlide snap={snap} accent={accent} entity={entity} /> });
+  if (snap.years("late").length || snap.years("absence").length) out.push({ id: "hr-monthly", label: "HRD · Tren bulanan", node: <HrMonthlySlide snap={snap} accent={accent} entity={entity} /> });
+  if (hasHist) out.push({ id: "hr-history", label: "HRD · Riwayat", node: <HrHistorySlide snap={snap} accent={accent} entity={entity} /> });
+  if (snap.years("csr").length) out.push({ id: "hr-csr", label: "HRD · Dana CSR", node: <HrCsrSlide snap={snap} accent={accent} entity={entity} /> });
   return out;
 }
