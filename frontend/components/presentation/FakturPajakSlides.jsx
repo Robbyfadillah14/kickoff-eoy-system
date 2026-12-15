@@ -6,7 +6,7 @@ import { feedersOf, isEmptyValue } from "../../lib/presentation/index.js";
 import { fmtInt, fmtPct, MONTH_LABEL, fpStatus, fpFieldsFrom } from "../../lib/presentation/fakturPajakExcel.js";
 
 /**
- * Slide Admin TF dari Excel "Sasaran Mutu Pajak": faktur pajak batal & revisi (persen dari total faktur), per tahun dan per bulan.
+ * Slide Tax dari Excel "Sasaran Mutu Pajak": faktur pajak batal & revisi (persen dari total faktur), per tahun dan per bulan.
  * Data disimpan di form.fpData (satu file boleh berisi beberapa tahun). Laporan tahun yang lebih baru menimpa tahun yang sama.
  */
 
@@ -14,34 +14,34 @@ const MONTHS = MONTH_LABEL.slice(1);
 const OLDC = ["#94a3b8", "#F5B83D"];
 const yearColor = (ys, i, accent) => { const back = ys.length - 1 - i; return back === 0 ? accent : OLDC[Math.max(0, 1 - (back - 1))] || "#94a3b8"; };
 
-/** gabungan semua tahun dari fpData di laporan Admin TF tiap tahun */
+/** gabungan semua tahun dari fpData di laporan Tax tiap tahun */
 export function fpOf(data) {
   const by = {};
   for (const yr of YEARS) {
-    const fp = data?.years?.[yr]?.byDept?.ADM_TF?.metrics?.fpData;
+    const fp = data?.years?.[yr]?.byDept?.TAX?.metrics?.fpData;
     if (fp && fp.byYear) for (const [y, d] of Object.entries(fp.byYear)) if (d && Array.isArray(d.months)) by[y] = d;
   }
   return Object.keys(by).length ? by : null;
 }
 
-/** isi kolom KPI Admin TF yang kosong + vonis per tahun; isian manual tidak ditimpa */
+/** isi kolom KPI Tax yang kosong + vonis per tahun; isian manual tidak ditimpa */
 export function withFpBackfill(data) {
   const by = fpOf(data);
   if (!by || !data?.years) return data;
-  const dept = Object.values(data.years).map((b) => b?.byDept?.ADM_TF?.dept).find(Boolean) || feedersOf(data.cluster).find((d) => d.code === "ADM_TF");
+  const dept = Object.values(data.years).map((b) => b?.byDept?.TAX?.dept).find(Boolean) || feedersOf(data.cluster).find((d) => d.code === "TAX");
   if (!dept) return data;
   const years = { ...data.years };
   for (const yr of YEARS) {
     const d = by[yr], b = years[yr];
     if (!d || !b) continue;
-    const cur = b.byDept?.ADM_TF;
+    const cur = b.byDept?.TAX;
     const metrics = { ...(cur?.metrics || {}) };
     const fields = fpFieldsFrom(d);
     const add = Object.keys(fields).filter((k) => isEmptyValue(metrics[k]));
     for (const k of add) metrics[k] = fields[k];
     const st = fpStatus(d);
-    metrics.logJudge = { ...(metrics.logJudge || {}), fpBatalPct: { met: st.batalOk, targetLabel: `maks ${fmtPct(d.target.batal)}%` }, fpRevisiPct: { met: st.revisiOk, targetLabel: `maks ${fmtPct(d.target.revisi)}%` } };
-    years[yr] = { ...b, hasData: true, byDept: { ...b.byDept, ADM_TF: { ...(cur || {}), dept, report: cur?.report, metrics, filledKeys: [...(cur?.filledKeys || []), ...add] } } };
+    metrics.logJudge = { ...(metrics.logJudge || {}), taxBatal: { met: st.batalOk, targetLabel: `maks ${fmtPct(d.target.batal)}%` }, taxRevisi: { met: st.revisiOk, targetLabel: `maks ${fmtPct(d.target.revisi)}%` } };
+    years[yr] = { ...b, hasData: true, byDept: { ...b.byDept, TAX: { ...(cur || {}), dept, report: cur?.report, metrics, filledKeys: [...(cur?.filledKeys || []), ...add] } } };
   }
   return { ...data, years };
 }
@@ -80,7 +80,7 @@ function FpSlide({ by, accent, entity }) {
     </div>
   );
   return (
-    <V5Frame accent={accent} sub="Admin TF · sasaran mutu pajak · persen dari total faktur" entity={entity} head={head} cols="0.85fr 1.4fr"
+    <V5Frame accent={accent} sub="Tax · sasaran mutu pajak · persen dari total faktur" entity={entity} head={head} cols="0.85fr 1.4fr"
       foot={<div style={{ ...hairRow, padding: "10px 0 0", fontSize: 14, color: MUTE }}>
         {notes.length ? <>Keterangan: {notes.slice(-2).map((x) => `${x.label} ${x.y} — ${x.note}`).join(" · ")}{notes.length > 2 ? ` (+${notes.length - 2} lagi di ⓘ)` : ""}</> : "Persen = jumlah faktur batal/revisi ÷ total faktur, dihitung ulang dari angka per bulan."}
         {ys.some((y) => by[y].partial) ? " * = belum setahun penuh." : ""}
@@ -124,5 +124,5 @@ function FpSlide({ by, accent, entity }) {
 
 export function buildFpSlides(data, cfg = {}) {
   const by = fpOf(data);
-  return by ? [{ id: "tf-pajak", label: "Admin TF · Faktur pajak", node: <FpSlide by={by} accent={cfg.accent} entity={cfg.entity || ""} /> }] : [];
+  return by ? [{ id: "tax-pajak", label: "Tax · Faktur pajak", node: <FpSlide by={by} accent={cfg.accent} entity={cfg.entity || ""} /> }] : [];
 }

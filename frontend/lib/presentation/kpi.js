@@ -63,8 +63,6 @@ export const DEPT_KPIS = {
       { key: "tfEmailSistemAch",    label: "Invoice by email & sistem",    kind: "pct", target: 99, dir: "min", targetLabel: "≥ 99%" },
       { key: "totalInvLuarKota",    label: "Total invoice luar kota",      kind: "info" },
       { key: "totalInvEmailSistem", label: "Total invoice email & sistem", kind: "info" },
-      { key: "fpBatalPct",          label: "Faktur pajak batal",           kind: "pct", target: 1, dir: "max", targetLabel: "maks 1%" },  // dari Excel Sasaran Mutu Pajak
-      { key: "fpRevisiPct",         label: "Faktur pajak revisi",          kind: "pct", target: 2, dir: "max", targetLabel: "maks 2%" },
     ],
   },
   PURCH: {
@@ -215,6 +213,20 @@ export const PLANT_KPI_TARGETS = {
 };
 
 /** target khusus plant untuk satu KPI di satu tahun; null bila memakai target bawaan */
+/**
+ * KPI yang tidak berlaku / labelnya beda di plant tertentu (cocok lewat potongan nama plant).
+ * Surabaya: tidak ada laporan pajak konsultan & analisa cost center; tidak ada tim HRD → "Check & update asset" saja.
+ */
+const ACCT_SBY = { hide: ["taxConsultantReport", "costCenterAnalysis"], label: { assetUpdate: "Check & update asset" } };
+const PLANT_KPI_RULES = { surabaya: { ACCT: ACCT_SBY, TAX: ACCT_SBY } };
+export function plantKpiRule(plantName, deptCode) {
+  const n = String(plantName || "").toLowerCase();
+  if (!n) return null;
+  for (const [frag, depts] of Object.entries(PLANT_KPI_RULES)) if (n.includes(frag) && depts[deptCode]) return depts[deptCode];
+  return null;
+}
+export const isSurabayaPlant = (plantName) => /surabaya|\bsby\b/i.test(String(plantName || ""));
+
 export function plantKpiTarget(plantName, deptCode, key, year) {
   const n = String(plantName || "").toLowerCase();
   if (!n) return null;
@@ -237,7 +249,9 @@ export function kpiMatrix(data, deptCode, years = [2024, 2025, 2026, 2027]) {
   if (!spec) return { rows: [], hasData: false };
   let hasData = false;
   const unit = (k) => (k.kind === "pct" ? "%" : "");
-  const rows = spec.kpis.map((k) => {
+  const rule = plantKpiRule(data?.plantName, deptCode);
+  const kpis = rule ? spec.kpis.filter((k) => !rule.hide?.includes(k.key)).map((k) => (rule.label?.[k.key] ? { ...k, label: rule.label[k.key] } : k)) : spec.kpis;
+  const rows = kpis.map((k) => {
     const cells = {};
     let targetLabel = "";
     const plantTs = [];

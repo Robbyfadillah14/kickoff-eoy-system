@@ -223,7 +223,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     if (d.code === "ADM_LOG") (solo ? logSlides : deptSlides).push(...buildLogSlides(data, { accent: cfg.accent, v5accent: v5acc, entity: plantName }));
     if (d.code === "LOG_WH") (solo ? logSlides : deptSlides).push(...buildSarmutSlides(data, { accent: v5acc, entity: plantName }), ...buildTfSlides(data, { accent: v5acc, entity: plantName }));
     if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: v5acc, entity: plantName }));
-    if (d.code === "ADM_TF") (solo ? logSlides : deptSlides).push(...buildFpSlides(data, { accent: v5acc, entity: plantName })); // sasaran mutu pajak (faktur batal & revisi)
+    if (d.code === "TAX") (solo ? logSlides : deptSlides).push(...buildFpSlides(data, { accent: v5acc, entity: plantName })); // sasaran mutu pajak (faktur batal & revisi)
     if (d.code === "ACCT") (solo ? logSlides : deptSlides).push(...buildGpBrandSlides(data, { accent: v5acc, entity: plantName })); // gross profit per brand
     if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: v5acc, entity: plantName }));
   }

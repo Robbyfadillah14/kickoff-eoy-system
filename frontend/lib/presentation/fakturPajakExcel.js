@@ -1,4 +1,4 @@
-// lib/presentation/fakturPajakExcel.js — baca Excel "Sasaran Mutu Pajak" (faktur pajak batal & revisi per bulan) milik Admin TF.
+// lib/presentation/fakturPajakExcel.js — baca Excel "Sasaran Mutu Pajak" (faktur pajak batal & revisi per bulan) milik Tax.
 // Murni fungsi (tanpa React/xlsx): terima matriks teks hasil matrixFrom() di excelImport.js.
 //
 // Bentuk file yang dikenali:
@@ -114,7 +114,7 @@ export function fpFieldsFrom(d) {
   if (!d) return {};
   const part = d.partial ? ` s/d ${d.lastLabel}` : "";
   return {
-    fpBatalPct: `${d.batalPct.toFixed(2)}% (${fmtInt(d.batal)} dari ${fmtInt(d.total)} faktur${part})`,
-    fpRevisiPct: `${d.revisiPct.toFixed(2)}% (${fmtInt(d.revisi)} dari ${fmtInt(d.total)} faktur${part})`,
+    taxBatal: `${d.batalPct.toFixed(2)}% (${fmtInt(d.batal)} dari ${fmtInt(d.total)} faktur${part})`,
+    taxRevisi: `${d.revisiPct.toFixed(2)}% (${fmtInt(d.revisi)} dari ${fmtInt(d.total)} faktur${part})`,
   };
 }

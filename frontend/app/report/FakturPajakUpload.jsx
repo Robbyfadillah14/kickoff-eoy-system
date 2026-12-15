@@ -5,9 +5,9 @@ import { parseFakturPajakSheets, fpFieldsFrom, fpStatus, fmtInt, fmtPct } from "
 import { FileSpreadsheet, Upload, Eye } from "lucide-react";
 
 /**
- * Upload Excel "Sasaran Mutu Pajak" (faktur pajak batal & revisi per bulan) untuk Admin TF.
+ * Upload Excel "Sasaran Mutu Pajak" (faktur pajak batal & revisi per bulan) untuk Tax.
  * Satu file boleh berisi beberapa tahun (lembar 2024, 2025, 2026). Hasil disimpan di form.fpData;
- * kolom KPI tahun laporan yang sedang dibuka (fpBatalPct, fpRevisiPct) ikut terisi.
+ * kolom KPI tahun laporan yang sedang dibuka (faktur pajak batal & revisi) ikut terisi.
  * Slide membaca semua tahun di file, jadi cukup unggah file terbaru di laporan tahun terbaru.
  */
 export default function FakturPajakUpload({ form, setForm }) {

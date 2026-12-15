@@ -366,7 +366,7 @@ export default function ReportFormPage() {
       ) : isFutureOnly ? (
         <FutureForm form={formView} setForm={setForm} deptName={deptName} />
       ) : FormComponent ? (
-        <FormComponent form={formView} setForm={setForm} year={year} reportId={reportId} attachments={attachments} plantName={plantName} />
+        <FormComponent form={formView} setForm={setForm} year={year} reportId={reportId} attachments={attachments} plantName={plantName} deptName={deptName} />
       ) : (
         <div className="p-4 bg-slate-900 border border-slate-700 rounded-xl text-center text-slate-400 space-y-2">
           <p className="text-cyan-400 font-bold">Form untuk departemen ini belum dikonfigurasi.</p>
