@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "../../../lib/api";
+import { salesModeOf } from "../../../lib/presentation/kpi";
 import { resolveDepartment, clusterOfDepartment, isDirector, canViewCluster } from "../../../lib/presentation";
 import { asList, pickUserDept } from "../../../lib/reportForm";
 import DeptDeck from "../../../components/presentation/DeptDeck";
@@ -71,8 +72,7 @@ function DeptContent() {
     [reports, deptById]
   );
   const mode = useMemo(() => {
-    const t = normalized.filter((r) => resolveDepartment(r.department)?.code === "SALES").sort((a, b) => Number(b.year) - Number(a.year) || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)).map((r) => r.metricsJson?.salesType || r.salesType).find(Boolean);
-    return String(t || "OMZET").toUpperCase() === "PROFIT" ? "PROFIT" : "OMZET";
+    return salesModeOf(normalized.filter((r) => resolveDepartment(r.department)?.code === "SALES")); // tahun terbaru; kosong = Omzet
   }, [normalized]);
   const plantName = plants.find((p) => String(p.id) === String(plantId))?.name || "";
 

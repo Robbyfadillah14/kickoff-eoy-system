@@ -230,6 +230,15 @@ export function plantKpiRule(plantName, deptCode) {
 }
 /** pilihan Omzet / Profit tiap plant dipakai apa adanya; kata "Gross Profit" hanya untuk Cikarang, plant lain "Profit" */
 export const isCikarangPlant = (plantName) => /cikarang|\bckrg\b/i.test(String(plantName || ""));
+/**
+ * Omzet / Profit dari laporan Sales tahun terbaru (2024–2026, laporan 2027 hanya outlook).
+ * Kosong = Omzet, sama seperti yang tampil di form; tidak melompat ke pilihan tahun lain.
+ */
+export function salesModeOf(salesReports = []) {
+  const r = salesReports.filter((x) => Number(x.year) <= 2026)
+    .sort((a, b) => Number(b.year) - Number(a.year) || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0))[0];
+  return String(r?.metricsJson?.salesType || r?.salesType || "OMZET").toUpperCase() === "PROFIT" ? "PROFIT" : "OMZET";
+}
 export const profitWord = (plantName) => (isCikarangPlant(plantName) ? "Gross Profit" : "Profit");
 export const isSurabayaPlant = (plantName) => /surabaya|\bsby\b/i.test(String(plantName || ""));
 
