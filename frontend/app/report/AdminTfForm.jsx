@@ -265,7 +265,7 @@ export default function AdminTfForm({ form, setForm, plantName }) {
           {/* 2. CATATAN EVALUASI & KESALAHAN EKSTERNAL */}
           <section className="bg-card border border-indigo-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-indigo-400">Evaluasi & Kendala Penukaran Faktur</h2>
+              <h2 className="font-semibold text-sm text-indigo-400">Kendala Penukaran Faktur</h2>
               <p className="text-xs text-sub mt-0.5">Catat kendala keterlambatan TF akibat revisi dokumen, reprint, GR telat, atau error sistem.</p>
             </div>
 
@@ -273,7 +273,7 @@ export default function AdminTfForm({ form, setForm, plantName }) {
               rows={3}
               value={form.adminTfEvaluation || ""}
               onChange={(e) => setForm({ ...form, adminTfEvaluation: e.target.value })}
-              placeholder="Tuliskan catatan evaluasi (mis. 3% kesalahan eksternal karena revisi/reprint, GR telat terbit dari customer, atau sistem error)..."
+              placeholder="Tuliskan kendala (mis. 3% kesalahan eksternal karena revisi/reprint, GR telat terbit dari customer, atau sistem error)..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500"
             />
           </section>
@@ -326,15 +326,15 @@ export default function AdminTfForm({ form, setForm, plantName }) {
           {/* 4. CATATAN & EVALUASI BEBAS DEPARTEMEN */}
           <section className="bg-card border border-indigo-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-indigo-400">Catatan & Evaluasi Bebas Departemen</h2>
-              <p className="text-xs text-sub mt-0.5">Input catatan tambahan, kendala khusus, atau hal penting lainnya secara bebas.</p>
+              <h2 className="font-semibold text-sm text-indigo-400">Evaluasi Departemen</h2>
+              <p className="text-xs text-sub mt-0.5">Tuliskan evaluasi divisi: apa yang sudah berjalan baik dan apa yang perlu diperbaiki.</p>
             </div>
 
             <textarea
               rows={3}
               value={form.generalNotes || ""}
               onChange={(e) => setForm({ ...form, generalNotes: e.target.value })}
-              placeholder="Tuliskan catatan bebas atau informasi tambahan dari Admin TF di sini..."
+              placeholder="Tuliskan evaluasi Admin TF: apa yang sudah berjalan baik dan apa yang perlu diperbaiki..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500"
             />
           </section>

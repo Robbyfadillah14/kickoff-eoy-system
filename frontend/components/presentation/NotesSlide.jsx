@@ -4,6 +4,7 @@ import { MUTE, HAIR, V5Frame, col, hairRow } from "./V5Kit.jsx";
 import { PrintCss, DetailPopup, Block } from "./HrSlides.jsx";
 import { phaseOf, isEmptyValue } from "../../lib/presentation/index.js";
 import { DEPT_KPIS } from "../../lib/presentation/kpi.js";
+import { sortNotes } from "../../lib/presentation/noteKind.js";
 
 /**
  * "Catatan & isian divisi" — menampilkan SEMUA isian teks yang diketik staf (evaluasi, catatan,
@@ -20,8 +21,10 @@ const SKIP = new Set([
   "branchInnovations", "challenges", "opportunities", "strategicOutlook2027", "nextYearOutlook", "logData", "sarmutData", "tfData", "vehicleData", "arData", "hrData", "dmFigures",
 ]);
 const LABELS = {
-  generalNotes: "Catatan umum", cancelInvAnalysis: "Analisis cancel invoice", hrEvaluation: "Evaluasi HR",
+  generalNotes: "Evaluasi", cancelInvAnalysis: "Analisis cancel invoice", hrEvaluation: "Evaluasi HR",
 };
+/** nama blok: kolom evaluasi divisi = "Kendala", catatan bebas = "Evaluasi" (semua divisi); Direktur Ops: ringkasan eksekutif */
+const NOTE_LABELS = { OPS_DIR: { evaluation: "Executive summary" } };
 const human = (k) => LABELS[k] || String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
 const clean = (v) => (isEmptyValue(v) ? "" : String(v).replace(/\s+/g, " ").trim());
 const titles = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => clean(typeof x === "string" ? x : x?.title || x?.text)).filter(Boolean);
@@ -35,10 +38,20 @@ export function notesFor(data, deptCode, yr) {
   const spec = DEPT_KPIS[deptCode] || {};
   const kpiKeys = new Set((spec.kpis || []).map((k) => k.key));
   const out = [];
-  const add = (label, items) => { const list = items.map(clean).filter(Boolean); if (list.length) out.push({ label, items: list }); };
+  // label sama digabung jadi satu blok (mis. Tax: isian evaluasi = "Kendala" + daftar kendala)
+  const add = (label, items) => { const list = items.map(clean).filter(Boolean); if (!list.length) return; const ex = out.find((x) => x.label === label); if (ex) ex.items.push(...list); else out.push({ label, items: list }); };
+  const lab = NOTE_LABELS[deptCode] || {};
 
-  if (spec.evaluationKey) add("Evaluasi", [m[spec.evaluationKey]]);
-  add("Catatan umum", [m.generalNotes]);
+  if (lab.evaluation) {
+    // Direktur Ops: kolom utama = ringkasan eksekutif, tidak dipilah
+    if (spec.evaluationKey) add(lab.evaluation, [m[spec.evaluationKey]]);
+    add("Evaluasi", [m.generalNotes]);
+  } else {
+    // tiap kalimat dibaca maknanya: masalah → Kendala, langkah/penilaian → Evaluasi; tidak jelas → ikut kotak asalnya
+    const g = sortNotes([{ text: spec.evaluationKey ? clean(m[spec.evaluationKey]) : "", from: "kendala" }, { text: clean(m.generalNotes), from: "evaluasi" }]);
+    add("Kendala", g.kendala);
+    add("Evaluasi", g.evaluasi);
+  }
   add("Kendala", titles(rep.challenges?.length ? rep.challenges : m.challenges));
   add("Peluang", titles(rep.opportunities?.length ? rep.opportunities : m.opportunities));
   for (const k of Object.keys(m)) {
@@ -75,7 +88,7 @@ function NotesSlide({ data, dept, accent, entity }) {
                   <div style={{ fontSize: 14, fontWeight: 700, color: MUTE, marginBottom: 2 }}>{en.label}</div>
                   {en.items.length === 1
                     ? <div style={{ fontSize: fs, lineHeight: 1.4 }}>{cut(en.items[0], per)}</div>
-                    : <ul style={{ margin: 0, paddingLeft: 18, fontSize: 16, lineHeight: 1.35 }}>{en.items.slice(0, 3).map((t, j) => <li key={j}>{cut(t, 60)}</li>)}{en.items.length > 3 ? <li style={{ color: MUTE }}>+{en.items.length - 3} lainnya</li> : null}</ul>}
+                    : <ul style={{ margin: 0, paddingLeft: 18, fontSize: 16, lineHeight: 1.35 }}>{en.items.slice(0, 3).map((t, j) => <li key={j}>{cut(t, Math.max(90, per))}</li>)}{en.items.length > 3 ? <li style={{ color: MUTE }}>+{en.items.length - 3} lainnya</li> : null}</ul>}
                 </div>))}
               {more > 0 && <div style={{ fontSize: 14, color: MUTE }}>+{more} isian lain (lihat semua teks lengkap)</div>}
             </div>

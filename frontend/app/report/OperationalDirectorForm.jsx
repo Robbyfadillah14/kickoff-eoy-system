@@ -328,14 +328,14 @@ export default function OperationalDirectorForm({ form, setForm }) {
 
           {/* 8. CATATAN & EVALUASI BEBAS DEPARTEMEN */}
           <div>
-            <label className="block text-sm mb-1.5 text-amber-400 font-semibold">7. Catatan & Evaluasi Bebas Direktur Operasional</label>
+            <label className="block text-sm mb-1.5 text-amber-400 font-semibold">7. Evaluasi Direktur Operasional</label>
             <textarea
               name="generalNotes"
               value={form.generalNotes || ""}
               onChange={(e) => setForm({ ...form, generalNotes: e.target.value })}
               rows="3"
               className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3.5 text-sm text-white focus:outline-none focus:border-amber-500 transition"
-              placeholder="Tuliskan catatan tambahan, arahan khusus, atau kebijakan penting lainnya secara bebas..."
+              placeholder="Tuliskan evaluasi, arahan khusus, atau kebijakan penting lainnya..."
             />
           </div>
         </div>

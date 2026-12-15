@@ -466,18 +466,19 @@ export default function HrMrForm({ form, setForm }) {
                 <input type="text" value={form.internalAudit || ""} onChange={(e) => setForm({ ...form, internalAudit: e.target.value })} placeholder="Contoh: Audit semester 1 & 2 selesai (Closed findings)..." className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white" />
               </div>
             </div>
+            <label className="text-[11px] text-sub block font-medium mt-2">Kendala</label>
             <textarea rows={3} value={form.hrEvaluation || ""} onChange={(e) => setForm({ ...form, hrEvaluation: e.target.value })}
-              placeholder="Tuliskan catatan evaluasi HR, kendala rekrutmen, temuan audit ISO, atau perbaikan dokumen SOP departemen..."
+              placeholder="Tuliskan kendala HR, mis. rekrutmen, temuan audit ISO, atau perbaikan dokumen SOP departemen..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-rose-500 mt-2" />
           </section>
 
           <section className="bg-card border border-rose-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-rose-400">Catatan & Evaluasi Bebas Departemen</h2>
-              <p className="text-xs text-sub mt-0.5">Input catatan tambahan, kendala khusus, atau hal penting lainnya secara bebas.</p>
+              <h2 className="font-semibold text-sm text-rose-400">Evaluasi Departemen</h2>
+              <p className="text-xs text-sub mt-0.5">Tuliskan evaluasi divisi: apa yang sudah berjalan baik dan apa yang perlu diperbaiki.</p>
             </div>
             <textarea rows={3} value={form.generalNotes || ""} onChange={(e) => setForm({ ...form, generalNotes: e.target.value })}
-              placeholder="Tuliskan catatan bebas atau informasi tambahan dari HRD & MR di sini..."
+              placeholder="Tuliskan evaluasi HRD & MR: apa yang sudah berjalan baik dan apa yang perlu diperbaiki..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-rose-500" />
           </section>
         </div>

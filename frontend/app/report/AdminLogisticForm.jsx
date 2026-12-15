@@ -271,7 +271,7 @@ export default function AdminLogisticForm({ form, setForm, plantName }) {
           {/* 2. ANALISIS PENYEBAB CANCEL INVOICE */}
           <section className="bg-card border border-teal-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-teal-400">Analisis & Rincian Cancel Invoice</h2>
+              <h2 className="font-semibold text-sm text-teal-400">Kendala Cancel Invoice</h2>
               <p className="text-xs text-sub mt-0.5">Catat alasan utama pembatalan invoice (revisi harga, PPN, revisi tanggal, UOM, dll).</p>
             </div>
 
@@ -332,15 +332,15 @@ export default function AdminLogisticForm({ form, setForm, plantName }) {
           {/* 4. CATATAN & EVALUASI BEBAS DEPARTEMEN */}
           <section className="bg-card border border-teal-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-teal-400">Catatan & Evaluasi Bebas Departemen</h2>
-              <p className="text-xs text-sub mt-0.5">Input catatan tambahan, kendala khusus, atau hal penting lainnya secara bebas.</p>
+              <h2 className="font-semibold text-sm text-teal-400">Evaluasi Departemen</h2>
+              <p className="text-xs text-sub mt-0.5">Tuliskan evaluasi divisi: apa yang sudah berjalan baik dan apa yang perlu diperbaiki.</p>
             </div>
 
             <textarea
               rows={3}
               value={form.generalNotes || ""}
               onChange={(e) => setForm({ ...form, generalNotes: e.target.value })}
-              placeholder="Tuliskan catatan bebas atau informasi tambahan dari Admin Logistic di sini..."
+              placeholder="Tuliskan evaluasi Admin Logistic: apa yang sudah berjalan baik dan apa yang perlu diperbaiki..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-teal-500"
             />
           </section>

@@ -280,14 +280,14 @@ export default function FinanceAPForm({ form, setForm }) {
           {/* 2. CATATAN EVALUASI / KENDALA AP */}
           <section className="bg-card border border-amber-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-amber-400">Evaluasi & Catatan Operasional AP</h2>
+              <h2 className="font-semibold text-sm text-amber-400">Kendala Operasional AP</h2>
               <p className="text-xs text-sub mt-0.5">Catat kendala crosscheck uang keluar/masuk RK & SAP atau hambatan pembayaran.</p>
             </div>
             <textarea
               rows={3}
               value={form.apEvaluation || ""}
               onChange={(e) => setForm({ ...form, apEvaluation: e.target.value })}
-              placeholder="Tuliskan catatan evaluasi atau kendala pencapaian AP tahun berjalan..."
+              placeholder="Tuliskan kendala pencapaian AP tahun berjalan..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500"
             />
           </section>
@@ -295,14 +295,14 @@ export default function FinanceAPForm({ form, setForm }) {
           {/* 3. CATATAN & EVALUASI BEBAS DEPARTEMEN */}
           <section className="bg-card border border-amber-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-amber-400">Catatan & Evaluasi Bebas Departemen</h2>
-              <p className="text-xs text-sub mt-0.5">Input catatan tambahan, kendala khusus, atau hal penting lainnya secara bebas.</p>
+              <h2 className="font-semibold text-sm text-amber-400">Evaluasi Departemen</h2>
+              <p className="text-xs text-sub mt-0.5">Tuliskan evaluasi divisi: apa yang sudah berjalan baik dan apa yang perlu diperbaiki.</p>
             </div>
             <textarea
               rows={3}
               value={form.generalNotes || ""}
               onChange={(e) => setForm({ ...form, generalNotes: e.target.value })}
-              placeholder="Tuliskan catatan bebas atau informasi tambahan dari Finance AP di sini..."
+              placeholder="Tuliskan evaluasi Finance AP: apa yang sudah berjalan baik dan apa yang perlu diperbaiki..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500"
             />
           </section>

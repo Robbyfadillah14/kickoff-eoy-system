@@ -240,11 +240,12 @@ export default function DigitalMarketingForm({ form, setForm, plantName = "" }) 
               </div>
             </div>
 
+            <label className="text-[11px] text-sub block font-medium mt-2">Kendala</label>
             <textarea
               rows={3}
               value={form.marketingEvaluation || ""}
               onChange={(e) => setForm({ ...form, marketingEvaluation: e.target.value })}
-              placeholder="Tuliskan catatan evaluasi digital marketing, performa ads, atau kendala promosi brand..."
+              placeholder="Tuliskan kendala digital marketing, mis. performa ads atau promosi brand..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-pink-500 mt-2"
             />
           </section>
@@ -252,15 +253,15 @@ export default function DigitalMarketingForm({ form, setForm, plantName = "" }) 
           {/* CATATAN & EVALUASI BEBAS DEPARTEMEN */}
           <section className="bg-card border border-pink-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-pink-400">Catatan & Evaluasi Bebas Departemen</h2>
-              <p className="text-xs text-sub mt-0.5">Input catatan tambahan, kendala khusus, atau hal penting lainnya secara bebas.</p>
+              <h2 className="font-semibold text-sm text-pink-400">Evaluasi Departemen</h2>
+              <p className="text-xs text-sub mt-0.5">Tuliskan evaluasi divisi: apa yang sudah berjalan baik dan apa yang perlu diperbaiki.</p>
             </div>
 
             <textarea
               rows={3}
               value={form.generalNotes || ""}
               onChange={(e) => setForm({ ...form, generalNotes: e.target.value })}
-              placeholder="Tuliskan catatan bebas atau informasi tambahan dari Digital Marketing di sini..."
+              placeholder="Tuliskan evaluasi Digital Marketing: apa yang sudah berjalan baik dan apa yang perlu diperbaiki..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-pink-500"
             />
           </section>

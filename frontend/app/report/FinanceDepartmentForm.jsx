@@ -264,14 +264,14 @@ export default function FinanceDepartmentForm({ form, setForm }) {
           {/* 2. CATATAN EVALUASI & KEBIJAKAN KEUANGAN */}
           <section className="bg-card border border-amber-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-amber-400">Evaluasi & Catatan Kebijakan Keuangan</h2>
-              <p className="text-xs text-sub mt-0.5">Catat evaluasi umum terkait ketertiban finansial atau arahan manajemen.</p>
+              <h2 className="font-semibold text-sm text-amber-400">Kendala Kebijakan Keuangan</h2>
+              <p className="text-xs text-sub mt-0.5">Catat kendala terkait ketertiban finansial atau arahan manajemen.</p>
             </div>
             <textarea
               rows={3}
               value={form.financeDeptEvaluation || ""}
               onChange={(e) => setForm({ ...form, financeDeptEvaluation: e.target.value })}
-              placeholder="Tuliskan catatan evaluasi, seperti 'Ketertiban finansial adalah prioritas dan hubungan baik dengan customer harus tetap terjaga'..."
+              placeholder="Tuliskan kendala, mis. customer telat bayar atau dokumen keuangan terlambat..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500"
             />
           </section>
@@ -279,14 +279,14 @@ export default function FinanceDepartmentForm({ form, setForm }) {
           {/* 3. CATATAN & EVALUASI BEBAS DEPARTEMEN */}
           <section className="bg-card border border-amber-500/40 rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="font-semibold text-sm text-amber-400">Catatan & Evaluasi Bebas Departemen</h2>
-              <p className="text-xs text-sub mt-0.5">Input catatan tambahan, kendala khusus, atau hal penting lainnya secara bebas.</p>
+              <h2 className="font-semibold text-sm text-amber-400">Evaluasi Departemen</h2>
+              <p className="text-xs text-sub mt-0.5">Tuliskan evaluasi divisi: apa yang sudah berjalan baik dan apa yang perlu diperbaiki.</p>
             </div>
             <textarea
               rows={3}
               value={form.generalNotes || ""}
               onChange={(e) => setForm({ ...form, generalNotes: e.target.value })}
-              placeholder="Tuliskan catatan bebas atau informasi tambahan dari Finance Department di sini..."
+              placeholder="Tuliskan evaluasi Finance Department: apa yang sudah berjalan baik dan apa yang perlu diperbaiki..."
               className="w-full bg-bg border border-line rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500"
             />
           </section>

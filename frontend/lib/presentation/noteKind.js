@@ -1,0 +1,41 @@
+// lib/presentation/noteKind.js — baca makna kalimat isian staf: "kendala" (masalah) atau "evaluasi" (langkah / penilaian).
+// Dipakai slide isian teks supaya kalimat masuk ke judul yang sesuai, apa pun kotak tempat staf mengetiknya.
+
+const KENDALA = [
+  /\bkendala\b/, /\bhambatan\b/, /\bmasalah\b/, /\bterlambat\b/, /\btelat\b/, /\bketerlambatan\b/, /\berr?or\b/, /\bgagal\b/,
+  /\bkesalahan\b/, /\bsalah\b/, /\bbelum\b/, /\bkurang\b/, /tidak\s+(tercapai|sesuai|bisa|ada|lengkap)/, /hanya\s+tercapai/, /\bmelewati\b/,
+  /\brevisi\b/, /\breprint\b/, /\bcancel\b/, /\bbatal\b/, /\bberubah\b/, /tiba[\s-]?tiba/, /\blambat\b/, /\brusak\b/, /\bkomplain\b/,
+  /\bakibat\b/, /\bsulit\b/, /\bminim\b/, /\btertunda\b/, /\bdelay\b/, /\bkenaikan\b/, /\bkosong\b/, /\bselisih\b/, /\bdeviasi\b/, /\bdeviation\b/,
+];
+const EVALUASI = [
+  /\bmelakukan\b/, /\bdilakukan\b/, /\bperlu\b/, /\bharus\b/, /\bakan\b/, /\bperbaikan\b/, /\bmemperbaiki\b/, /\bdiperbaiki\b/, /\bkoordinasi\b/,
+  /\bpengecekan\b/, /\bcek\b/, /\bmeningkatkan\b/, /\btingkatkan\b/, /\bditingkatkan\b/, /follow[\s-]?up/, /\brencana\b/, /\bsolusi\b/, /\blangkah\b/,
+  /\bupaya\b/, /\bmenjaga\b/, /\bdijaga\b/, /\bprioritas\b/, /\bteliti\b/, /\bpastikan\b/, /\bmemastikan\b/, /berjalan\s+(baik|lancar)/,
+  /\bmonitoring\b/, /\bmemantau\b/, /\breview\b/, /\bevaluasi\b/, /\bsudah\b/, /\btelah\b/, /\bberhasil\b/, /\bmembuat\b/, /\bmenambah\b/,
+];
+
+const score = (s, list) => list.reduce((n, re) => n + (re.test(s) ? 1 : 0), 0);
+
+/** "kendala" | "evaluasi" | null (tidak jelas → pakai asal kotak) */
+export function noteKind(sentence) {
+  const s = String(sentence || "").toLowerCase();
+  const k = score(s, KENDALA), e = score(s, EVALUASI);
+  if (k > e) return "kendala";
+  if (e > k) return "evaluasi";
+  return null;
+}
+
+/** pecah isian jadi kalimat (titik/tanda seru/tanya, baris baru, titik koma, poin "-"/"•"); koma desimal tidak dipecah */
+export function splitNote(text) {
+  return String(text || "")
+    .split(/(?<=[.!?])\s+(?=[A-Za-z0-9])|\n+|;\s*|\s+[-•]\s+/)
+    .map((x) => x.replace(/^[-•*\d.)\s]+(?=\D)/, "").trim())
+    .filter((x) => x.length > 2);
+}
+
+/** kelompokkan kalimat dari beberapa kotak: [{ text, from: "kendala"|"evaluasi" }] → { kendala:[], evaluasi:[] } */
+export function sortNotes(sources) {
+  const out = { kendala: [], evaluasi: [] };
+  for (const { text, from } of sources) for (const s of splitNote(text)) out[noteKind(s) || from].push(s);
+  return out;
+}
