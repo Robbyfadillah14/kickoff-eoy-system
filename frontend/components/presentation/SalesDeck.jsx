@@ -315,6 +315,126 @@ function YearTimeline({ yearData }) {
 /** kepadatan baris: 0 = lega (<=5 baris), 1 = sedang (6-7), 2 = rapat (8+). Semua baris selalu tampil di SATU slide. */
 export const densityOf = (n) => (n <= 5 ? 0 : n <= 7 ? 1 : 2);
 
+
+/* ───────── produk / brand yang dipegang satu sales (popup detail) ───────── */
+// tampilan: "kolom" (per tahun berdampingan) | "fokus" (tahun terakhir + baru / ▲▼) | "tabel" (brand × tahun) | "batang" (batang tahun terakhir vs tahun lalu)
+export const BRAND_VIEW_DEFAULT = "tabel"; // dipilih: tabel brand × tahun
+const brandView = () => (typeof window !== "undefined" && window.__brandView) || BRAND_VIEW_DEFAULT;
+const MAXB = 11;
+function brandRows(prodYrs) {
+  const map = new Map();
+  for (const x of prodYrs) for (const pr of x.prods) {
+    const k = String(pr.name).trim().toUpperCase(); const cur = map.get(k) || { name: pr.name, byYr: {}, has: {}, tot: 0 };
+    cur.has[x.yr] = true; if (pr.jalan > 0) { cur.byYr[x.yr] = (cur.byYr[x.yr] || 0) + pr.jalan; cur.tot += pr.jalan; } map.set(k, cur);
+  }
+  return [...map.values()];
+}
+const capList = (all, val) => {
+  const list = all.length > MAXB + 1 ? all.slice(0, MAXB) : all, more = all.slice(list.length);
+  return more.length ? [...list, { name: `${more.length} brand lain`, rest: true, v: more.reduce((a, r) => a + (val(r) || 0), 0) }] : list;
+};
+const fsFor = (n, base = 16) => (n <= 6 ? base + 1 : n <= 8 ? base : n <= 10 ? base - 1 : base - 2);
+const Sub = ({ children }) => <div style={{ fontSize: 14, color: SLATE[500], marginBottom: 6, flex: "none" }}>{children}</div>;
+const nameStyle = (strong, rest) => ({ minWidth: 0, lineHeight: 1.2, overflowWrap: "anywhere", color: rest ? SLATE[500] : SLATE[700], fontWeight: strong ? 800 : 500 });
+
+function BrandPanel({ prodYrs }) {
+  const view = brandView();
+  const rows = brandRows(prodYrs);
+  const last = prodYrs[prodYrs.length - 1], prev = prodYrs[prodYrs.length - 2];
+  const anyVal = rows.some((r) => r.tot > 0);
+
+  if (view === "kolom") {
+    const cols = prodYrs.map((x) => {
+      const all = rows.filter((r) => r.has[x.yr]).map((r) => ({ name: r.name, v: r.byYr[x.yr] || 0 })).sort((p, q) => q.v - p.v || p.name.localeCompare(q.name));
+      return { ...x, total: all.length, list: capList(all, (r) => r.v) };
+    });
+    const n = Math.max(0, ...cols.map((c) => c.list.length)), fs = fsFor(n, 15) - (cols.length >= 3 ? 1 : 0);
+    return (<>
+      <Sub>Per tahun, urut dari nilai terbesar{anyVal ? " · nilai tahun berjalan" : ""}</Sub>
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${cols.length}, minmax(0,1fr))`, columnGap: 16, alignItems: "start", fontSize: fs }}>
+        {cols.map((c) => (
+          <div key={c.yr} style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 900, color: YEAR_COLORS[c.yi], fontSize: 15, paddingBottom: 3 }}>{c.yr}<span style={{ color: SLATE[400], fontWeight: 600, fontSize: 12 }}> · {c.total} brand</span></div>
+            {c.list.map((r, k) => (
+              <div key={r.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, padding: "4px 0", borderTop: `1px solid ${SLATE[100]}` }}>
+                <span style={nameStyle(k === 0 && !r.rest, r.rest)}>{r.name}</span>{r.v > 0 ? <b style={{ whiteSpace: "nowrap", color: SLATE[800] }}>{rp(r.v)}</b> : null}
+              </div>))}
+          </div>))}
+      </div>
+    </>);
+  }
+
+  if (view === "tabel") {
+    const all = [...rows].sort((p, q) => q.tot - p.tot || p.name.localeCompare(q.name));
+    const list = capList(all, (r) => r.tot).map((r) => (r.rest ? { ...r, byYr: Object.fromEntries(prodYrs.map((x) => [x.yr, all.slice(MAXB).reduce((a, q) => a + (q.byYr[x.yr] || 0), 0)])), has: {} } : r));
+    const fs = fsFor(list.length, 15);
+    return (<>
+      <Sub>{all.length} brand · urut dari total 3 tahun · "–" = tidak dipegang tahun itu</Sub>
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `minmax(0,1.4fr) repeat(${prodYrs.length}, minmax(0,1fr))`, alignContent: "start", columnGap: 10, fontSize: fs }}>
+        <span />{prodYrs.map((x) => <span key={x.yr} style={{ textAlign: "right", fontWeight: 900, color: YEAR_COLORS[x.yi], fontSize: 14, paddingBottom: 3 }}>{x.yr}</span>)}
+        {list.map((r, k) => (
+          <React.Fragment key={r.name}>
+            <span style={{ ...nameStyle(k === 0 && !r.rest, r.rest), padding: "4px 0", borderTop: `1px solid ${SLATE[100]}` }}>{r.name}</span>
+            {prodYrs.map((x) => { const v = r.byYr[x.yr]; return <span key={x.yr} style={{ textAlign: "right", padding: "4px 0", borderTop: `1px solid ${SLATE[100]}`, whiteSpace: "nowrap", color: v ? SLATE[800] : SLATE[300], fontWeight: v ? 700 : 400 }}>{v ? rp(v) : r.has[x.yr] ? "✓" : "–"}</span>; })}
+          </React.Fragment>))}
+      </div>
+    </>);
+  }
+
+  // fokus & batang: tahun terakhir, dibanding tahun sebelumnya
+  const cur = rows.filter((r) => r.has[last.yr]).sort((p, q) => (q.byYr[last.yr] || 0) - (p.byYr[last.yr] || 0) || p.name.localeCompare(q.name));
+  const gone = prev ? rows.filter((r) => r.has[prev.yr] && !r.has[last.yr]) : [];
+  const list = capList(cur.map((r) => ({ ...r, v: r.byYr[last.yr] || 0, pv: prev ? r.byYr[prev.yr] || 0 : 0, isNew: prev ? !r.has[prev.yr] : false })), (r) => r.v);
+  const nNew = cur.filter((r) => prev && !r.has[prev.yr]).length;
+  const tag = (r) => {
+    if (r.rest || !prev) return null;
+    if (r.isNew) return <span style={{ fontSize: 11, fontWeight: 800, color: "#fff", background: GREEN, borderRadius: 99, padding: "1px 7px", marginLeft: 6 }}>baru</span>;
+    if (!(r.pv > 0) || !(r.v > 0)) return null;
+    const d = ((r.v - r.pv) / r.pv) * 100;
+    return <span style={{ fontSize: 12, fontWeight: 800, color: d >= 0 ? GREEN : "#DC2626", marginLeft: 6, whiteSpace: "nowrap" }}>{d >= 0 ? "▲" : "▼"} {Math.abs(Math.round(d))}%</span>;
+  };
+  const head = <Sub>{last.yr}: {cur.length} brand{prev ? ` · ${nNew} baru vs ${prev.yr}` : ""}{gone.length ? ` · ${gone.length} tidak dipegang lagi` : ""}</Sub>;
+  const goneLine = gone.length ? <div style={{ fontSize: 13, color: SLATE[500], marginTop: 8, flex: "none" }}>Dipegang {prev.yr}, tidak di {last.yr}: {gone.map((r) => r.name).join(", ")}</div> : null;
+
+  if (view === "batang") {
+    const max = Math.max(1, ...list.map((r) => Math.max(r.v || 0, r.pv || 0)));
+    const fs = fsFor(list.length, 15);
+    return (<>
+      {head}
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0,0.9fr) minmax(0,1.3fr) auto", columnGap: 10, rowGap: 5, alignContent: "start", alignItems: "center", fontSize: fs }}>
+        {list.map((r, k) => (
+          <React.Fragment key={r.name}>
+            <span style={nameStyle(k === 0 && !r.rest, r.rest)}>{r.name}{r.isNew ? tag(r) : null}</span>
+            <div style={{ position: "relative", height: 14 }}>
+              {prev && r.pv > 0 ? <div title={`${prev.yr}: ${rp(r.pv)}`} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(r.pv / max) * 100}%`, border: `1.5px dashed ${SLATE[400]}`, borderRadius: 3 }} /> : null}
+              <div style={{ position: "absolute", left: 0, top: 2, bottom: 2, width: `${((r.v || 0) / max) * 100}%`, background: YEAR_COLORS[last.yi], borderRadius: 3, minWidth: r.v > 0 ? 3 : 0 }} />
+            </div>
+            <b style={{ whiteSpace: "nowrap", color: SLATE[800], textAlign: "right" }}>{r.v > 0 ? rp(r.v) : ""}</b>
+          </React.Fragment>))}
+      </div>
+      {prev ? <div style={{ fontSize: 12.5, color: SLATE[500], marginTop: 6, display: "flex", gap: 14, flex: "none" }}>
+        <span><i style={{ display: "inline-block", width: 12, height: 8, background: YEAR_COLORS[last.yi], borderRadius: 2, marginRight: 4 }} />{last.yr}</span>
+        <span><i style={{ display: "inline-block", width: 12, height: 8, border: `1.5px dashed ${SLATE[400]}`, borderRadius: 2, marginRight: 4 }} />{prev.yr}</span>
+      </div> : null}
+      {goneLine}
+    </>);
+  }
+
+  // fokus (bawaan)
+  const fs = fsFor(list.length, 17);
+  return (<>
+    {head}
+    <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", columnGap: 12, alignContent: "start", fontSize: fs }}>
+      {list.map((r, k) => (
+        <React.Fragment key={r.name}>
+          <span style={{ ...nameStyle(k === 0 && !r.rest, r.rest), padding: "5px 0", borderTop: `1px solid ${SLATE[100]}` }}>{r.name}{tag(r)}</span>
+          <b style={{ whiteSpace: "nowrap", color: SLATE[800], textAlign: "right", padding: "5px 0", borderTop: `1px solid ${SLATE[100]}` }}>{r.v > 0 ? rp(r.v) : ""}</b>
+        </React.Fragment>))}
+    </div>
+    {goneLine}
+  </>);
+}
+
 export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) {
   applyTheme(plantName); // warna identitas per entitas
   if (data.needsPlant) {
@@ -933,18 +1053,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
           {prodYrs.length ? (
             <div style={{ ...card, padding: "14px 20px", display: "flex", flexDirection: "column", minHeight: 0 }}>
               <div style={{ fontSize: 17, fontWeight: 800, color: NAVY, flex: "none" }}>Produk / brand yang dipegang</div>
-              <div style={{ fontSize: 14, color: SLATE[500], marginBottom: 8, flex: "none" }}>Per tahun, sesuai input{prodYrs.some((x) => x.prods.some((pr) => pr.jalan > 0)) ? " · nilai tahun berjalan" : ""}</div>
-              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, paddingRight: 14 }}>
-                {prodYrs.map((x) => (
-                  <div key={x.yr}>
-                    <div style={{ fontSize: 15, fontWeight: 900, color: YEAR_COLORS[x.yi], marginBottom: 4 }}>{x.yr}</div>
-                    {x.prods.map((pr) => (
-                      <div key={pr.name} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: pFs, padding: "2px 0", borderTop: `1px solid ${SLATE[100]}` }}>
-                        <span style={{ color: SLATE[700], minWidth: 0, overflowWrap: "anywhere" }}>{pr.name}</span>
-                        {pr.jalan > 0 ? <b style={{ color: SLATE[800], whiteSpace: "nowrap" }}>{rp(pr.jalan)}</b> : null}
-                      </div>))}
-                  </div>))}
-              </div>
+              <BrandPanel prodYrs={prodYrs} />
             </div>
           ) : null}
         </div>
