@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
+import GpBrandUpload from "./GpBrandUpload";
 
 export default function AccountingTaxForm({ form, setForm }) {
   const [fileName, setFileName] = useState("");
@@ -114,6 +115,9 @@ export default function AccountingTaxForm({ form, setForm }) {
               </button>
             </div>
           </div>
+
+          {/* gross profit per brand (Accounting) */}
+          <GpBrandUpload form={form} setForm={setForm} />
 
           {/* SECTION UPLOAD EXCEL UTAMA */}
           <section className="bg-slate-900 border border-purple-500/40 p-5 rounded-xl space-y-4 shadow-xl">

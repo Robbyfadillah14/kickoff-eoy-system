@@ -8,6 +8,7 @@ import { buildHrSlides } from "./HrSlides.jsx";
 import { buildLogSlides, withLogBackfill, logPanels, logOf } from "./LogSlides.jsx";
 import { buildSarmutSlides, buildTfSlides, withSarmutBackfill, sarmutOf, tfOf } from "./SarmutSlides.jsx";
 import { buildFpSlides, withFpBackfill } from "./FakturPajakSlides.jsx";
+import { buildGpBrandSlides } from "./GpBrandSlides.jsx";
 import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
 import { buildWhySlides } from "./WhySlides.jsx";
@@ -223,6 +224,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     if (d.code === "LOG_WH") (solo ? logSlides : deptSlides).push(...buildSarmutSlides(data, { accent: v5acc, entity: plantName }), ...buildTfSlides(data, { accent: v5acc, entity: plantName }));
     if (d.code === "FIN_AR") (solo ? logSlides : deptSlides).push(...buildArSlides(data, { accent: v5acc, entity: plantName }));
     if (d.code === "ADM_TF") (solo ? logSlides : deptSlides).push(...buildFpSlides(data, { accent: v5acc, entity: plantName })); // sasaran mutu pajak (faktur batal & revisi)
+    if (d.code === "ACCT") (solo ? logSlides : deptSlides).push(...buildGpBrandSlides(data, { accent: v5acc, entity: plantName })); // gross profit per brand
     if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: v5acc, entity: plantName }));
   }
 

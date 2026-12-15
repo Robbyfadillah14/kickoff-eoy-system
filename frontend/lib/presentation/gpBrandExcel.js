@@ -1,0 +1,87 @@
+// lib/presentation/gpBrandExcel.js — baca Excel Accounting "Analisa Gross Profit with Cost Center by Brand".
+// Sumber angka = lembar SAP "Cost Accounting Summary Report" (Cost Center | G/L Acct | Cost Total(LC)),
+// bukan lembar analisa buatan tangan, supaya label brand dan total selalu sesuai SAP.
+//   penjualan   = akun 4010101xx (nilai SAP negatif -> dibalik)
+//   retur       = akun 4010201xx
+//   HPP         = akun 5010101xx kecuali 501010199 (akun tampungan mutasi persediaan, dicatat terpisah)
+//   beban jual  = akun 5010201xx (komisi, iklan, allowance, akomodasi, entertainment, lainnya)
+//   GP          = penjualan − retur − HPP ; GP setelah beban jual = GP − beban jual
+// Murni fungsi: terima matriks teks hasil matrixFrom() di excelImport.js.
+
+import { num, fmtInt, fmtDec } from "./logisticsExcel.js";
+export { fmtInt, fmtDec };
+
+const txt = (v) => String(v ?? "").trim();
+const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const MON = { jan: 1, januari: 1, feb: 2, februari: 2, mar: 3, maret: 3, apr: 4, april: 4, mei: 5, may: 5, jun: 6, juni: 6, jul: 7, juli: 7, agu: 8, agustus: 8, aug: 8, sep: 9, september: 9, okt: 10, oktober: 10, oct: 10, nov: 11, november: 11, des: 12, desember: 12, dec: 12 };
+const MONTH_LABEL = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+/** "per Nov 2026" dari nama file / judul */
+function periodOf(s) {
+  const m = String(s || "").match(/per[\s_-]+([A-Za-z]+)[\s_-]+(20\d\d)/i);
+  if (!m) { const y = String(s || "").match(/20\d\d/); return y ? { year: Number(y[0]), month: null } : null; }
+  return { year: Number(m[2]), month: MON[m[1].toLowerCase()] || null };
+}
+
+/** "Rp 34,61 M" / "Rp 784,2 jt" */
+export function rpShort(n) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  const a = Math.abs(n), s = n < 0 ? "−" : "";
+  if (a >= 1e9) return `${s}Rp ${fmtDec(a / 1e9, 2)} M`;
+  if (a >= 1e6) return `${s}Rp ${fmtDec(a / 1e6, 1)} jt`;
+  return `${s}Rp ${fmtInt(a)}`;
+}
+
+function parseSap(m) {
+  let hr = -1, c = {};
+  for (let r = 0; r < Math.min(m.length, 15); r++) {
+    const row = (m[r] || []).map(norm);
+    const cc = row.findIndex((x) => x === "costcenter"), gl = row.findIndex((x) => x.startsWith("glacct")), amt = row.findIndex((x) => x.startsWith("costtotal"));
+    if (cc >= 0 && gl >= 0 && amt >= 0) { hr = r; c = { cc, gl, amt }; break; }
+  }
+  if (hr < 0) return null;
+  const brands = [];
+  let cur = null;
+  for (let r = hr + 1; r < m.length; r++) {
+    const row = m[r] || [];
+    const ccName = txt(row[c.cc]), gl = txt(row[c.gl]), v = num(txt(row[c.amt]));
+    if (ccName) {
+      const [code, ...rest] = ccName.split(" - ");
+      cur = { code: code.trim(), name: (rest.join(" - ") || code).trim(), sales: 0, retur: 0, hpp: 0, mutasi: 0, selling: 0, sellingBy: {}, accounts: [], row: r + 1 };
+      brands.push(cur);
+    }
+    if (!cur || !gl || v == null) continue;
+    const acct = gl.split(" - ")[0].replace(/\D/g, ""), label = gl.split(" - ").slice(1).join(" - ").trim() || gl;
+    cur.accounts.push({ acct, label, v, row: r + 1 });
+    if (acct.startsWith("40101")) cur.sales += -v;
+    else if (acct.startsWith("4010201")) cur.retur += Math.abs(v);
+    else if (acct === "501010199") cur.mutasi += v;
+    else if (acct.startsWith("50101")) cur.hpp += v;
+    else if (acct.startsWith("5010201")) { cur.selling += v; cur.sellingBy[label] = (cur.sellingBy[label] || 0) + v; }
+  }
+  return brands;
+}
+
+/** hasil: { kind:"gpBrand", file, year, month, monthLabel, brands:[...], total:{...}, warnings } */
+export function parseGpBrandSheets(sheets, { fileName = "" } = {}) {
+  let brands = null, sheetName = "";
+  for (const s of sheets || []) { const b = parseSap(s.matrix || []); if (b && b.length) { brands = b; sheetName = s.name; break; } }
+  if (!brands) return null;
+  const per = periodOf(fileName) || periodOf(sheets.map((s) => s.name).join(" "));
+  const list = brands.map((b) => {
+    const net = b.sales - b.retur, gp = net - b.hpp, after = gp - b.selling;
+    return { ...b, net, gp, margin: net > 0 ? (gp / net) * 100 : null, after, afterMargin: net > 0 ? (after / net) * 100 : null };
+  });
+  const active = list.filter((b) => b.net !== 0 || b.hpp !== 0);
+  const sum = (k) => active.reduce((s, b) => s + b[k], 0);
+  const total = { net: sum("net"), hpp: sum("hpp"), gp: sum("gp"), selling: list.reduce((s, b) => s + b.selling, 0), retur: sum("retur") };
+  total.after = total.gp - total.selling;
+  total.margin = total.net ? (total.gp / total.net) * 100 : null;
+  total.afterMargin = total.net ? (total.after / total.net) * 100 : null;
+  const warnings = [];
+  const onlyCost = list.filter((b) => b.net === 0 && b.selling > 0);
+  if (onlyCost.length) warnings.push(`Ada beban penjualan tanpa penjualan: ${onlyCost.map((b) => `${b.name} (${rpShort(b.selling)})`).join(", ")}. Tetap dihitung di total beban penjualan.`);
+  const heavy = active.filter((b) => b.gp > 0 && b.selling > b.gp * 0.5);
+  if (heavy.length) warnings.push(`Beban penjualan lebih dari separuh GP: ${heavy.map((b) => `${b.name} (beban ${rpShort(b.selling)} dari GP ${rpShort(b.gp)})`).join("; ")}. Margin GP brand ini terlihat tinggi, tetapi sisa setelah beban penjualan jauh lebih kecil.`);
+  return { kind: "gpBrand", file: fileName, sheet: sheetName, year: per?.year ?? null, month: per?.month ?? null, monthLabel: per?.month ? MONTH_LABEL[per.month] : "", brands: active.sort((a, b) => b.gp - a.gp), others: list.filter((b) => !(b.net !== 0 || b.hpp !== 0)), total, warnings };
+}
