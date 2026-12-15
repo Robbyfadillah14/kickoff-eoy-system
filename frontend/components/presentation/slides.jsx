@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { BRAND, phaseColor, statusOf } from "../../lib/presentation/theme.js";
 
 export const Glass = ({ children, style, accent }) => (
@@ -274,31 +274,60 @@ export function JourneySlide({ columns: allColumns }) {
 
 /** 2027 — outlook & inovasi, per departemen (bukan satu teks campuran) */
 const uniq = (arr) => { const seen = new Set(); return arr.map((x) => String(x ?? "").replace(/\s+/g, " ").trim()).filter((x) => { const k = x.toLowerCase(); if (!x || seen.has(k)) return false; seen.add(k); return true; }); };
+/**
+ * Kotak yang mengecilkan huruf sampai isinya muat (diukur, bukan ditebak dari jumlah huruf).
+ * sig = penanda isi; bila isi berubah ukuran mulai lagi dari max.
+ */
+export function FitBox({ max, min = 11, sig, children, style }) {
+  const outer = useRef(null), inner = useRef(null);
+  const [fs, setFs] = useState(max);
+  useLayoutEffect(() => { setFs(max); }, [max, sig]);
+  useLayoutEffect(() => {
+    const o = outer.current, i = inner.current;
+    if (o && i && i.scrollHeight > o.clientHeight + 1 && fs > min) setFs((f) => Math.max(min, f - 1));
+  });
+  return (
+    <div ref={outer} style={{ height: "100%", minHeight: 0, overflow: "hidden", ...style }}>
+      <div ref={inner} style={{ fontSize: fs }}>{children}</div>
+    </div>
+  );
+}
+
 export function FutureSlide({ outlooks, wins: winsIn = [], risks: risksIn = [], hint }) {
   const col = phaseColor("Future");
   const wins = uniq(winsIn), risks = uniq(risksIn);
+  const shown = outlooks.slice(0, 8), many = shown.length > 4;
+  // ukuran awal (terbesar); FitBox yang mengecilkan bila tidak muat
+  const startFs = (() => { if (many) return 16; if (shown.length === 1) return 36; return shown.length === 2 ? 30 : 24; })();
+  const sig = JSON.stringify([shown.map((o) => o.value), wins, risks]);
   return (
     <div>
       <SlideHead eyebrow="Tahun 2027" title="Harapan & inovasi ke depan" color={col} />
-      <div style={{ display: "grid", gridTemplateColumns: outlooks.length && (wins.length || risks.length) ? "1.5fr 1fr" : "1fr", gap: 20 }}>
-        {outlooks.length ? <div style={{ display: "grid", gap: 14, alignContent: "start", gridTemplateColumns: outlooks.length > 4 ? "1fr 1fr" : "1fr" }}>
-          {outlooks.length
-            ? outlooks.slice(0, 8).map((o) => (
-                <Glass key={o.code + o.key} accent={col} style={{ padding: outlooks.length > 4 ? "14px 20px" : "26px 34px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: outlooks.length && (wins.length || risks.length) ? "1.5fr 1fr" : "1fr", gap: 20, minHeight: 0, gridTemplateRows: "minmax(0, 1fr)" }}>
+        {outlooks.length ? (
+          <FitBox max={startFs} min={11} sig={sig}>
+            <div style={{ display: "grid", gap: 14, alignContent: "start", gridTemplateColumns: many ? "1fr 1fr" : "1fr" }}>
+              {shown.map((o) => (
+                <Glass key={o.code + o.key} accent={col} style={{ padding: many ? "14px 20px" : "22px 30px" }}>
                   <span aria-hidden style={{ position: "absolute", right: 26, top: -2, fontSize: 110, fontWeight: 900, color: col, opacity: 0.22, lineHeight: 1 }}>”</span>
                   <div style={{ fontSize: 13, letterSpacing: 3, color: col, fontWeight: 800 }}>{o.name.toUpperCase()}</div>
-                  <div style={{ marginTop: 10, whiteSpace: "pre-line", fontSize: (() => { const L = String(o.value).length; if (outlooks.length > 4) return L > 260 ? 13 : 16; const one = outlooks.length === 1; if (L > 900) return one ? 18 : 15; if (L > 600) return one ? 20 : 16; if (L > 300) return one ? 23 : 18; if (L > 160) return outlooks.length <= 2 ? 26 : 20; return outlooks.length <= 2 ? 36 : 25; })(), lineHeight: 1.4 }}>{String(o.value)}</div>
-                </Glass>))
-            : null}
-        </div> : null}
-        {(wins.length || risks.length) ? <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
-          {wins.length ? <Glass><Eyebrow color={BRAND.emerald}>Peluang</Eyebrow>
-            <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{wins.map((w, k) => <li key={k}>{w}</li>)}</ul>
-          </Glass> : null}
-          {risks.length ? <Glass><Eyebrow color={BRAND.warn}>Tantangan</Eyebrow>
-            <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: 8, fontSize: 18 }}>{risks.map((w, k) => <li key={k}>{w}</li>)}</ul>
-          </Glass> : null}
-        </div> : null}
+                  <div style={{ marginTop: 10, whiteSpace: "pre-line", lineHeight: 1.4 }}>{String(o.value)}</div>
+                </Glass>))}
+            </div>
+          </FitBox>
+        ) : null}
+        {(wins.length || risks.length) ? (
+          <FitBox max={18} min={11} sig={sig}>
+            <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
+              {wins.length ? <Glass><Eyebrow color={BRAND.emerald}>Peluang</Eyebrow>
+                <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: "0.4em 22px", gridTemplateColumns: wins.length > 7 ? "1fr 1fr" : "1fr" }}>{wins.map((w, k) => <li key={k}>{w}</li>)}</ul>
+              </Glass> : null}
+              {risks.length ? <Glass><Eyebrow color={BRAND.warn}>Tantangan</Eyebrow>
+                <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "grid", gap: "0.4em 22px", gridTemplateColumns: risks.length > 7 ? "1fr 1fr" : "1fr" }}>{risks.map((w, k) => <li key={k}>{w}</li>)}</ul>
+              </Glass> : null}
+            </div>
+          </FitBox>
+        ) : null}
       </div>
     </div>
   );
