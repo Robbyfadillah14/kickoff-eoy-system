@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { SlideHead, Glass, IconBubble, Sparkline, Insight, fitSize } from "./slides.jsx";
 import { BRAND, formatRupiah } from "../../lib/presentation/index.js";
 import { fmtPct, fmtInt } from "../../lib/presentation/hrExcel.js";
+import { INK, MUTE, GOOD as V5_GOOD, BAD as V5_BAD, clamp, V5Frame, col, colHead, Ladder, Big, hairRow } from "./V5Kit.jsx";
 
 /**
  * Slide HRD & MR dari data hasil upload Excel (form.hrData): poin penting, tren bulanan, riwayat beberapa tahun.
@@ -124,6 +125,20 @@ export function HrDetailContent({ kind, ds }) {
         <Tbl align={["left", R, R, R, R]} head={["Jenis pelatihan", "Rencana", "Actual", "Hasil", "Baris Excel"]}
           rows={ds.items.map((x) => [x.name, fmtInt(x.plan), fmtInt(x.actual), x.pct == null ? "-" : `${fmtPct(x.pct, 0)}%`, <span key="r" style={{ color: BRAND.muted }}>{x.row}</span>])}
           foot={["Total", fmtInt(ds.plan), fmtInt(ds.actual), `${fmtPct(ds.pct, 0)}%`, ""]} />
+      </Block>
+      <Warnings list={ds.warnings} />
+    </>);
+  }
+  if (kind === "csr") {
+    return (<>
+      <Source ds={ds} showYear />{how}
+      <Block title="Rincian per baris">
+        <Tbl align={["left", "left", R, R, R, R]} head={["Bulan", "Keterangan", "Denda masuk", "Dana keluar", "Saldo", "Baris Excel"]}
+          rows={[
+            ["", ds.openingLabel, "", "", `Rp${fmtInt(ds.opening)}`, ""],
+            ...ds.entries.map((x) => [x.mLabel, x.label, x.inn ? `Rp${fmtInt(x.inn)}` : "-", x.out ? <b key="o" style={{ color: BAD }}>Rp{fmtInt(x.out)}</b> : "-", x.saldo != null ? `Rp${fmtInt(x.saldo)}` : "-", <span key="r" style={{ color: BRAND.muted }}>{x.row}</span>]),
+          ]}
+          foot={["Total", "", `Rp${fmtInt(ds.totalIn)}`, `Rp${fmtInt(ds.totalOut)}`, `Rp${fmtInt(ds.closing)}`, ""]} />
       </Block>
       <Warnings list={ds.warnings} />
     </>);
@@ -375,6 +390,73 @@ function HrHistorySlide({ snap, accent }) {
   );
 }
 
+/* ------------------------------------------------------------------ slide 4: dana CSR karyawan (gaya v5 operasional) */
+
+const jt = (v) => `Rp ${(v / 1e6).toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Jt`;
+const V5_OLD = ["#94a3b8", "#F5B83D"];
+const ladderOf = (ys, by, pick) => ({ kind: "count", dir: null, target: null, targetLabel: "", cells: Object.fromEntries(ys.map((y) => [y, { value: pick(by[y].csr), met: null, display: jt(pick(by[y].csr)) }])) });
+
+function HrCsrSlide({ snap, accent, entity }) {
+  const [open, setOpen] = useState(false);
+  const ys = snap.years("csr");
+  const ly = ys[ys.length - 1], L = snap.by[ly].csr;
+  const missing = YEARS.filter((y) => !ys.includes(y));
+  const sty = (i) => { const back = ys.length - 1 - i; return back === 0 ? accent : V5_OLD[Math.max(0, 1 - (back - 1))] || "#94a3b8"; };
+  const series = ys.map((y, i) => ({ name: String(y), color: sty(i), showValues: ys.length === 1, values: snap.by[y].csr.months.map((m) => (m.has ? m.inn : null)) }));
+  const filled = L.months.filter((m) => m.has);
+  const top = filled.length ? filled.reduce((a, m) => (m.inn > a.inn ? m : a), filled[0]) : null;
+  const low = filled.length ? filled.reduce((a, m) => (m.inn < a.inn ? m : a), filled[0]) : null;
+  const avg = filled.length ? L.totalIn / filled.length : 0;
+  const head = `Dana CSR per akhir ${ly} ${jt(L.closing)}, bertambah ${jt(L.closing - L.opening)} dari ${L.openingLabel.toLowerCase()}${L.totalOut ? `; ${jt(L.totalOut)} sudah dipakai` : "; belum ada dana yang dipakai"}.`;
+  const usesAll = ys.flatMap((y) => snap.by[y].csr.uses.map((u) => ({ y, ...u })));
+  return (
+    <V5Frame accent={accent} sub="HR & MR · dana CSR karyawan (terkumpul dari denda)" entity={entity} head={head} cols="0.95fr 1.55fr 0.85fr"
+      foot={<div style={{ ...hairRow, padding: "10px 0 0", fontSize: 14, color: MUTE }}>Saldo akhir = saldo awal + denda masuk − dana keluar, dihitung ulang dari tiap baris file.{missing.length ? ` File CSR ${missing.join(" & ")} belum diunggah.` : ""}</div>}>
+      <PrintCss />
+      <div style={col(0, 3)}>
+        {colHead("Saldo akhir", `per ${["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"][filled.length ? filled[filled.length - 1].m : 12]} ${ly}`, <InfoBtn onClick={() => setOpen(true)} color={accent} />)}
+        <Big size={64}>{jt(L.closing)}</Big>
+        <div style={{ fontSize: 14, color: MUTE, margin: "8px 0 16px", lineHeight: 1.5 }}>
+          {L.openingLabel} {jt(L.opening)}<br /><span style={{ color: V5_GOOD, fontWeight: 700 }}>+ denda {jt(L.totalIn)}</span> · <span style={{ color: L.totalOut ? V5_BAD : MUTE, fontWeight: 700 }}>− keluar {L.totalOut ? jt(L.totalOut) : "Rp 0"}</span>
+        </div>
+        {ys.length > 1 ? (<>
+          <div style={{ fontSize: 13, color: MUTE, marginBottom: 8 }}>Saldo akhir per tahun</div>
+          <Ladder row={ladderOf(ys, snap.by, (d) => d.closing)} years={ys} vw={92} />
+          <div style={{ fontSize: 13, color: MUTE, margin: "16px 0 8px" }}>Denda masuk per tahun</div>
+          <Ladder row={ladderOf(ys, snap.by, (d) => d.totalIn)} years={ys} vw={92} />
+        </>) : (
+          <Ladder row={{ kind: "count", dir: null, target: null, targetLabel: "", cells: { [ly - 1]: { value: L.opening, met: null, display: jt(L.opening) }, [ly]: { value: L.closing, met: null, display: jt(L.closing) } } }} years={[ly - 1, ly]} vw={92} />
+        )}
+      </div>
+      <div style={col(1, 3)}>
+        {colHead("Denda masuk per bulan", `Rp juta · rata-rata ${ly} ${jt(avg)}/bulan`)}
+        <BarChart h={ys.length > 1 ? 262 : 300} w={620} labels={MONTHS} series={series} fmtTick={(v) => (v / 1e6).toFixed(1).replace(".", ",")} fmtVal={(v) => (v / 1e6).toFixed(1).replace(".", ",")} />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: 13, color: MUTE, marginTop: 8 }}>
+          {ys.map((y, i) => <span key={y} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 8, background: sty(i), display: "inline-block", borderRadius: 1 }} />{y}</span>)}
+          {top && <span style={{ marginLeft: "auto" }}>{ly}: tertinggi <b style={{ color: INK }}>{top.label} {jt(top.inn)}</b>, terendah <b style={{ color: INK }}>{low.label} {jt(low.inn)}</b></span>}
+        </div>
+      </div>
+      <div style={col(2, 3)}>
+        {colHead("Penggunaan dana", usesAll.length ? `${usesAll.length} kali sejak ${ys[0]}` : "kolom Kredit")}
+        {usesAll.length ? (
+          <div style={{ display: "grid", fontSize: 15 }}>
+            {usesAll.slice(-7).reverse().map((u) => (
+              <div key={`${u.y}-${u.row}`} style={{ ...hairRow, padding: "8px 0" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}><span style={{ color: MUTE, width: 58, flex: "none" }}>{u.mLabel} {String(u.y).slice(2)}</span><b style={{ color: V5_BAD, marginLeft: "auto", whiteSpace: "nowrap" }}>{jt(u.out)}</b></div>
+                <div style={{ ...clamp(2), lineHeight: 1.3, marginTop: 2 }}>{u.label}</div>
+              </div>))}
+            {usesAll.length > 7 && <div style={{ fontSize: 13, color: MUTE, paddingTop: 6 }}>+{usesAll.length - 7} lainnya, lihat ⓘ</div>}
+          </div>
+        ) : <div style={{ ...hairRow, paddingTop: 10, fontSize: 15, color: MUTE, lineHeight: 1.5 }}>Belum ada dana yang dipakai{ys.length > 1 ? ` sejak ${ys[0]}` : ` di ${ly}`}. Seluruh denda masih tersimpan sebagai saldo.</div>}
+      </div>
+      {open && (
+        <DetailPopup title="Dana CSR karyawan" sub="Rincian per baris dari file Excel" onClose={() => setOpen(false)}>
+          {[...ys].reverse().map((y) => <Block key={y} title={String(y)}><HrDetailContent kind="csr" ds={snap.by[y].csr} /></Block>)}
+        </DetailPopup>)}
+    </V5Frame>
+  );
+}
+
 /* ------------------------------------------------------------------ pintu masuk dari KpiDeck */
 
 /** [] bila belum ada data hasil upload Excel HR. Dipanggil KpiDeck tepat setelah slide matriks HRD & MR. */
@@ -387,5 +469,6 @@ export function buildHrSlides(data, cfg = {}) {
   if (hasKey || hasHist) out.push({ id: "hr-key", label: "HRD · Poin penting", node: <HrKeySlide snap={snap} accent={accent} /> });
   if (snap.years("late").length || snap.years("absence").length) out.push({ id: "hr-monthly", label: "HRD · Tren bulanan", node: <HrMonthlySlide snap={snap} accent={accent} /> });
   if (hasHist) out.push({ id: "hr-history", label: "HRD · Riwayat", node: <HrHistorySlide snap={snap} accent={accent} /> });
+  if (snap.years("csr").length) out.push({ id: "hr-csr", label: "HRD · Dana CSR", node: <HrCsrSlide snap={snap} accent={cfg.v5accent || accent} entity={cfg.entity || ""} /> });
   return out;
 }

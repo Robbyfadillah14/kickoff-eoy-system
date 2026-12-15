@@ -10,8 +10,9 @@ const TYPE_META = {
   absence: { title: "Ketidakhadiran Karyawan", icon: "🗓️" },
   training: { title: "Pelatihan Terprogram", icon: "🎓" },
   history: { title: "Review Beberapa Tahun", icon: "📊" },
+  csr: { title: "Dana CSR Karyawan", icon: "🤝" },
 };
-const SLOT = { LATE: "late", ABSENCE: "absence", TRAINING: "training", HISTORY: "history" };
+const SLOT = { LATE: "late", ABSENCE: "absence", TRAINING: "training", HISTORY: "history", CSR: "csr" };
 
 /* ------------------------------------------------------------------ penjelasan cara kerja */
 function HowItWorks() {
@@ -32,8 +33,8 @@ function HowItWorks() {
 
           <ol className="space-y-2.5">
             {[
-              ["Siapkan file Excel biasa", "Tidak perlu mengubah format. Bisa rekap keterlambatan, ketidakhadiran, pelatihan, atau review beberapa tahun. Satu file = satu tahun. Boleh pilih beberapa file sekaligus."],
-              ["Klik “Pilih & Upload File”", "Sistem mengenali jenis file dari judul kolomnya (mis. “Jumlah Datang telat”, “alpa / cuti / sakit”, “Rencana / Actual Pelatihan”), bukan dari nama file."],
+              ["Siapkan file Excel biasa", "Tidak perlu mengubah format. Bisa rekap keterlambatan, ketidakhadiran, pelatihan, review beberapa tahun, atau tanda terima dana CSR. Satu file = satu tahun. Boleh pilih beberapa file sekaligus."],
+              ["Klik “Pilih & Upload File”", "Sistem mengenali jenis file dari judul kolomnya (mis. “Jumlah Datang telat”, “alpa / cuti / sakit”, “Rencana / Actual Pelatihan”, “Denda / Kredit / Saldo” untuk CSR), bukan dari nama file."],
               ["Periksa kartu hasil di bawahnya", "Tiap file jadi satu kartu berisi hasil dan keterangan tercapai / belum tercapai. Klik “Lihat perhitungan” untuk melihat rincian per bulan, lalu cocokkan dengan Excel Anda."],
               ["Simpan laporan seperti biasa", "Hasil otomatis masuk ke kolom KPI (lihat tab Input Manual) dan ke slide HRD & MR. Kalau ada angka yang ingin diubah, ubah di sana lalu simpan."],
             ].map(([t, d], i) => (
@@ -50,6 +51,7 @@ function HowItWorks() {
               <li><b className="text-slate-200">Keterlambatan</b> = total kejadian datang telat ÷ total (jumlah karyawan × hari kerja). Target maksimal 2%.</li>
               <li><b className="text-slate-200">Ketidakhadiran</b> = mengikuti rumus di Excel Anda (dibaca dari kolom Rata-Rata). Pada file contoh: alpa + sakit, <b>cuti tidak dihitung</b>. Target maksimal 1%.</li>
               <li><b className="text-slate-200">Pelatihan</b> = pelatihan terlaksana ÷ pelatihan yang direncanakan. Target 100%.</li>
+              <li><b className="text-slate-200">Dana CSR</b> = saldo awal (baris “Saldo tahun lalu”) + total denda masuk − total kredit (dana keluar). Satu file = satu tahun; unggah di laporan tahun yang sesuai.</li>
               <li>Hasil tahunan dihitung dari <b>total dibagi total</b>, bukan rata-rata dari rata-rata bulanan, jadi bulan dengan hari kerja lebih banyak punya bobot lebih besar.</li>
             </ul>
           </div>
@@ -117,6 +119,20 @@ function DatasetCard({ kind, ds }) {
         </div>
       )}
 
+      {kind === "csr" && (
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+          <div>
+            <div className="text-3xl font-black text-white leading-none">Rp{fmtInt(ds.closing)}</div>
+            <div className="text-[10px] text-slate-500 mt-1">saldo akhir {ds.year || ""}</div>
+          </div>
+          <div className="text-[11px] text-slate-400 space-y-0.5">
+            <div>{ds.openingLabel}: Rp{fmtInt(ds.opening)}</div>
+            <div className="text-emerald-300">+ denda masuk Rp{fmtInt(ds.totalIn)}</div>
+            <div className={ds.totalOut ? "text-rose-300" : ""}>− dana keluar Rp{fmtInt(ds.totalOut)}{ds.uses.length ? ` (${ds.uses.length}×)` : ""}</div>
+          </div>
+        </div>
+      )}
+
       <Warn list={ds.warnings} />
 
       <button type="button" onClick={() => setDetail(!detail)} className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">
@@ -156,6 +172,17 @@ function DatasetCard({ kind, ds }) {
               </table>
             )}
 
+            {kind === "csr" && (
+              <table className="w-full text-[11px] font-mono text-slate-300">
+                <thead><tr className="bg-slate-900 text-slate-400 border-b border-slate-800"><Th>Bulan</Th><Th>Keterangan</Th><Th right>Denda</Th><Th right>Kredit</Th><Th right>Saldo</Th><Th right>Baris Excel</Th></tr></thead>
+                <tbody>
+                  <tr className="border-b border-slate-900"><Td></Td><Td>{ds.openingLabel}</Td><Td right></Td><Td right></Td><Td right>{fmtInt(ds.opening)}</Td><Td right></Td></tr>
+                  {ds.entries.map((x) => <tr key={x.row} className="border-b border-slate-900"><Td>{x.mLabel}</Td><Td>{x.label}</Td><Td right>{x.inn ? fmtInt(x.inn) : "-"}</Td><Td right cls={x.out ? "text-rose-300" : ""}>{x.out ? fmtInt(x.out) : "-"}</Td><Td right>{x.saldo != null ? fmtInt(x.saldo) : "-"}</Td><Td right cls="text-slate-500">{x.row}</Td></tr>)}
+                </tbody>
+                <tfoot><tr className="bg-slate-900 text-white font-bold"><Td>Total</Td><Td></Td><Td right>{fmtInt(ds.totalIn)}</Td><Td right>{fmtInt(ds.totalOut)}</Td><Td right>{fmtInt(ds.closing)}</Td><Td right></Td></tr></tfoot>
+              </table>
+            )}
+
             {kind === "history" && (
               <table className="w-full text-[11px] font-mono text-slate-300">
                 <thead><tr className="bg-slate-900 text-slate-400 border-b border-slate-800"><Th>Keterangan</Th><Th right>Target</Th>{ds.years.map((y) => <Th key={y} right>{y}</Th>)}</tr></thead>
@@ -192,7 +219,7 @@ export default function HrMrForm({ form, setForm }) {
 
   const rows = form.salesPerformances || [];
   const hr = form.hrData || {};
-  const hasHr = !!(hr.late || hr.absence || hr.training || hr.history);
+  const hasHr = !!(hr.late || hr.absence || hr.training || hr.history || hr.csr);
   const cross = crossCheck(hr);
 
   // Upload rekap HR (beberapa file sekaligus). Jenis file dikenali dari judul kolom; angka tahunan dihitung ulang dari data bulanan.
@@ -329,7 +356,7 @@ export default function HrMrForm({ form, setForm }) {
                 {cross.length > 0 && (
                   <Warn list={[`Data karyawan / hari kerja berbeda antara file keterlambatan dan ketidakhadiran: ${cross.slice(0, 4).join("; ")}${cross.length > 4 ? `; dan ${cross.length - 4} lainnya` : ""}. Masing-masing file memakai pembagi dari file-nya sendiri. Mohon samakan di Excel bila memang seharusnya sama.`]} />
                 )}
-                {["late", "absence", "training", "history"].map((k) => hr[k] && <DatasetCard key={k} kind={k} ds={hr[k]} />)}
+                {["late", "absence", "training", "history", "csr"].map((k) => hr[k] && <DatasetCard key={k} kind={k} ds={hr[k]} />)}
               </div>
             ) : (
               <div className="border-2 border-dashed border-slate-800 rounded-xl p-8 text-center space-y-2 bg-slate-950/40">

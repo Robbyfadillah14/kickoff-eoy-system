@@ -317,6 +317,82 @@ function historyDataset(m, { fileName }) {
   return { type: "HISTORY", file: fileName, headerRow: h + 1, years, metrics, warnings, explain: ["Rekap beberapa tahun dibaca apa adanya dari file. Persen disamakan satuannya (0,02 → 2%; '0,02%' → 0,02%)."] };
 }
 
+/* ------------------------------------------------- dana CSR (tanda terima) */
+
+/** bulan dari teks keterangan ("Denda Januari 2024") atau tanggal ("31-Jan-24", "1/31/24", "2024-01-31") */
+function monthFromText(v) {
+  const s = txt(v);
+  if (!s) return 0;
+  for (const w of s.toLowerCase().split(/[^a-z]+/)) if (w && MONTHS[w]) return MONTHS[w];
+  const p = s.split(/[\/.\-\s]+/).map((x) => Number(x)).filter((x) => Number.isFinite(x));
+  if (p.length < 3) return 0;
+  if (p[0] > 31) return p[1] >= 1 && p[1] <= 12 ? p[1] : 0; // 2024-01-31
+  if (p[0] > 12) return p[1] >= 1 && p[1] <= 12 ? p[1] : 0; // 31/01/2024
+  return p[0] >= 1 && p[0] <= 12 ? p[0] : 0; // 1/31/24 (format bawaan Excel)
+}
+
+/**
+ * Buku dana CSR: kolom Keterangan, Denda (dana masuk), Kredit (dana keluar), Saldo.
+ * Baris "Saldo 20xx" = saldo awal; baris TOTAL dilewati. Saldo akhir dihitung ulang = awal + masuk − keluar.
+ */
+function csrDataset(m, { fileName, defaultYear }) {
+  let h = -1, c = {};
+  for (let i = 0; i < Math.min(m.length, 30); i++) {
+    const n = (m[i] || []).map(norm);
+    const f = (fn) => n.findIndex(fn);
+    const cc = {
+      ket: f((x) => x.includes("keterangan") || x.includes("uraian")),
+      inn: f((x) => x.includes("denda") || x === "debit" || x.includes("masuk") || x.includes("pemasukan")),
+      out: f((x) => x === "kredit" || x === "credit" || x.includes("keluar") || x.includes("pengeluaran") || x.includes("penggunaan")),
+      saldo: f((x) => x.includes("saldo")),
+      date: f((x) => x === "bulan" || x.includes("tanggal") || x === "tgl"),
+    };
+    if (cc.ket >= 0 && cc.inn >= 0 && cc.saldo >= 0) { h = i; c = cc; break; }
+  }
+  if (h < 0) return null;
+  const title = m.slice(0, h).flat().map(txt).join(" ");
+  const isCsr = /csr/i.test(title) || /csr/i.test(fileName || "");
+  if (!isCsr && c.out < 0) return null; // tabel denda biasa tanpa kolom kredit: bukan buku dana
+
+  const val = (r, k) => (c[k] >= 0 ? money(r[c[k]]) : null);
+  const warnings = [], entries = [];
+  let opening = null, openingLabel = "", excelTotal = null;
+  for (let i = h + 1; i < m.length; i++) {
+    const r = m[i] || [];
+    const ket = txt(r[c.ket]);
+    const first = txt(r.find((x) => txt(x) !== ""));
+    if (norm(first).startsWith("total") || norm(ket).startsWith("total")) { excelTotal = { inn: val(r, "inn"), out: val(r, "out"), saldo: val(r, "saldo") }; continue; }
+    const inn = val(r, "inn") || 0, out = val(r, "out") || 0, saldo = val(r, "saldo");
+    if (!ket && !inn && !out) continue;
+    if (opening == null && !entries.length && /^saldo/i.test(ket)) { opening = saldo ?? inn; openingLabel = ket; continue; }
+    const mo = monthFromText(ket) || (c.date >= 0 ? monthFromText(r[c.date]) : 0);
+    entries.push({ label: ket || "-", m: mo, mLabel: MONTH_LABEL[mo] || "-", date: c.date >= 0 ? txt(r[c.date]) : "", inn, out, saldo, row: i + 1 });
+  }
+  if (!entries.length) return null;
+  const { year, source } = detectYear(fileName, m, h, defaultYear);
+  const totIn = entries.reduce((a, x) => a + x.inn, 0), totOut = entries.reduce((a, x) => a + x.out, 0);
+  const start = opening || 0, end = start + totIn - totOut;
+  const months = Array.from({ length: 12 }, (_, k) => ({ m: k + 1, label: MONTH_LABEL[k + 1], inn: 0, out: 0, has: false }));
+  for (const e of entries) if (e.m) { const x = months[e.m - 1]; x.inn += e.inn; x.out += e.out; x.has = true; }
+  const lastSaldo = [...entries].reverse().find((e) => e.saldo != null)?.saldo ?? null;
+  if (opening == null) warnings.push("Baris saldo awal (mis. “Saldo 2023”) tidak ditemukan. Saldo awal dianggap Rp0.");
+  if (lastSaldo != null && Math.abs(lastSaldo - end) > 1) warnings.push(`Saldo terakhir di Excel (Rp${fmtInt(lastSaldo)}) berbeda dari hitungan ulang (Rp${fmtInt(end)}). Sistem memakai hitungan ulang.`);
+  if (excelTotal?.inn != null && Math.abs(excelTotal.inn - totIn) > 1) warnings.push(`Baris TOTAL denda di Excel (Rp${fmtInt(excelTotal.inn)}) tidak sama dengan jumlah barisnya (Rp${fmtInt(totIn)}).`);
+  const noMonth = entries.filter((e) => !e.m);
+  if (noMonth.length) warnings.push(`${noMonth.length} baris tidak terbaca bulannya (${noMonth.map((e) => `baris ${e.row}`).join(", ")}). Tetap dihitung di total.`);
+  const outs = entries.filter((e) => e.out > 0);
+  return {
+    type: "CSR", file: fileName, headerRow: h + 1, year, yearSource: source,
+    opening: start, openingLabel: openingLabel || "Saldo awal", totalIn: totIn, totalOut: totOut, closing: end,
+    entries, months, uses: outs, warnings,
+    explain: [
+      "Dana CSR karyawan dikumpulkan dari denda karyawan (kolom Denda) dan dipakai lewat kolom Kredit.",
+      `Saldo akhir = ${openingLabel || "saldo awal"} + total denda masuk − total dana keluar = Rp${fmtInt(start)} + Rp${fmtInt(totIn)} − Rp${fmtInt(totOut)} = Rp${fmtInt(end)}.`,
+      outs.length ? `Dana keluar ${outs.length}× sepanjang ${year || "tahun ini"}.` : `Belum ada dana keluar sepanjang ${year || "tahun ini"} (kolom Kredit kosong).`,
+    ],
+  };
+}
+
 /* ------------------------------------------------------------------- pintu */
 
 /**
@@ -328,14 +404,14 @@ export function parseHrSheets(sheets, { fileName = "", defaultYear = null } = {}
   for (const sh of sheets || []) {
     const m = (sh.matrix || []).map((r) => (Array.isArray(r) ? r : []));
     const opts = { fileName, defaultYear };
-    const ds = historyDataset(m, opts) || trainingDataset(m, opts) || monthlyDataset(m, opts);
+    const ds = historyDataset(m, opts) || csrDataset(m, opts) || trainingDataset(m, opts) || monthlyDataset(m, opts);
     if (ds) out.push({ ...ds, sheet: sh.name });
   }
   return out;
 }
 
 /** hasil per jenis disimpan di form.hrData: { late, absence, training, history } — jenis yang sama ditimpa */
-const SLOT = { LATE: "late", ABSENCE: "absence", TRAINING: "training", HISTORY: "history" };
+const SLOT = { LATE: "late", ABSENCE: "absence", TRAINING: "training", HISTORY: "history", CSR: "csr" };
 export function mergeHrData(prev, datasets) {
   const next = { ...(prev || {}) };
   for (const ds of datasets || []) if (SLOT[ds.type]) next[SLOT[ds.type]] = { ...ds, importedAt: new Date().toISOString() };
