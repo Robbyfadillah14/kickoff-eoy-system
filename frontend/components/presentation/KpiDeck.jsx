@@ -7,8 +7,8 @@ import { buildClusterData, collectByDept, resolveDepartment, feedersOf, ownersOf
 import { buildHrSlides } from "./HrSlides.jsx";
 import { buildLogSlides, withLogBackfill, logPanels, logOf } from "./LogSlides.jsx";
 import { buildSarmutSlides, buildTfSlides, withSarmutBackfill, sarmutOf, tfOf } from "./SarmutSlides.jsx";
-import { buildFpSlides, withFpBackfill, fpOf } from "./FakturPajakSlides.jsx";
-import { buildGpBrandSlides, gpBrandOf } from "./GpBrandSlides.jsx";
+import { buildFpSlides, withFpBackfill } from "./FakturPajakSlides.jsx";
+import { buildGpBrandSlides } from "./GpBrandSlides.jsx";
 import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
 import { buildWhySlides } from "./WhySlides.jsx";
@@ -216,7 +216,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     }
     if (m.hasData) deptSlides.push(...buildWhySlides(data, d, { accent: v5acc, entity: plantName })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
     // Excel REKAP (AR) / Admin Logistic sudah punya slide khusus; baris mentah hasil baca generik tidak ditampilkan lagi
-    const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data)) || (d.code === "LOG_WH" && (sarmutOf(data) || tfOf(data))) || (d.code === "TAX" && fpOf(data)) || (d.code === "ACCT" && gpBrandOf(data));
+    const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data)) || (d.code === "LOG_WH" && (sarmutOf(data) || tfOf(data))) || d.code === "TAX" || d.code === "ACCT"; // Accounting & Tax: file Excel mereka (GP per brand, Sasaran Mutu Pajak) punya upload & slide sendiri; pembaca Excel umum salah baca nomor akun sebagai target
     if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={v5acc} entity={plantName} /> });
     if (d.code === "HR_MR") deptSlides.push(...buildHrSlides(data, { accent: cfg.accent, v5accent: v5acc, entity: plantName }));
     // mode klaster: slide detail tiap divisi mengikuti matriks divisinya (tidak melompat ke depan dashboard); mode satu divisi tetap di depan
