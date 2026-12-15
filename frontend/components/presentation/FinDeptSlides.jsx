@@ -20,7 +20,7 @@ export function finDeptOf(data) {
   return Object.keys(by).length ? by : null;
 }
 
-/** isi kolom KPI Finance Department yang kosong di tiap tahun; isian manual tidak ditimpa */
+/** kolom KPI Finance Department tiap tahun yang ada di file Excel diisi dari Excel (Excel lebih dipercaya daripada isian manual) */
 export function withFinDeptBackfill(data) {
   const by = finDeptOf(data);
   if (!by || !data?.years) return data;
@@ -34,7 +34,7 @@ export function withFinDeptBackfill(data) {
     const metrics = { ...(cur?.metrics || {}) };
     const fields = finFieldsFrom(d);
     const add = Object.keys(fields).filter((k) => isEmptyValue(metrics[k]));
-    for (const k of add) metrics[k] = fields[k];
+    for (const k of Object.keys(fields)) metrics[k] = fields[k];
     years[yr] = { ...b, hasData: true, byDept: { ...b.byDept, FIN_DEPT: { ...(cur || {}), dept, report: cur?.report, metrics, filledKeys: [...(cur?.filledKeys || []), ...add] } } };
   }
   return { ...data, years };

@@ -38,7 +38,7 @@ export function buildV5DeptSlide(data, dept, { accent, entity = "" } = {}) {
     const only = judged.length === 1 ? judged[0] : null;
     head = only ? `${only.label} ${idNum(only.cells[L].display)} di ${L}, ${only.cells[L].met ? "memenuhi" : "belum memenuhi"} target${only.targetLabel ? ` ${only.targetLabel}` : ""}.`
       : badRows.length === 0 ? `Semua ${judged.length} indikator ${dept.short} tercapai di ${L}.`
-      : `${okN} dari ${judged.length} indikator ${dept.short} tercapai di ${L}. ${badRows[0].label} ${idNum(badRows[0].cells[L].display)}${badRows[0].targetLabel ? `, target ${badRows[0].targetLabel}` : ""}.`;
+      : `${okN} dari ${judged.length} indikator ${dept.short} tercapai di ${L}. ${badRows[0].label} ${badRows[0].kind === "text" ? String(badRows[0].cells[L].raw ?? badRows[0].cells[L].display).trim().replace(/\.$/, "") : idNum(badRows[0].cells[L].display)}${badRows[0].targetLabel ? `, target ${badRows[0].targetLabel}` : ""}.`; // isian teks tampil utuh, tidak dipotong
   } else if (evalSents.length) head = evalSents[0];
   else head = `${dept.name}: isian divisi ${L}.`;
 
