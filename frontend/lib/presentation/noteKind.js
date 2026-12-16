@@ -42,7 +42,7 @@ export function splitNote(text) {
     return String(text).split(/(?:^|\s+)\d{1,2}[.)]\s+(?=\S)/).map((x) => x.trim().replace(/[;,]$/, "").trim()).filter((x) => x.length > 2);
   }
   return String(text || "")
-    .split(/(?<=[.!?])\s+(?=[A-Za-z0-9])|\n+|;\s*|\s+[-•]\s+/)
+    .split(/(?<=[.!?])\s+(?=[A-Za-z0-9])|\n+|;\s*|\s+•\s+|\n\s*-\s+/) // " - " di tengah kalimat ("masing - masing") tidak dipecah
     .map((x) => x.replace(/^[-•*\d.)\s]+(?=\D)/, "").trim())
     .filter((x) => x.length > 2);
 }

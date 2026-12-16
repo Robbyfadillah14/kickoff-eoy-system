@@ -47,7 +47,8 @@ export function notesFor(data, deptCode, yr) {
     if (spec.evaluationKey) add(lab.evaluation, [m[spec.evaluationKey]]);
     add("Evaluasi", [m.generalNotes]);
   } else {
-    const fromK = spec.evaluationKey ? clean(m[spec.evaluationKey]) : "", fromE = clean(m.generalNotes);
+    // teks mentah (baris baru tetap ada) supaya tiap baris yang diketik staf jadi satu poin; tiap poin dirapikan di add()
+    const raw = (v) => (typeof v === "string" ? v : ""), fromK = spec.evaluationKey ? raw(m[spec.evaluationKey]) : "", fromE = raw(m.generalNotes);
     if (isSurabayaPlant(data?.plantName)) {
       // Surabaya: judul mengikuti kotak tempat staf mengetik (permintaan Admin TF Surabaya, 16 Des 2026)
       add("Kendala", splitNote(fromK));
@@ -83,6 +84,8 @@ function NotesSlide({ data, dept, accent, entity }) {
       <PrintCss />
       {cols.map((c, i) => {
         const shown = c.entries.slice(0, 4), more = c.entries.length - shown.length;
+        const cap = shown.length <= 2 ? 5 : 3; // kolom lega (1–2 blok) → sampai 5 poin
+        const listFs = shown.reduce((t, en) => t + Math.min(en.items.length, cap), 0) > 6 ? 14 : 16; // banyak poin → huruf sedikit kecil supaya tidak terpotong
         const per = shown.length >= 4 ? 80 : shown.length === 3 ? 110 : shown.length === 2 ? 150 : 260;
         const fs = shown.length === 1 ? 20 : shown.length === 2 ? 18 : 16;
         const last = i === cols.length - 1;
@@ -95,7 +98,7 @@ function NotesSlide({ data, dept, accent, entity }) {
                   <div style={{ fontSize: 14, fontWeight: 700, color: MUTE, marginBottom: 2 }}>{en.label}</div>
                   {en.items.length === 1
                     ? <div style={{ fontSize: fs, lineHeight: 1.4 }}>{cut(en.items[0], per)}</div>
-                    : <ol style={{ margin: 0, paddingLeft: 22, fontSize: 16, lineHeight: 1.35 }}>{en.items.slice(0, 3).map((t, j) => <li key={j}>{cut(t, Math.max(90, per))}</li>)}{en.items.length > 3 ? <li style={{ color: MUTE, listStyle: "none" }}>+{en.items.length - 3} lainnya</li> : null}</ol>}
+                    : <ol style={{ listStyle: "decimal", margin: 0, paddingLeft: 22, fontSize: listFs, lineHeight: 1.3 }}>{en.items.slice(0, cap).map((t, j) => <li key={j}>{cut(t, Math.max(90, per))}</li>)}{en.items.length > cap ? <li style={{ color: MUTE, listStyle: "none" }}>+{en.items.length - cap} lainnya</li> : null}</ol>}
                 </div>))}
               {more > 0 && <div style={{ fontSize: 14, color: MUTE }}>+{more} isian lain (lihat semua teks lengkap)</div>}
             </div>
@@ -109,7 +112,7 @@ function NotesSlide({ data, dept, accent, entity }) {
                 {c.entries.map((en, i) => (
                   <div key={i} style={{ fontSize: 16, lineHeight: 1.5 }}>
                     <b>{en.label}: </b>
-                    {en.items.length === 1 ? en.items[0] : <ol style={{ margin: "4px 0 0", paddingLeft: 24 }}>{en.items.map((t, k) => <li key={k}>{t}</li>)}</ol>}
+                    {en.items.length === 1 ? en.items[0] : <ol style={{ listStyle: "decimal", margin: "4px 0 0", paddingLeft: 24 }}>{en.items.map((t, k) => <li key={k}>{t}</li>)}</ol>}
                   </div>
                 ))}
               </div>
