@@ -30,7 +30,17 @@ export function noteKind(sentence) {
 }
 
 /** pecah isian jadi kalimat (titik/tanda seru/tanya, baris baru, titik koma, poin "-"/"•"); koma desimal tidak dipecah */
+/** teks berupa daftar bernomor ("1. … 2. … 3. …"), baik per baris maupun dalam satu baris */
+export function isNumberedList(text) {
+  const s = String(text || "");
+  return /(?:^|\s)1[.)]\s+\S/.test(s) && /\s2[.)]\s+\S/.test(s);
+}
+
 export function splitNote(text) {
+  if (isNumberedList(text)) {
+    // pecah tepat di nomor urut, urutan dijaga
+    return String(text).split(/(?:^|\s+)\d{1,2}[.)]\s+(?=\S)/).map((x) => x.trim().replace(/[;,]$/, "").trim()).filter((x) => x.length > 2);
+  }
   return String(text || "")
     .split(/(?<=[.!?])\s+(?=[A-Za-z0-9])|\n+|;\s*|\s+[-•]\s+/)
     .map((x) => x.replace(/^[-•*\d.)\s]+(?=\D)/, "").trim())
@@ -40,6 +50,7 @@ export function splitNote(text) {
 /** kelompokkan kalimat dari beberapa kotak: [{ text, from: "kendala"|"evaluasi" }] → { kendala:[], evaluasi:[] } */
 export function sortNotes(sources) {
   const out = { kendala: [], evaluasi: [] };
-  for (const { text, from } of sources) for (const s of splitNote(text)) out[noteKind(s) || from].push(s);
+  // daftar bernomor tetap utuh & berurutan di kotak asalnya (tidak dipindah per kalimat)
+  for (const { text, from } of sources) for (const s of splitNote(text)) out[isNumberedList(text) ? from : noteKind(s) || from].push(s);
   return out;
 }

@@ -95,7 +95,7 @@ function NotesSlide({ data, dept, accent, entity }) {
                   <div style={{ fontSize: 14, fontWeight: 700, color: MUTE, marginBottom: 2 }}>{en.label}</div>
                   {en.items.length === 1
                     ? <div style={{ fontSize: fs, lineHeight: 1.4 }}>{cut(en.items[0], per)}</div>
-                    : <ul style={{ margin: 0, paddingLeft: 18, fontSize: 16, lineHeight: 1.35 }}>{en.items.slice(0, 3).map((t, j) => <li key={j}>{cut(t, Math.max(90, per))}</li>)}{en.items.length > 3 ? <li style={{ color: MUTE }}>+{en.items.length - 3} lainnya</li> : null}</ul>}
+                    : <ol style={{ margin: 0, paddingLeft: 22, fontSize: 16, lineHeight: 1.35 }}>{en.items.slice(0, 3).map((t, j) => <li key={j}>{cut(t, Math.max(90, per))}</li>)}{en.items.length > 3 ? <li style={{ color: MUTE, listStyle: "none" }}>+{en.items.length - 3} lainnya</li> : null}</ol>}
                 </div>))}
               {more > 0 && <div style={{ fontSize: 14, color: MUTE }}>+{more} isian lain (lihat semua teks lengkap)</div>}
             </div>
@@ -109,7 +109,7 @@ function NotesSlide({ data, dept, accent, entity }) {
                 {c.entries.map((en, i) => (
                   <div key={i} style={{ fontSize: 16, lineHeight: 1.5 }}>
                     <b>{en.label}: </b>
-                    {en.items.length === 1 ? en.items[0] : <ul style={{ margin: "4px 0 0", paddingLeft: 20 }}>{en.items.map((t, k) => <li key={k}>{t}</li>)}</ul>}
+                    {en.items.length === 1 ? en.items[0] : <ol style={{ margin: "4px 0 0", paddingLeft: 24 }}>{en.items.map((t, k) => <li key={k}>{t}</li>)}</ol>}
                   </div>
                 ))}
               </div>
