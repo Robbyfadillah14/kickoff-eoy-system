@@ -9,6 +9,10 @@ const SEED_TEXT = [
 ];
 const SEED_KPI_TITLE = /^kinerja utama\b/i;
 
+// ringkasan otomatis yang dibuat sistem / seed, bukan tulisan divisi
+const SEED_SUMMARY = [/^laporan .+ tahun \d{4} telah disimpan\.?$/i, /^laporan (resmi )?operasional dan strategis divisi .+ periode tahun \d{4}\.?$/i];
+export const isSeedSummary = (s) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return SEED_SUMMARY.some((re) => re.test(t)); };
+
 export const isPlaceholderText = (s) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return SEED_TEXT.some((re) => re.test(t)); };
 
 const textOf = (x) => (typeof x === "string" ? x : x?.title || x?.text || "");

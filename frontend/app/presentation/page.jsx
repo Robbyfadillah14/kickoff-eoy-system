@@ -23,6 +23,10 @@ const NOTE = {
   OPERATIONAL_HOSPITALITY: "Non-uang: pengadaan, ekspor-impor, logistik, dokumen, dan SDM.",
 };
 
+// tahun mulai dihitung per plant: Ugo Indonesia berdiri 16 Des 2024 (2024 hanya ±2 minggu), jadi dihitung mulai 2025
+const PLANT_START = [[/\bugo\b/i, 2025]];
+const plantStartYear = (name) => (PLANT_START.find(([re]) => re.test(String(name || ""))) || [null, 2024])[1];
+
 export default function PresentationIndexPage() {
   const [user, setUser] = useState(null);
   const [departments, setDepartments] = useState([]);
@@ -72,9 +76,10 @@ export default function PresentationIndexPage() {
   }, [reports]);
   const plantCards = useMemo(() => plants.map((p) => {
     const m = ready.get(String(p.id)) || new Map();
-    const divs = PHASES.flatMap((ph) => ph.codes.filter((c) => m.has(c)).map((c) => ({ ...m.get(c), phase: ph, full: [2024, 2025, 2026].every((y) => m.get(c).years.has(y)), missing: [2024, 2025, 2026].filter((y) => !m.get(c).years.has(y)) })));
+    const from = plantStartYear(p.name), need = [2024, 2025, 2026].filter((y) => y >= from); // plant yang berdiri belakangan tidak dituntut tahun sebelumnya
+    const divs = PHASES.flatMap((ph) => ph.codes.filter((c) => m.has(c)).map((c) => ({ ...m.get(c), phase: ph, full: need.every((y) => m.get(c).years.has(y)), missing: need.filter((y) => !m.get(c).years.has(y)) })));
     const full = divs.filter((d) => d.full).length;
-    return { id: String(p.id), name: p.name, divs, full, total: divs.length, pct: divs.length ? Math.round((full / divs.length) * 100) : 0 };
+    return { id: String(p.id), name: p.name, divs, full, total: divs.length, from, pct: divs.length ? Math.round((full / divs.length) * 100) : 0 };
   }), [plants, ready]);
   const chosen = plantCards.find((p) => p.id === pick) || plantCards.find((p) => p.total) || null;
 
@@ -100,7 +105,7 @@ export default function PresentationIndexPage() {
                   <h2 className="text-lg font-bold text-white leading-tight">{p.name}</h2>
                   <span className={`text-2xl font-black ${col}`}>{p.total ? `${p.pct}%` : "—"}</span>
                 </div>
-                <p className="text-xs text-slate-400 mt-1">{p.total ? `${p.full} dari ${p.total} divisi lengkap 2024–2026` : "Belum ada laporan"}</p>
+                <p className="text-xs text-slate-400 mt-1">{p.total ? `${p.full} dari ${p.total} divisi lengkap ${p.from}–2026` : "Belum ada laporan"}</p>
                 <div className="h-2 bg-slate-800 rounded-full mt-3 overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${p.pct}%` }} /></div>
                 <div className="flex gap-2 mt-4">
                   <button type="button" onClick={() => { setPick(p.id); setTimeout(() => document.getElementById("divisi-plant")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} disabled={!p.total}
