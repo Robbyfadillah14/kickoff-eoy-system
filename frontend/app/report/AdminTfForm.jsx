@@ -217,7 +217,7 @@ export default function AdminTfForm({ form, setForm, plantName }) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">{sby ? "Penagihan by Kolektor (Target 98%)" : "Tagihan Luar Kota (Target 98%)"}</label>
+                <label className="text-[11px] text-sub block font-medium">{sby ? "Penagihan by Kolektor (Target 95%)" : "Tagihan Luar Kota (Target 98%)"}</label>
                 <input 
                   type="text" 
                   value={form.tfLuarKotaAch || ""} 
@@ -228,7 +228,7 @@ export default function AdminTfForm({ form, setForm, plantName }) {
               </div>
 
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">{sby ? "Penagihan by Email (Target 99%)" : "Inv Send by Email & Sistem (Target 99%)"}</label>
+                <label className="text-[11px] text-sub block font-medium">{sby ? "Penagihan by Email (Target 95%)" : "Inv Send by Email & Sistem (Target 99%)"}</label>
                 <input 
                   type="text" 
                   value={form.tfEmailSistemAch || ""} 

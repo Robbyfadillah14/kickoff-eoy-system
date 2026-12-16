@@ -287,7 +287,8 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
           return { ...base, textCells: cs.map((c) => (c ? { met: c.met, text: rawOf(c) } : null)), value: key(rawOf(lastC)) || (lastC?.met ? "✓" : "✕") };
         }
         if (hasMet) return { ...base, numeric: true, values: cs.map((c) => (c && c.met != null ? (c.met ? 100 : 35) : null)), max: 100, fmt: (v) => (v >= 100 ? "✓" : "✕") };
-        return { ...base, text: clip(lastC?.raw ?? "", 150) };
+        // isian informasi tanpa target: tiap tahun di kolomnya sendiri (dulu satu kalimat terbaru membentang dari kolom 2024 → terkesan data 2024)
+        return { ...base, textCells: cs.map((c) => { const t = String(c?.raw ?? c?.display ?? "").trim(); return c && !isEmptyValue(t) ? { met: null, text: t } : null; }), value: "", sub: "informasi" };
       })
     : feeders.map((d) => {
         const vs = ACTUAL_YEARS.map((yr) => { const s = scoreOf(data, [d.code], yr); return s.total > 0 ? s.pct : null; });

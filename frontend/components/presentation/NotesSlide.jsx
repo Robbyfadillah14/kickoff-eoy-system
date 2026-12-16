@@ -4,7 +4,7 @@ import { MUTE, HAIR, V5Frame, col, hairRow } from "./V5Kit.jsx";
 import { PrintCss, DetailPopup, Block } from "./HrSlides.jsx";
 import { phaseOf, isEmptyValue } from "../../lib/presentation/index.js";
 import { DEPT_KPIS } from "../../lib/presentation/kpi.js";
-import { sortNotes } from "../../lib/presentation/noteKind.js";
+import { splitNote } from "../../lib/presentation/noteKind.js";
 
 /**
  * "Catatan & isian divisi" — menampilkan SEMUA isian teks yang diketik staf (evaluasi, catatan,
@@ -47,10 +47,9 @@ export function notesFor(data, deptCode, yr) {
     if (spec.evaluationKey) add(lab.evaluation, [m[spec.evaluationKey]]);
     add("Evaluasi", [m.generalNotes]);
   } else {
-    // tiap kalimat dibaca maknanya: masalah → Kendala, langkah/penilaian → Evaluasi; tidak jelas → ikut kotak asalnya
-    const g = sortNotes([{ text: spec.evaluationKey ? clean(m[spec.evaluationKey]) : "", from: "kendala" }, { text: clean(m.generalNotes), from: "evaluasi" }]);
-    add("Kendala", g.kendala);
-    add("Evaluasi", g.evaluasi);
+    // judul mengikuti kotak tempat staf mengetik (kotak Kendala → Kendala, Evaluasi Departemen → Evaluasi); tidak dipindah otomatis
+    add("Kendala", splitNote(spec.evaluationKey ? clean(m[spec.evaluationKey]) : ""));
+    add("Evaluasi", splitNote(clean(m.generalNotes)));
   }
   add("Kendala", titles(rep.challenges?.length ? rep.challenges : m.challenges));
   add("Peluang", titles(rep.opportunities?.length ? rep.opportunities : m.opportunities));

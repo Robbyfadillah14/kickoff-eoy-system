@@ -210,7 +210,10 @@ export function judgeKpi(spec, raw) {
  */
 export const PLANT_KPI_TARGETS = {
   bali: { LOG_WH: { logisticOtd: { 2024: 95, 2025: 96, 2026: 97 } } },
-  surabaya: { ADM_LOG: { cancelInvTarget: { 2024: 150, 2025: 150, 2026: 50 } } }, // Surabaya: cancel invoice maks 50 dokumen setahun mulai 2026
+  surabaya: {
+    ADM_LOG: { cancelInvTarget: { 2024: 150, 2025: 150, 2026: 50 } }, // Surabaya: cancel invoice maks 50 dokumen setahun mulai 2026
+    ADM_TF: { tfLuarKotaAch: { 2024: 95 }, tfEmailSistemAch: { 2024: 95 } }, // Surabaya: penagihan by kolektor & by email target 95% (koreksi Admin TF SBY, 16 Des 2026)
+  },
 };
 
 /** target khusus plant untuk satu KPI di satu tahun; null bila memakai target bawaan */
