@@ -89,3 +89,23 @@ export function formatRupiah(val) {
   if (abs >= 1e3) return `Rp ${f(num / 1e3, 0, 0)} Rb`;
   return `Rp ${num.toLocaleString("id-ID")}`;
 }
+
+/* ── isi laporan: dipakai halaman Presentasi (kesiapan plant) & Mode Acara ── */
+const NOT_CONTENT = new Set(["salesType", "inputMode", "year", "plantName", "departmentName", "plantId", "departmentId"]);
+const hasContent = (v) => {
+  if (v === undefined || v === null) return false;
+  if (typeof v === "string") return v.trim() !== "";
+  if (typeof v === "number") return Number.isFinite(v) && v !== 0; // angka 0 bawaan form bukan isian
+  if (typeof v === "boolean") return v === true; // centang kosong bawaan form bukan isian
+  if (Array.isArray(v)) return v.some(hasContent);
+  if (typeof v === "object") return Object.entries(v).some(([k, x]) => !IGNORED_KEYS.has(k) && hasContent(x));
+  return false;
+};
+/** true bila laporan benar-benar diisi (bukan laporan kosong yang hanya dibuat) */
+export function reportFilled(r) {
+  if (!r) return false;
+  let m = r.metricsJson ?? r.metrics;
+  if (typeof m === "string") { try { m = JSON.parse(m); } catch { m = null; } }
+  const metricsOk = m && typeof m === "object" && Object.entries(m).some(([k, v]) => !NOT_CONTENT.has(k) && hasContent(v));
+  return !!(metricsOk || hasContent(r.achievementSummary) || hasContent(r.challenges) || hasContent(r.opportunities) || hasContent(r.rgtRun) || hasContent(r.rgtGrow) || hasContent(r.rgtTransform));
+}

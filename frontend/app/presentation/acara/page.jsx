@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { apiFetch } from "../../../lib/api";
 import { salesModeOf } from "../../../lib/presentation/kpi";
-import { resolveDepartment } from "../../../lib/presentation";
+import { resolveDepartment, reportFilled } from "../../../lib/presentation";
 import { asList } from "../../../lib/reportForm";
 import DeptDeck from "../../../components/presentation/DeptDeck";
 import { EVENT_ORDER, Stage, RundownScreen, JedaScreen, DoneScreen, loadSettings, saveSettings, minutesOf, scheduleOf, orderFor, DEFAULT_MIN } from "../../../components/presentation/EventMode";
@@ -97,7 +97,7 @@ function AcaraContent() {
   }, [normalized]);
   const plantName = plants.find((p) => String(p.id) === String(plantId))?.name || "";
   // divisi yang punya laporan di plant ini (tahun mana pun)
-  const withData = useMemo(() => new Set(normalized.filter((r) => String(r.plantId ?? r.plant?.id ?? plantId) === String(plantId)).map((r) => resolveDepartment(r.department)?.code).filter(Boolean)), [normalized, plantId]);
+  const withData = useMemo(() => new Set(normalized.filter((r) => String(r.plantId ?? r.plant?.id ?? plantId) === String(plantId) && reportFilled(r)).map((r) => resolveDepartment(r.department)?.code).filter(Boolean)), [normalized, plantId]); // hanya divisi yang benar-benar mengisi
   const order = useMemo(() => orderFor(withData, settings, plantId), [withData, settings, plantId]);
   const N = order.length, LAST = lastOf(N);
 

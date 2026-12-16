@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { reportFilled } from '../../../lib/presentation/numbers.js';
 
 const globalForPrisma = global;
 const prisma = globalForPrisma.prisma || new PrismaClient();
@@ -84,13 +85,15 @@ export async function GET(request) {
 
       // ?lite=1 → tanpa isi laporan (hanya tahun, plant, divisi, status) untuk ringkasan kesiapan
       const lite = searchParams.get('lite') === '1';
-      const reports = await prisma.report.findMany({
+      let reports = await prisma.report.findMany({
         where,
         ...(lite
-          ? { select: { id: true, year: true, status: true, plantId: true, departmentId: true, department: { select: { name: true } } } }
+          ? { select: { id: true, year: true, status: true, plantId: true, departmentId: true, department: { select: { name: true } }, metricsJson: true, achievementSummary: true, challenges: true, opportunities: true, rgtRun: true, rgtGrow: true, rgtTransform: true } }
           : { include: { plant: true, department: true, attachments: true } }),
         orderBy: [{ year: 'desc' }],
       });
+      // lite: isi laporan tidak dikirim, cukup tanda "filled" (laporan benar-benar diisi)
+      if (lite) reports = reports.map((r) => ({ id: r.id, year: r.year, status: r.status, plantId: r.plantId, departmentId: r.departmentId, department: r.department, filled: reportFilled(r) }));
 
       return NextResponse.json({
         success: true,

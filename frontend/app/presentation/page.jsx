@@ -62,7 +62,7 @@ export default function PresentationIndexPage() {
     for (const r of reports || []) {
       const pid = String(r.plantId ?? r.plant?.id ?? "");
       const code = resolveDepartment(r.department?.name || r.departmentName || "")?.code;
-      if (!pid || !code) continue;
+      if (!pid || !code || r.filled === false) continue; // laporan kosong (belum diisi) tidak dihitung
       if (!out.has(pid)) out.set(pid, new Map());
       const m = out.get(pid);
       if (!m.has(code)) m.set(code, { code, deptId: r.departmentId ?? r.department?.id, years: new Set() });
