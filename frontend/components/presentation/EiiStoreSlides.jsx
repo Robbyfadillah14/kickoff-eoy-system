@@ -259,7 +259,7 @@ function EiiCareSlide({ accent }) {
           ))}
         </div>
         {open && (
-          <DetailPopup title="Perkiraan biaya maintenance" sub="Kisaran pasar, bukan harga resmi. Untuk menjawab bila ditanya." onClose={() => setOpen(false)}>
+          <DetailPopup title="Perkiraan biaya maintenance" sub="Estimasi berdasarkan kisaran harga pasar per Desember 2026." onClose={() => setOpen(false)}>
             <Block title="1 · Biaya layanan rutin (sudah dihitung)">
               <div style={{ fontSize: 16, lineHeight: 1.5 }}>Server, ongkir API, email, dan domain: <b>± Rp297rb – Rp624rb per bulan</b> (lihat slide rincian biaya). Ditambah biaya per transaksi Midtrans.</div>
             </Block>
@@ -272,7 +272,7 @@ function EiiCareSlide({ accent }) {
                 ["Agensi / vendor", "Paket bulanan, tergantung cakupan", "Jauh di atas freelancer"],
                 ["Tim internal", "Tunjangan / kontrak / jobdesk", "Disepakati"],
               ]} />
-              <div style={{ fontSize: 13, color: BRAND.muted, marginTop: 6 }}>Sumber patokan: Hostinger, panduan biaya maintenance website 2026 (tarif freelancer $18–20/jam). Jam kerja adalah perkiraan.</div>
+              <div style={{ fontSize: 13, color: BRAND.muted, marginTop: 6 }}>Sumber: Hostinger, panduan biaya maintenance website 2026 (tarif freelancer US$18–20 per jam). Estimasi jam kerja berdasarkan cakupan perawatan di atas.</div>
             </Block>
             <Block title="Yang perlu disepakati">
               <div style={{ display: "grid", gap: 4, fontSize: 16, lineHeight: 1.45 }}>
