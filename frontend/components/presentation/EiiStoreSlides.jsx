@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { SlideHead, Glass, IconBubble, Icon, Insight } from "./slides.jsx";
-import { DetailPopup, PrintCss } from "./HrSlides.jsx";
+import { DetailPopup, PrintCss, InfoBtn, Block, Tbl } from "./HrSlides.jsx";
 import { BRAND } from "../../lib/presentation/index.js";
 import { isCikarangPlant } from "../../lib/presentation/kpi.js";
 
@@ -233,6 +233,7 @@ function EiiCostSlide({ accent }) {
 
 /* 6 ─ setelah buka: perawatan rutin (tanpa angka) */
 function EiiCareSlide({ accent }) {
+  const [open, setOpen] = useState(false);
   const items = [
     ["box", "Backup & pemulihan", BRAND.cyan, "Backup database & foto produk tiap malam, dicek berkala, dan diuji bisa dipulihkan.", "Server rusak atau terhapus = pesanan & data pelanggan hilang."],
     ["alert", "Keamanan & update", BAD, "Update PHP, server, dan library; pantau login mencurigakan; SSL & domain diperpanjang tepat waktu.", "Toko bisa dibobol, kena blokir, atau mati saat domain/SSL kedaluwarsa."],
@@ -243,8 +244,10 @@ function EiiCareSlide({ accent }) {
   ];
   return (
     <div>
+      <PrintCss />
       <SlideHead color={accent} eyebrow="EII Store · setelah toko buka" title="Toko jalan bukan berarti pekerjaan selesai"
-        sub="Seperti gudang atau kendaraan, toko online butuh perawatan rutin dan anggaran tetap setelah go-live." />
+        sub="Seperti gudang atau kendaraan, toko online butuh perawatan rutin dan anggaran tetap setelah go-live."
+        right={<InfoBtn onClick={() => setOpen(true)} color={accent} />} />
       <div style={{ display: "grid", alignContent: "start", gap: 14 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
           {items.map(([ic, t, c, d, risk]) => (
@@ -255,6 +258,31 @@ function EiiCareSlide({ accent }) {
             </Glass>
           ))}
         </div>
+        {open && (
+          <DetailPopup title="Perkiraan biaya maintenance" sub="Kisaran pasar, bukan harga resmi. Untuk menjawab bila ditanya." onClose={() => setOpen(false)}>
+            <Block title="1 · Biaya layanan rutin (sudah dihitung)">
+              <div style={{ fontSize: 16, lineHeight: 1.5 }}>Server, ongkir API, email, dan domain: <b>± Rp297rb – Rp624rb per bulan</b> (lihat slide rincian biaya). Ditambah biaya per transaksi Midtrans.</div>
+            </Block>
+            <Block title="2 · Tenaga perawatan (belum dihitung)">
+              <div style={{ fontSize: 16, lineHeight: 1.5 }}>Cek backup, update keamanan, perbaikan error pembayaran / ongkir / email, bantu admin, perpanjangan layanan. Perkiraan <b>8–16 jam per bulan</b> setelah toko stabil; bulan pertama setelah go-live biasanya lebih banyak.</div>
+            </Block>
+            <Block title="Patokan pasar tenaga perawatan">
+              <Tbl align={["left", "left", "right"]} head={["Pilihan", "Patokan", "Per bulan (8–16 jam)"]} rows={[
+                ["Freelancer ahli", "± Rp300rb per jam", "± Rp2,4 – 4,8 jt"],
+                ["Agensi / vendor", "Paket bulanan, tergantung cakupan", "Jauh di atas freelancer"],
+                ["Tim internal", "Tunjangan / kontrak / jobdesk", "Disepakati"],
+              ]} />
+              <div style={{ fontSize: 13, color: BRAND.muted, marginTop: 6 }}>Sumber patokan: Hostinger, panduan biaya maintenance website 2026 (tarif freelancer $18–20/jam). Jam kerja adalah perkiraan.</div>
+            </Block>
+            <Block title="Yang perlu disepakati">
+              <div style={{ display: "grid", gap: 4, fontSize: 16, lineHeight: 1.45 }}>
+                <div>• Siapa yang memegang: tim internal atau vendor.</div>
+                <div>• Bentuk kompensasi / anggaran bulanan dan batas jamnya.</div>
+                <div>• Dokumentasi serah terima: cara deploy, restore backup, daftar akun layanan.</div>
+              </div>
+            </Block>
+          </DetailPopup>
+        )}
         <Insight color={WARN} icon="flag" label="Perlu diputuskan sebelum go-live">Siapa yang memegang perawatan toko dan berapa anggaran bulanannya (tim internal atau vendor). Angkanya dibahas terpisah, tapi wajib ada di rencana.</Insight>
       </div>
     </div>
