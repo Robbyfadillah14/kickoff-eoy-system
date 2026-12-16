@@ -232,7 +232,7 @@ function MiniList({ items, twoAbove = 7 }) {
       {items.map((x, k) => (
         <div key={k} title={`${x.name} · ${x.right}`} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, height: two ? 24 : 30 }}>
           <span style={{ ...ellipsis, flex: 1, fontSize: two ? 15 : 18, fontWeight: 700, color: SLATE[800] }}>{x.name}</span>
-          <span style={{ flex: "none", fontSize: two ? 15 : 18, fontWeight: 900, color: x.color, whiteSpace: "nowrap" }}>{x.right}</span>
+          <span style={{ flex: "none", fontSize: x.small ? (two ? 13 : 15) : two ? 15 : 18, fontWeight: x.small ? 700 : 900, color: x.color, whiteSpace: "nowrap" }}>{x.right}</span>
           {x.delta != null && <span style={{ flex: "none", fontSize: 13, fontWeight: 900, color: x.delta >= 0 ? GREEN : "#DC2626" }}>{x.delta >= 0 ? "▲" : "▼"}</span>}
         </div>))}
     </div>
@@ -292,7 +292,8 @@ function YearTimeline({ yearData }) {
               {sales.length ? (
                 <div style={{ flex: "none" }}>
                   <SectionTitle color={BLUE} right={`${sales.length} personel`}>Tim Sales</SectionTitle>
-                  <MiniList twoAbove={d.innovations ? 4 : 7} items={sales.map((x) => ({ name: x.name, right: x.hasT ? fmtAch(x.ach) : "—", color: !x.hasT ? SLATE[400] : x.ach >= 100 ? GREEN : T.warn }))} />
+                  <MiniList twoAbove={d.innovations ? 4 : 7} items={sales.map((x) => ({ name: x.name, right: x.hasT ? fmtAch(x.ach) : x.act > 0 ? rp(x.act) : "—", small: !x.hasT && x.act > 0, color: !x.hasT ? SLATE[400] : x.ach >= 100 ? GREEN : T.warn }))} />
+                  {sales.some((x) => !x.hasT && x.act > 0) && <div style={{ fontSize: 12, color: SLATE[400], marginTop: 3, fontStyle: "italic" }}>Abu-abu = realisasi, tanpa target</div>}
                 </div>
               ) : null}
               {d.innovations ? (
