@@ -82,9 +82,13 @@ export async function GET(request) {
       const resolvedDept = await resolveDeptId(deptIdQuery);
       if (resolvedDept) where.departmentId = resolvedDept;
 
+      // ?lite=1 → tanpa isi laporan (hanya tahun, plant, divisi, status) untuk ringkasan kesiapan
+      const lite = searchParams.get('lite') === '1';
       const reports = await prisma.report.findMany({
         where,
-        include: { plant: true, department: true, attachments: true },
+        ...(lite
+          ? { select: { id: true, year: true, status: true, plantId: true, departmentId: true, department: { select: { name: true } } } }
+          : { include: { plant: true, department: true, attachments: true } }),
         orderBy: [{ year: 'desc' }],
       });
 
