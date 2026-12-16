@@ -27,10 +27,9 @@ function delta(snap, f, y) {
   return { py, text: `${d >= 0 ? "+" : "−"}${dmFmt(Math.abs(d), 0)}%`, good: d >= 0 };
 }
 
-/** isi popup satu kelompok */
-export function DmDetailContent({ group, snap }) {
+/** turunan & peringatan satu kelompok (dipakai popup dan slide rincian) */
+function detailOf(group, snap) {
   const ys = DM_YEARS.filter((y) => group.fields.some((f) => snap[y][f.key] != null));
-  const R = "right";
   const derived = [];
   for (const y of ys) {
     const r = snap[y];
@@ -45,6 +44,13 @@ export function DmDetailContent({ group, snap }) {
     if (group.id === "social" && r.dmSmImprFol != null && r.dmSmImprNon != null) { const t = r.dmSmImprFol + r.dmSmImprNon; if (t > 0) derived.push(`${y}: total impression = ${dmFmt(r.dmSmImprFol, 0)} + ${dmFmt(r.dmSmImprNon, 0)} = ${dmFmt(t, 0)}; ${dmFmt((r.dmSmImprNon / t) * 100, 0)}% datang dari non-followers.`); }
   }
   const warns = ys.flatMap((y) => dmWarnings(group, snap[y]).map((w) => `${y}: ${w}`));
+  return { ys, derived, warns };
+}
+
+/** isi popup satu kelompok */
+export function DmDetailContent({ group, snap }) {
+  const { ys, derived, warns } = detailOf(group, snap);
+  const R = "right";
   return (<>
     <Block title="Dari mana angka ini?">
       <div style={{ fontSize: 16, lineHeight: 1.55 }}>
@@ -59,6 +65,44 @@ export function DmDetailContent({ group, snap }) {
     </Block>
     {warns.length > 0 && <Block title="Perlu dicek"><div style={{ display: "grid", gap: 6 }}>{warns.map((w, i) => <div key={i} style={{ fontSize: 15, lineHeight: 1.4, padding: "8px 12px", borderRadius: 10, background: `${BRAND.warn}1f`, border: `1px solid ${BRAND.warn}66` }}>⚠ {w}</div>)}</div></Block>}
   </>);
+}
+
+/** rincian kelompok langsung di slide (pengganti popup ⓘ): sumber, tabel per tahun, cara hitung, peringatan */
+function DmDetailSlide({ snap, groups, accent, part, parts }) {
+  const two = groups.length > 1;
+  return (
+    <div>
+      <SlideHead color={accent} eyebrow={`Digital Marketing · rincian${parts > 1 ? ` ${part}/${parts}` : ""}`} title={groups.map((g) => g.short).join(" & ")}
+        sub="Sumber, periode, dan angka per tahun yang diisi tim Digital Marketing." />
+      <div style={{ display: "grid", gridTemplateColumns: two ? "1fr 1fr" : "1fr", gap: 16, minHeight: 0 }}>
+        {groups.map((g) => {
+          const { ys, derived, warns } = detailOf(g, snap);
+          const per = ys.map((y) => snap[y].periods[g.id] ? `${y}: ${snap[y].periods[g.id]}` : null).filter(Boolean);
+          const fs = two ? 14 : 15.5;
+          return (
+            <Glass key={g.id} accent={g.color} style={{ padding: "14px 20px", display: "flex", flexDirection: "column", gap: 10, minHeight: 0, overflow: "hidden" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <IconBubble name={g.icon} color={g.color} size={36} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2 }}>{g.title}</div>
+                  <div style={{ fontSize: 13, color: BRAND.muted }}>{per.length ? `Periode ${per.join(" · ")}` : "Diisi manual tiap tahun"}</div>
+                </div>
+              </div>
+              <Tbl align={["left", ...ys.map(() => "right")]} head={["Indikator", ...ys]} rows={g.fields.map((f) => [f.label, ...ys.map((y) => dmFmtField(f, snap[y][f.key], true))])} />
+              {derived.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase", marginBottom: 4 }}>Cara hitung</div>
+                  <div style={{ display: "grid", gap: 3, fontSize: fs - 1, lineHeight: 1.4 }}>{derived.slice(-3).map((l, i) => <div key={i}>{l}</div>)}</div>
+                </div>
+              )}
+              {warns.length > 0 && <div style={{ fontSize: fs - 1.5, lineHeight: 1.35, padding: "6px 10px", borderRadius: 10, background: `${BRAND.warn}1f`, border: `1px solid ${BRAND.warn}66` }}>⚠ {warns.slice(0, 2).join(" · ")}</div>}
+              <div style={{ fontSize: 12.5, color: BRAND.muted, lineHeight: 1.35, marginTop: "auto" }}>Sumber: {g.where}</div>
+            </Glass>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 /** catatan turunan di bawah kartu (dihitung otomatis) */
@@ -109,7 +153,7 @@ function QuarterBars({ r, color, dense }) {
 // baris tata letak saat grup banyak (>3): kelompok ringan di atas, kelompok padat (5 angka) di bawah
 const ROW_OF = { gsc: 0, leads: 0, ecom: 0, social: 1, tiktok: 1 };
 
-function DmKeySlide({ snap, groups, accent }) {
+function DmKeySlide({ snap, groups, accent, noInfo = false }) {
   const [open, setOpen] = useState(null);
   const cur = groups.find((g) => g.id === open);
   const dense = groups.length > 3;
@@ -125,7 +169,7 @@ function DmKeySlide({ snap, groups, accent }) {
   }
   return (
     <div>
-      <SlideHead color={accent} eyebrow="Digital Marketing" title="Poin penting Digital Marketing" sub={dense ? "Klik ⓘ di tiap kelompok untuk sumber dan rincian." : "Angka dari tim Digital Marketing. Klik ⓘ di tiap kelompok untuk sumber, periode, dan rinciannya."} />
+      <SlideHead color={accent} eyebrow="Digital Marketing" title="Poin penting Digital Marketing" sub={noInfo ? "Angka dari tim Digital Marketing. Sumber, periode, dan rincian per tahun ada di slide berikutnya." : dense ? "Klik ⓘ di tiap kelompok untuk sumber dan rincian." : "Angka dari tim Digital Marketing. Klik ⓘ di tiap kelompok untuk sumber, periode, dan rinciannya."} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gridTemplateRows: dense ? rows.map(() => "1fr").join(" ") : `${rows.map(() => "1fr").join(" ")} auto`, gap: dense ? 12 : 16, minHeight: 0 }}>
         <PrintCss />
         {rows.map((row, ri) => row.map((g) => {
@@ -142,7 +186,7 @@ function DmKeySlide({ snap, groups, accent }) {
                   <div style={{ fontSize: dense ? 14 : 17, fontWeight: 800, lineHeight: 1.2 }}>{g.title}</div>
                   <div style={{ fontSize: dense ? 11 : 13, color: BRAND.muted }}>Tahun {y}{snap[y].periods[g.id] ? ` · ${snap[y].periods[g.id]}` : ""}</div>
                 </div>
-                <InfoBtn onClick={() => setOpen(g.id)} color={g.color} />
+                {noInfo ? null : <InfoBtn onClick={() => setOpen(g.id)} color={g.color} />}
               </div>
               {showQ && <QuarterBars r={snap[y]} color={g.color} dense={dense} />}
               <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: dense ? "6px 14px" : g.fields.length >= 5 ? "10px 18px" : g.fields.length > 3 ? "16px 18px" : 18, alignContent: "start" }}>
@@ -295,8 +339,14 @@ export function buildDmSlides(data, cfg = {}) {
       ...(multi ? [{ id: "dm-trend", label: "Tren principal", node: <UgoTrendSlide snap={snap} group={g} accent={cfg.accent} /> }] : []),
     ];
   }
+  // rincian (dulu popup ⓘ) tampil langsung: Website & Leads · Instagram & TikTok · E-commerce
+  const ORDER = ["gsc", "leads", "social", "tiktok", "ecom"];
+  const sorted = [...groups].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+  const packs = [];
+  for (let i = 0; i < sorted.length; i += 2) packs.push(sorted.slice(i, i + 2));
   return [
-    { id: "dm-key", label: "Poin penting", node: <DmKeySlide snap={snap} groups={groups} accent={cfg.accent} /> },
+    { id: "dm-key", label: "Poin penting", node: <DmKeySlide snap={snap} groups={groups} accent={cfg.accent} noInfo /> },
+    ...packs.map((pk, i) => ({ id: `dm-detail-${i + 1}`, label: `Rincian ${pk.map((g) => g.short).join(" & ")}`, node: <DmDetailSlide snap={snap} groups={pk} accent={cfg.accent} part={i + 1} parts={packs.length} /> })),
     ...(multi ? [{ id: "dm-trend", label: "Tren angka", node: <DmTrendSlide snap={snap} groups={groups} accent={cfg.accent} /> }] : []),
   ];
 }

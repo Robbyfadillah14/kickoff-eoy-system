@@ -7,6 +7,7 @@ import { buildClusterData, collectByDept, resolveDepartment, toNum, phaseOf, BRA
 import { kpiMatrix, clip } from "../../lib/presentation/kpi.js";
 import { DeptMatrixSlide } from "./KpiDeck.jsx";
 import { buildDmSlides } from "./DmSlides.jsx";
+import { buildEiiStoreSlides } from "./EiiStoreSlides.jsx";
 
 const ACTUAL_YEARS = [2024, 2025, 2026];
 const asList = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => (typeof x === "string" ? x : x?.title || x?.text || "")).filter(Boolean);
@@ -98,6 +99,7 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
       </div>) },
     ...(matrix.hasData && dept ? [{ id: "matrix", label: "Indikator", node: <DeptMatrixSlide dept={dept} matrix={matrix} accent={cfg.accent} /> }] : []),
     ...(cfg.deptCode === "DIG_MKT" ? buildDmSlides(data, { accent: cfg.accent, plantName }) : []),
+    ...(cfg.deptCode === "DIG_MKT" ? buildEiiStoreSlides({ accent: cfg.accent, plantName }) : []), // EII Store: hanya plant Cikarang
     ...(journey.some((c) => c.items.length) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
     ...(outlooks.length || wins.length || risks.length ? [{ id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} /> }] : []),
     ...(scored.length || highlights.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
@@ -109,7 +111,9 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
       next={[]} /> }] : []), // rencana 2027 sudah utuh di slide "Harapan & inovasi" -> tidak diulang
   ];
   // tanpa tabel angka (isian teks saja): sembunyikan slide angka yang kosong, indikator tetap tampil di slide "Indikator"
-  return hasNumbers || !matrix.hasData ? slides : slides.filter((s) => !["exec", "trend", "items"].includes(s.id));
+  // slide angka kosong (Ringkasan / Tren / Item "Belum diisi") disembunyikan bila masih ada slide lain yang berisi
+  const trimmed = slides.filter((s) => !["exec", "trend", "items"].includes(s.id));
+  return hasNumbers || trimmed.length <= 1 ? slides : trimmed;
 }
 
 export default function ClusterDeck({ cluster, reports, plantId = null, plantName = "", active = true, onClose, onEdge = null }) {
