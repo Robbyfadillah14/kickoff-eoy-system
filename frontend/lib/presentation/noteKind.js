@@ -5,13 +5,17 @@ const KENDALA = [
   /\bkendala\b/, /\bhambatan\b/, /\bmasalah\b/, /\bterlambat\b/, /\btelat\b/, /\bketerlambatan\b/, /\berr?or\b/, /\bgagal\b/,
   /\bkesalahan\b/, /\bsalah\b/, /\bbelum\b/, /\bkurang\b/, /tidak\s+(tercapai|sesuai|bisa|ada|lengkap)/, /hanya\s+tercapai/, /\bmelewati\b/,
   /\brevisi\b/, /\breprint\b/, /\bcancel\b/, /\bbatal\b/, /\bberubah\b/, /tiba[\s-]?tiba/, /\blambat\b/, /\brusak\b/, /\bkomplain\b/,
-  /\bakibat\b/, /\bsulit\b/, /\bminim\b/, /\btertunda\b/, /\bdelay\b/, /\bkenaikan\b/, /\bkosong\b/, /\bselisih\b/, /\bdeviasi\b/, /\bdeviation\b/,
+  /\bakibat\b/, /\bsulit\b/, /\bminim\b(?!\s+(revisi|kesalahan|error|cancel|selisih|komplain))/, /\btertunda\b/, /\bdelay\b/, /\bkenaikan\b/, /\bkosong\b/, /\bselisih\b/, /\bdeviasi\b/, /\bdeviation\b/,
 ];
 const EVALUASI = [
   /\bmelakukan\b/, /\bdilakukan\b/, /\bperlu\b/, /\bharus\b/, /\bakan\b/, /\bperbaikan\b/, /\bmemperbaiki\b/, /\bdiperbaiki\b/, /\bkoordinasi\b/,
   /\bpengecekan\b/, /\bcek\b/, /\bmeningkatkan\b/, /\btingkatkan\b/, /\bditingkatkan\b/, /follow[\s-]?up/, /\brencana\b/, /\bsolusi\b/, /\blangkah\b/,
   /\bupaya\b/, /\bmenjaga\b/, /\bdijaga\b/, /\bprioritas\b/, /\bteliti\b/, /\bpastikan\b/, /\bmemastikan\b/, /berjalan\s+(baik|lancar)/,
   /\bmonitoring\b/, /\bmemantau\b/, /\breview\b/, /\bevaluasi\b/, /\bsudah\b/, /\btelah\b/, /\bberhasil\b/, /\bmembuat\b/, /\bmenambah\b/,
+  // kalimat perbaikan / tujuan (permintaan Admin TF Surabaya: "lebih cepat dan minim revisi" itu evaluasi, bukan kendala)
+  /lebih\s+(cepat|baik|lancar|rapi|akurat|tepat|teliti|efektif|efisien)/, /minim\s+(revisi|kesalahan|error|cancel|selisih|komplain)/,
+  /\bmemperlancar\b/, /\bmempercepat\b/, /\bpercepatan\b/, /\bdigitalisasi\b/, /\bmenyelaraskan\b/, /\bselaraskan\b/, /\bverifikasi\b/,
+  /\bsupaya\b/, /\bagar\b/, /\boptimal(kan|isasi)?\b/, /\bmengoptimalkan\b/, /\bstandarisasi\b/, /\bmembantu\b/, /\bbantu\b/,
 ];
 
 const score = (s, list) => list.reduce((n, re) => n + (re.test(s) ? 1 : 0), 0);

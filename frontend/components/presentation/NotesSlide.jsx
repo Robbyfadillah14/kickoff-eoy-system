@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import { MUTE, HAIR, V5Frame, col, hairRow } from "./V5Kit.jsx";
 import { PrintCss, DetailPopup, Block } from "./HrSlides.jsx";
 import { phaseOf, isEmptyValue } from "../../lib/presentation/index.js";
-import { DEPT_KPIS } from "../../lib/presentation/kpi.js";
-import { splitNote } from "../../lib/presentation/noteKind.js";
+import { DEPT_KPIS, isSurabayaPlant } from "../../lib/presentation/kpi.js";
+import { sortNotes, splitNote } from "../../lib/presentation/noteKind.js";
 
 /**
  * "Catatan & isian divisi" — menampilkan SEMUA isian teks yang diketik staf (evaluasi, catatan,
@@ -47,9 +47,17 @@ export function notesFor(data, deptCode, yr) {
     if (spec.evaluationKey) add(lab.evaluation, [m[spec.evaluationKey]]);
     add("Evaluasi", [m.generalNotes]);
   } else {
-    // judul mengikuti kotak tempat staf mengetik (kotak Kendala → Kendala, Evaluasi Departemen → Evaluasi); tidak dipindah otomatis
-    add("Kendala", splitNote(spec.evaluationKey ? clean(m[spec.evaluationKey]) : ""));
-    add("Evaluasi", splitNote(clean(m.generalNotes)));
+    const fromK = spec.evaluationKey ? clean(m[spec.evaluationKey]) : "", fromE = clean(m.generalNotes);
+    if (isSurabayaPlant(data?.plantName)) {
+      // Surabaya: judul mengikuti kotak tempat staf mengetik (permintaan Admin TF Surabaya, 16 Des 2026)
+      add("Kendala", splitNote(fromK));
+      add("Evaluasi", splitNote(fromE));
+    } else {
+      // plant lain: tiap kalimat dibaca maknanya (masalah → Kendala, langkah/perbaikan → Evaluasi); tidak jelas → ikut kotak asalnya
+      const g = sortNotes([{ text: fromK, from: "kendala" }, { text: fromE, from: "evaluasi" }]);
+      add("Kendala", g.kendala);
+      add("Evaluasi", g.evaluasi);
+    }
   }
   add("Kendala", titles(rep.challenges?.length ? rep.challenges : m.challenges));
   add("Peluang", titles(rep.opportunities?.length ? rep.opportunities : m.opportunities));
