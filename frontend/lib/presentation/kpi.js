@@ -195,7 +195,7 @@ export function judgeKpi(spec, raw) {
   } else if (spec.kind === "count") {
     value = countFromText(text);
     if (value != null) {
-      display = `${fmtNum(value)}`;
+      display = `${fmtNum(value)}${spec.unit || ""}`;
       if (spec.target != null) met = spec.dir === "max" ? value <= spec.target : value >= spec.target;
     } else met = verdictFromWords(text);
   } else if (spec.kind === "text") {
@@ -214,6 +214,9 @@ export const PLANT_KPI_TARGETS = {
     ADM_LOG: { cancelInvTarget: { 2024: 150, 2025: 150, 2026: 50 } }, // Surabaya: cancel invoice maks 50 dokumen setahun mulai 2026
     ADM_TF: { tfLuarKotaAch: { 2024: 95 }, tfEmailSistemAch: { 2024: 95 } }, // Surabaya: penagihan by kolektor & by email target 95% (koreksi Admin TF SBY, 16 Des 2026)
   },
+  internusa: {
+    FIN_AR: { arIdrAch: { 2024: 95 } }, // Internusa: piutang tertagih target 95% (16 Des 2026)
+  },
 };
 
 /** target khusus plant untuk satu KPI di satu tahun; null bila memakai target bawaan */
@@ -224,7 +227,29 @@ export const PLANT_KPI_TARGETS = {
 const ACCT_SBY = { hide: ["taxConsultantReport", "costCenterAnalysis"], label: { assetUpdate: "Check & update asset" } };
 // Surabaya tidak ada invoice luar kota: penagihan by kolektor & by email (kolom data tetap sama)
 const ADM_TF_SBY = { label: { tfLuarKotaAch: "Penagihan by kolektor", tfEmailSistemAch: "Penagihan by email", totalInvLuarKota: "Total invoice by kolektor", totalInvEmailSistem: "Total invoice by email" } };
-const PLANT_KPI_RULES = { surabaya: { ACCT: ACCT_SBY, TAX: ACCT_SBY, ADM_TF: ADM_TF_SBY } };
+/**
+ * Internusa (16 Des 2026): piutang tertagih satu angka (tanpa USD) · STO 2x/tahun ·
+ * kesalahan INV/DO dipecah jadi cancel (maks 12/tahun) & revisi (maks 60/tahun) dari isian
+ * "CANCEL 12 INVOICE/TAHUN, REVISI 60 INVOICE/TAHUN (REALISASI 2 INVOICE YANG BATAL, 11 REVISI)" ·
+ * Finance AP memakai Accurate (bukan SAP) dan tidak lagi mengurus EII CKR & SMRG.
+ */
+const pickNum = (re) => (raw) => { const m = String(raw ?? "").match(re); return m ? m[1] : null; };
+const PLANT_KPI_RULES = {
+  surabaya: { ACCT: ACCT_SBY, TAX: ACCT_SBY, ADM_TF: ADM_TF_SBY },
+  internusa: {
+    FIN_AR: { hide: ["arUsdAch"], label: { arIdrAch: "Piutang tertagih" } },
+    PURCH: { label: { stoSchedule: "STO 2× per tahun" }, kind: { stoSchedule: { kind: "count", dir: "min", unit: "×", target: 2, targetLabel: "2× / tahun" } } },
+    FIN_AP: { label: { sapUpdateAch: "Update kartu hutang & petty cash di Accurate", sapCreateOpAch: "Create OP bank & petty cash di Accurate" } },
+    ADM_LOG: {
+      replace: {
+        cancelInvTarget: [
+          { key: "cancelInvTarget", label: "Cancel invoice", kind: "count", target: 12, dir: "max", targetLabel: "≤ 12 / tahun", pick: pickNum(/(\d+)\s*(?:invoice\s*|inv\s*)?(?:yang\s*)?(?:batal|cancel)/i) },
+          { key: "revisiInvDo", from: "cancelInvTarget", label: "Revisi invoice / DO", kind: "count", target: 60, dir: "max", targetLabel: "≤ 60 / tahun", pick: pickNum(/(\d+)\s*(?:invoice\s*|inv\s*)?(?:yang\s*)?revisi/i) },
+        ],
+      },
+    },
+  },
+};
 export function plantKpiRule(plantName, deptCode) {
   const n = String(plantName || "").toLowerCase();
   if (!n) return null;
@@ -244,6 +269,7 @@ export function salesModeOf(salesReports = []) {
 }
 export const profitWord = (plantName) => (isCikarangPlant(plantName) ? "Gross Profit" : "Profit");
 export const isSurabayaPlant = (plantName) => /surabaya|\bsby\b/i.test(String(plantName || ""));
+export const isInternusaPlant = (plantName) => /internusa/i.test(String(plantName || ""));
 
 export function plantKpiTarget(plantName, deptCode, key, year) {
   const n = String(plantName || "").toLowerCase();
@@ -266,9 +292,11 @@ export function kpiMatrix(data, deptCode, years = [2024, 2025, 2026, 2027]) {
   const spec = DEPT_KPIS[deptCode];
   if (!spec) return { rows: [], hasData: false };
   let hasData = false;
-  const unit = (k) => (k.kind === "pct" ? "%" : "");
+  const unit = (k) => (k.kind === "pct" ? "%" : k.unit || "");
   const rule = plantKpiRule(data?.plantName, deptCode);
-  const kpis = rule ? spec.kpis.filter((k) => !rule.hide?.includes(k.key)).map((k) => (rule.label?.[k.key] ? { ...k, label: rule.label[k.key] } : k)) : spec.kpis;
+  const kpis = rule
+    ? spec.kpis.filter((k) => !rule.hide?.includes(k.key)).flatMap((k) => rule.replace?.[k.key] || [{ ...k, ...(rule.kind?.[k.key] || {}), ...(rule.label?.[k.key] ? { label: rule.label[k.key] } : {}) }])
+    : spec.kpis;
   const rows = kpis.map((k) => {
     const cells = {};
     let targetLabel = "";
@@ -279,8 +307,9 @@ export function kpiMatrix(data, deptCode, years = [2024, 2025, 2026, 2027]) {
       if (m && k.targetKey && !isEmptyValue(m[k.targetKey])) { const tv = countFromText(m[k.targetKey]); if (tv != null) kk = { ...k, target: tv, targetLabel: `${k.dir === "max" ? "≤" : "≥"} ${fmtNum(tv)}${unit(k)}` }; }
       const pt = plantKpiTarget(data?.plantName, deptCode, k.key, y); // target khusus plant (mis. Bali) mengalahkan target bawaan & Excel
       if (pt != null) kk = { ...kk, target: pt, targetLabel: `${k.dir === "max" ? "≤" : "≥"} ${fmtNum(pt)}${unit(k)}` };
-      cells[y] = m ? judgeKpi(kk, m[k.key]) : null;
-      const jv = m?.logJudge?.[k.key]; // vonis dari Excel (target tiap tahun berbeda), mis. cancel invoice Admin Logistic
+      const raw = m ? m[k.from || k.key] : null;
+      cells[y] = m ? (k.pick ? (isEmptyValue(raw) ? null : judgeKpi(kk, k.pick(raw) ?? "")) : judgeKpi(kk, raw)) : null;
+      const jv = k.pick ? null : m?.logJudge?.[k.key]; // vonis dari Excel (target tiap tahun berbeda), mis. cancel invoice Admin Logistic
       if (cells[y] && jv && pt == null) { cells[y] = { ...cells[y], met: jv.met }; if (jv.targetLabel) targetLabel = jv.targetLabel; }
       if (cells[y] && pt != null) { cells[y] = { ...cells[y], targetLabel: kk.targetLabel }; plantTs.push(`${fmtNum(pt)}${unit(k)} (${y})`); }
       if (cells[y] && kk.targetLabel && !targetLabel) targetLabel = kk.targetLabel;

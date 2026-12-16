@@ -2,10 +2,12 @@
 import React, { useState } from "react";
 import FinanceFigures from "./FinanceFigures";
 import ArUpload from "./ArUpload";
+import { isInternusaPlant } from "../../lib/presentation/kpi";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
-export default function FinanceARForm({ form, setForm }) {
+export default function FinanceARForm({ form, setForm, plantName }) {
+  const inu = isInternusaPlant(plantName); // Internusa: piutang tertagih satu angka, target 95%
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState(false);
 
@@ -218,12 +220,12 @@ export default function FinanceARForm({ form, setForm }) {
           <section className="bg-card border border-amber-500/40 rounded-xl p-4 space-y-3">
             <div>
               <h2 className="font-semibold text-sm text-amber-400">Parameter & Target Pencapaian Piutang (AR)</h2>
-              <p className="text-xs text-sub mt-0.5">Input target persentase penagihan piutang IDR & USD serta mitigasi bad debt.</p>
+              <p className="text-xs text-sub mt-0.5">{inu ? "Input persentase piutang tertagih serta mitigasi bad debt." : "Input target persentase penagihan piutang IDR & USD serta mitigasi bad debt."}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">Pencapaian Piutang IDR (Min. 98%)</label>
+                <label className="text-[11px] text-sub block font-medium">{inu ? "Piutang Tertagih (Min. 95%)" : "Pencapaian Piutang IDR (Min. 98%)"}</label>
                 <input 
                   type="text" 
                   value={form.arIdrAch || ""} 
@@ -233,6 +235,7 @@ export default function FinanceARForm({ form, setForm }) {
                 />
               </div>
 
+              {!inu && (
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
                 <label className="text-[11px] text-sub block font-medium">Pencapaian Piutang USD (Min. 98%)</label>
                 <input 
@@ -243,6 +246,7 @@ export default function FinanceARForm({ form, setForm }) {
                   className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white font-mono" 
                 />
               </div>
+              )}
 
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5 md:col-span-2">
                 <label className="text-[11px] text-sub block font-medium">Mitigasi & Kontrol Bad Debt</label>

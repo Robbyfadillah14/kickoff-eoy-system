@@ -1,10 +1,12 @@
 "use client";
 import React, { useState } from "react";
 import FinanceFigures from "./FinanceFigures";
+import { isInternusaPlant } from "../../lib/presentation/kpi";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
-export default function FinanceAPForm({ form, setForm }) {
+export default function FinanceAPForm({ form, setForm, plantName }) {
+  const sys = isInternusaPlant(plantName) ? "Accurate" : "SAP"; // Internusa memakai Accurate & tidak mengurus EII CKR / SMRG
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState(false);
 
@@ -210,7 +212,7 @@ export default function FinanceAPForm({ form, setForm }) {
           <section className="bg-card border border-amber-500/40 rounded-xl p-4 space-y-3">
             <div>
               <h2 className="font-semibold text-sm text-amber-400">Parameter & Kepatuhan Target Finance AP</h2>
-              <p className="text-xs text-sub mt-0.5">Input realisasi pelaporan rutin, budget hutang, dan kontrol administrasi SAP.</p>
+              <p className="text-xs text-sub mt-0.5">Input realisasi pelaporan rutin, budget hutang, dan kontrol administrasi {sys}.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -248,7 +250,7 @@ export default function FinanceAPForm({ form, setForm }) {
               </div>
 
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">Update Kartu Hutang & Petty Cash di SAP</label>
+                <label className="text-[11px] text-sub block font-medium">Update Kartu Hutang & Petty Cash di {sys}</label>
                 <input 
                   type="text" 
                   value={form.sapUpdateAch || ""} 
@@ -259,7 +261,7 @@ export default function FinanceAPForm({ form, setForm }) {
               </div>
 
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
-                <label className="text-[11px] text-sub block font-medium">Create OP Bank, Petty Cash (EII CKR & SMRG) pada SAP</label>
+                <label className="text-[11px] text-sub block font-medium">{sys === "SAP" ? "Create OP Bank, Petty Cash (EII CKR & SMRG) pada SAP" : `Create OP Bank & Petty Cash pada ${sys}`}</label>
                 <input 
                   type="text" 
                   value={form.sapCreateOpAch || ""} 
@@ -281,7 +283,7 @@ export default function FinanceAPForm({ form, setForm }) {
           <section className="bg-card border border-amber-500/40 rounded-xl p-4 space-y-3">
             <div>
               <h2 className="font-semibold text-sm text-amber-400">Kendala Operasional AP</h2>
-              <p className="text-xs text-sub mt-0.5">Catat kendala crosscheck uang keluar/masuk RK & SAP atau hambatan pembayaran.</p>
+              <p className="text-xs text-sub mt-0.5">Catat kendala crosscheck uang keluar/masuk RK & {sys} atau hambatan pembayaran.</p>
             </div>
             <textarea
               rows={3}

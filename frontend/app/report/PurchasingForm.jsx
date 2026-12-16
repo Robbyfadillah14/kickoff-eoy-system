@@ -1,9 +1,11 @@
 "use client";
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
+import { isInternusaPlant } from "../../lib/presentation/kpi";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
-export default function PurchasingForm({ form, setForm }) {
+export default function PurchasingForm({ form, setForm, plantName }) {
+  const stoTimes = isInternusaPlant(plantName) ? 2 : 4; // Internusa: STO 2x per tahun
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState(false);
 
@@ -268,13 +270,13 @@ export default function PurchasingForm({ form, setForm }) {
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-[11px] text-white block font-semibold">5. STO (Stock Opname)</label>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-500/40 bg-blue-500/10 text-blue-300 whitespace-nowrap">Target 4× per tahun</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-500/40 bg-blue-500/10 text-blue-300 whitespace-nowrap">Target {stoTimes}× per tahun</span>
                 </div>
                 <input
                   type="text"
                   value={form.stoSchedule || ""}
                   onChange={(e) => setForm({ ...form, stoSchedule: e.target.value })}
-                  placeholder="Contoh: 4× — Maret, Juni, September, Desember"
+                  placeholder={stoTimes === 2 ? "Contoh: 2× — Juni, Desember" : "Contoh: 4× — Maret, Juni, September, Desember"}
                   className="w-full bg-bg border border-line rounded px-2.5 py-1.5 text-white"
                 />
               </div>

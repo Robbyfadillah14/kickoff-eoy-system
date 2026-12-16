@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 import LogUpload from "./LogUpload";
-import { isSurabayaPlant } from "../../lib/presentation/kpi";
+import { isSurabayaPlant, isInternusaPlant } from "../../lib/presentation/kpi";
 
 export default function AdminLogisticForm({ form, setForm, plantName }) {
   const cancelMax = isSurabayaPlant(plantName) && Number(form.year || 2026) >= 2026 ? 50 : 150; // Surabaya: maks 50 dokumen setahun mulai 2026
@@ -256,7 +256,7 @@ export default function AdminLogisticForm({ form, setForm, plantName }) {
               </div>
 
               <div className="bg-bg2/60 border border-line p-3 rounded-lg space-y-1.5 font-mono">
-                <label className="text-[11px] text-sub block font-medium">Target Cancel Invoice (Max {cancelMax} Dokumen)</label>
+                <label className="text-[11px] text-sub block font-medium">{isInternusaPlant(plantName) ? "Kesalahan INV/DO (target cancel maks 12, revisi maks 60 per tahun)" : `Target Cancel Invoice (Max ${cancelMax} Dokumen)`}</label>
                 <input 
                   type="text" 
                   value={form.cancelInvTarget || ""} 
