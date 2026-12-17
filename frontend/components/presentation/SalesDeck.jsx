@@ -1110,7 +1110,7 @@ function Mitra10Overview({ onPick }) {
         <div onClick={onPick} role="button" title="Klik untuk lihat produk & toko" style={{ ...card, padding: "22px 26px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 14, cursor: "pointer", borderColor: LIME }}>
           <div style={{ fontSize: 14, fontWeight: 900, letterSpacing: 1.5, color: SLATE[500] }}>{last.year} · SEMUA TOKO</div>
           <div style={{ fontSize: 54, fontWeight: 900, color: NAVY, lineHeight: 1, letterSpacing: -1.5 }}>{jt(last.value)}</div>
-          <div style={{ fontSize: 17, color: SLATE[700], lineHeight: 1.4 }}>dari <b>{MITRA10.sites2026.length} toko</b> ({last.period}), dipegang <b>{last.pic}</b>.</div>
+          <div style={{ fontSize: 17, color: SLATE[700], lineHeight: 1.4 }}>dari <b>{MITRA10.sites2026.length} toko</b> Mitra 10 ({last.period}).</div>
           <div style={{ height: 1, background: SLATE[200] }} />
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <div style={{ fontSize: 40, fontWeight: 900, color: d >= 0 ? GREEN : "#C2410C", lineHeight: 1, whiteSpace: "nowrap" }}>{d >= 0 ? "▲" : "▼"} {Math.abs(d).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</div>
