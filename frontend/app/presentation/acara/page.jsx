@@ -106,13 +106,28 @@ function AcaraContent() {
   const go = useCallback((d) => setStep((s) => Math.max(0, Math.min(LAST, s + d))), [LAST]);
   const jumpTo = (idx) => setStep(1 + idx * 2);
 
+  // arahan direksi untuk layar penutup plant ini (dimuat ulang selama layar penutup terbuka)
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    setNote("");
+    if (info.kind !== "done" || !plantId || !isSuper) return;
+    let stop = false, t;
+    const tick = () => apiFetch("/api/review").then((d) => { if (!stop) setNote(d.notes?.[plantId] || ""); }).catch(() => {}).finally(() => { if (!stop) t = setTimeout(tick, 3000); });
+    tick();
+    return () => { stop = true; clearTimeout(t); };
+  }, [info.kind, plantId, isSuper]);
+
+  // pop up arahan direksi terbuka: timer divisi berhenti dulu
+  const [held, setHeld] = useState(false);
+  useEffect(() => { const f = (e) => setHeld(!!e.detail); window.addEventListener("direksi-popup", f); return () => window.removeEventListener("direksi-popup", f); }, []);
+
   // timer: mulai dari 0 tiap masuk deck divisi
   useEffect(() => { setElapsed(0); setPaused(false); }, [step]);
   useEffect(() => {
-    if (info.kind !== "deck" || paused) return;
+    if (info.kind !== "deck" || paused || held) return;
     const t = setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => clearInterval(t);
-  }, [info.kind, paused, step]);
+  }, [info.kind, paused, held, step]);
 
   // rundown / jeda / selesai: panah & clicker pindah langkah (di deck divisi, DeckShell yang menangani)
   useEffect(() => {
@@ -170,7 +185,7 @@ function AcaraContent() {
           : loading || !plantId ? <Screen>Menyiapkan Mode Acara {plantName && `· ${plantName}`}…</Screen>
           : !N ? <Screen>Belum ada laporan divisi di {plantName || "plant ini"}.</Screen>
           : info.kind === "rundown" ? <Stage><RundownScreen settings={settings} plantName={plantName} order={order} /></Stage>
-          : info.kind === "done" ? <Stage><DoneScreen plantName={plantName} order={order} /></Stage>
+          : info.kind === "done" ? <Stage><DoneScreen plantName={plantName} order={order} note={note} /></Stage>
           : info.kind === "jeda" ? <Stage><JedaScreen idx={info.idx} settings={settings} order={order} /></Stage>
           : <DeptDeck key={`${cur.code}-${plantId}`} dept={cur.code} reports={normalized} plantId={plantId} plantName={plantName} mode={mode} active={!showSet} onEdge={go} />}
       </div>

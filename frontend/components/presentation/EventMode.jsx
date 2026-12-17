@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { INK, MUTE, HAIR } from "./V5Kit.jsx";
 import { themeVars } from "../../lib/presentation/theme.js";
 import { resolveDepartment } from "../../lib/presentation/index.js";
+import { DIREKSI_NAME } from "../../lib/direksi.js";
 
 /**
  * Mode Acara: semua divisi operasional dipanggil satu per satu, urut alur jualan → barang → uang → orang.
@@ -135,18 +136,27 @@ export function JedaScreen({ idx, settings, order }) {
   );
 }
 
-export function DoneScreen({ plantName, order }) {
+/** note = arahan direksi untuk plant ini (bila ada) ikut tampil di layar penutup */
+export function DoneScreen({ plantName, order, note = "" }) {
+  const ref = useRef(null);
+  useEffect(() => { const el = ref.current; if (!el) return; let fs = 46; el.style.fontSize = `${fs}px`; while (fs > 16 && el.scrollHeight > el.clientHeight + 1) { fs -= 1; el.style.fontSize = `${fs}px`; } }, [note]);
   const phases = PHASES.filter((p) => order.some((d) => d.phase === p));
   return (
-    <div style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+    <div style={{ height: "100%", display: "grid", gridTemplateColumns: note ? "minmax(0,1fr) minmax(0,1.05fr)" : "minmax(0,1fr)", gap: 48, alignItems: "center" }}><div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 14, letterSpacing: 2.4, fontWeight: 800, color: MUTE, textTransform: "uppercase" }}>Selesai · {order.length} divisi{plantName ? ` · ${plantName}` : ""}</div>
-      <div style={{ fontSize: 92, fontWeight: 800, lineHeight: 1, letterSpacing: -3, margin: "14px 0 22px" }}>Terima kasih.</div>
+      <div style={{ fontSize: note ? 76 : 92, fontWeight: 800, lineHeight: 1, letterSpacing: -3, margin: "14px 0 22px" }}>Terima kasih.</div>
       <div style={{ display: "flex", gap: 6, maxWidth: 760 }}>
         {order.map((x) => <div key={x.code} style={{ height: 8, flex: 1, borderRadius: 4, background: x.phase.color }} />)}
       </div>
-      <div style={{ display: "flex", gap: 22, marginTop: 14, fontSize: 15, color: MUTE }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 22px", marginTop: 14, fontSize: 15, color: MUTE }}>
         {phases.map((p) => <span key={p.key}><b style={{ color: p.color }}>■</b> {p.label}</span>)}
-      </div>
+      </div></div>
+      {note ? (
+        <div style={{ height: 500, boxSizing: "border-box", background: "#064E3B", color: "#fff", borderRadius: 24, padding: "34px 40px", display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: 28, fontWeight: 800, color: "#A7F3D0" }}>{DIREKSI_NAME}</div>
+          <div style={{ fontSize: 18 }}>Arahan untuk {plantName}</div>
+          <div ref={ref} style={{ flex: 1, minHeight: 0, overflow: "hidden", marginTop: 20, fontWeight: 800, letterSpacing: -0.8, lineHeight: 1.2, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{note}</div>
+        </div>) : null}
     </div>
   );
 }

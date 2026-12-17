@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { clientKey, isBlocked, recordFail, clearFails, tooMany } from "../../../../lib/rateLimit.js";
 import { PrismaClient } from "@prisma/client";
+import { DIREKSI_NAME } from "../../../../lib/direksi.js";
 import { resolveDepartment } from "../../../../lib/presentation/registry.js";
 import { signToken, verifyPassword, ACCESS_TTL, REFRESH_TTL } from "../../../../lib/auth.js";
 
@@ -10,7 +11,6 @@ const prisma = globalForPrisma.prisma || new PrismaClient();
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DIREKSI_NAME = "Pak Martin Chandra"; // sapaan di layar sambutan Direksi
 const fail = () => NextResponse.json({ success: false, error: "Passcode salah atau kombinasi tidak valid" }, { status: 401 });
 
 export async function POST(request) {

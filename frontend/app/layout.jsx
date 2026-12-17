@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import "./globals.css";
 
 import NextLink from "next/link";
+import DireksiPopup from "../components/presentation/DireksiPopup";
 
 export default function RootLayout({ children }) {
   const pathname = usePathname();
@@ -32,6 +33,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang="id">
       <body className="bg-bg text-white antialiased min-h-screen flex flex-col font-sans">
+        {/* arahan direksi muncul di atas presentasi apa pun; di halaman review sendiri tulisannya sudah tampil */}
+        {isAdmin && (/^\/presentation\/(acara|dept|live)/.test(pathname || "") || pathname === "/harapan/layar") && <DireksiPopup />}
         
         {/* HEADER NAVBAR (HANYA MUNCUL JIKA BUKAN HALAMAN LOGIN) */}
         {!isLoginPage && (

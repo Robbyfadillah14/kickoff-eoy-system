@@ -111,6 +111,7 @@ export default function LoginPage() {
   function saveSessionAndRedirect(data) {
     localStorage.setItem("accessToken", data.accessToken);
     localStorage.setItem("refreshToken", data.refreshToken);
+    try { sessionStorage.removeItem("sambutan"); } catch {} // sambutan direksi tampil lagi setiap login
     
     const loggedUser = data.user || data;
     localStorage.setItem("user", JSON.stringify({

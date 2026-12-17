@@ -51,9 +51,10 @@ export default function ReviewPage() {
   const [pinOpen, setPinOpen] = useState(false);
   const [phone, setPhone] = useState(false);
   const [hello, setHello] = useState(false); // sambutan direksi: sekali setiap login
+  const incoming = useRef(() => {});
   const saved = useRef(0); // penanda simpan terakhir: hasil muat yang lebih lama tidak boleh menimpa
 
-  useEffect(() => { const q = window.matchMedia("(max-width: 767px), (max-height: 480px)"), f = () => setPhone(q.matches); f(); q.addEventListener("change", f); return () => q.removeEventListener("change", f); }, []);
+  useEffect(() => { const q = window.matchMedia("(max-width: 767px), (max-height: 480px)"), f = () => { if (document.activeElement?.tagName !== "TEXTAREA") setPhone(q.matches); }; /* keyboard tablet mengecilkan layar: jangan ganti tampilan saat mengetik */ f(); q.addEventListener("change", f); return () => q.removeEventListener("change", f); }, []);
 
   useEffect(() => {
     let u = null;
@@ -73,16 +74,25 @@ export default function ReviewPage() {
   useEffect(() => {
     if (!src) return;
     let stop = false, t;
-    const tick = () => { const at = saved.current; apiFetch("/api/review").then((d) => { if (!stop && at === saved.current) setNotes(d.notes || {}); }).catch(() => {}).finally(() => { if (!stop) t = setTimeout(tick, 3000); }); };
+    const tick = () => { const at = saved.current; apiFetch("/api/review").then((d) => { if (!stop && at === saved.current) incoming.current(d.notes || {}); }).catch(() => {}).finally(() => { if (!stop) t = setTimeout(tick, 3000); }); };
     t = setTimeout(tick, 3000);
     return () => { stop = true; clearTimeout(t); };
   }, [src]);
 
   const review = useMemo(() => (src ? buildReview(src.plants, src.reports, EVENT_ORDER) : null), [src]);
+  // arahan baru dari perangkat lain: layar moderator pindah sendiri ke plant itu (kecuali sedang membuka slide, rekap, atau mengetik)
+  incoming.current = (next) => {
+    const id = Object.keys(next).find((k) => next[k] && next[k] !== notes[k]);
+    if (Object.keys(next).some((k) => (next[k] || "") !== (notes[k] || ""))) setNotes(next);
+    if (!id || !review || user?.role !== "SUPER_ADMIN" || dept || step === review.plants.length + 1 || document.activeElement?.tagName === "TEXTAREA") return;
+    const i = review.plants.findIndex((p) => p.id === id);
+    if (i >= 0) setStep(i + 1);
+  };
   const n = review?.plants.length || 0, plant = step > 0 && step <= n ? review.plants[step - 1] : null;
   const go = useCallback((d) => { setDept(null); setStep((s) => Math.max(0, Math.min(n + 1, s + d))); }, [n]);
   const open = (id) => { setDept(null); setStep(1 + review.plants.findIndex((p) => p.id === id)); };
-  const save = async (plantId, text) => { saved.current += 1; const r = await apiFetch("/api/review", { method: "POST", body: JSON.stringify({ plantId, text }) }); saved.current += 1; setNotes((o) => ({ ...o, [plantId]: r.text })); };
+  const save = async (plantId, text, show) => { saved.current += 1; const r = await apiFetch("/api/review", { method: "POST", body: JSON.stringify({ plantId, text, ...(show ? { show: true } : {}) }) }); saved.current += 1; setNotes((o) => ({ ...o, [plantId]: r.text })); };
+  const onShow = user?.role === "REVIEWER" ? (id, text) => save(id, text, true) : undefined; // pop up di layar acara hanya dari akun direksi
   const start = useCallback(() => { setHello(false); try { sessionStorage.setItem("sambutan", "sudah"); } catch {} }, []);
   const copy = async () => { try { await navigator.clipboard.writeText(review.plants.filter((p) => notes[p.id]).map((p) => `${p.name}\n${notes[p.id]}`).join("\n\n")); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} };
 
@@ -128,10 +138,10 @@ export default function ReviewPage() {
             <button type="button" onClick={() => setDept(null)} className="absolute left-16 bottom-2 z-[70] rounded-full bg-slate-900/85 text-white text-sm font-semibold px-4 py-2 shadow-lg">← Kembali ke {plant.name}</button>
           </>
         ) : phone ? (
-          <PhoneView review={review} notes={notes} plant={plant} onPlant={open} onBack={() => setStep(0)} onDept={setDept} onSave={save} />
+          <PhoneView review={review} notes={notes} plant={plant} onPlant={open} onBack={() => setStep(0)} onDept={setDept} onSave={save} onShow={onShow} />
         ) : (
           <Stage footer="REVIEW DIREKSI">
-            {plant ? <PlantScreen review={review} plant={plant} idx={step - 1} note={notes[plant.id] || ""} onDept={setDept} onSave={save} />
+            {plant ? <PlantScreen review={review} plant={plant} idx={step - 1} note={notes[plant.id] || ""} onDept={setDept} onSave={save} onShow={onShow} />
               : step === 0 ? <GroupScreen review={review} notes={notes} onPlant={open} /> : <RecapScreen review={review} notes={notes} onPlant={open} />}
           </Stage>
         )}

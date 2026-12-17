@@ -73,39 +73,57 @@ function DeptCard({ d, p, dense, onOpen }) {
 }
 
 /** kotak arahan: klik untuk mengetik, tersimpan saat klik di luar kotak atau tombol Simpan */
-function NoteBox({ plantId, text, onSave }) {
+function NoteBox({ plantId, text, onSave, onShow }) {
+  const [shown, setShown] = useState(""); // "" | kirim | ok | gagal
   const [edit, setEdit] = useState(false), [val, setVal] = useState(text), [state, setState] = useState("");
   const ref = useRef(null), view = useRef(null), busy = useRef(false), base = useRef(text); // base = isi saat mulai mengetik
 
   useEffect(() => { if (!edit && state !== "gagal") setVal(text); }, [text, edit, state]);
   useEffect(() => { if (edit) { const el = ref.current; el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); } }, [edit]);
   useLayoutEffect(() => { const el = view.current; if (!el) return; let fs = 28; el.style.fontSize = `${fs}px`; while (fs > 14 && el.scrollHeight > el.clientHeight + 1) { fs -= 1; el.style.fontSize = `${fs}px`; } }, [val, edit]);
-  const save = async () => {
+  const latest = useRef(val), wantClose = useRef(false);
+  latest.current = val;
+  // simpan isi terakhir; close = kotak ditutup setelah tersimpan. Gagal = tulisan tetap ada dan dicoba lagi otomatis
+  const persist = async (close) => {
+    if (close) wantClose.current = true;
     if (busy.current) return;
-    if (val.trim() === base.current.trim() && state !== "gagal") { setEdit(false); return; }
-    busy.current = true; setState("simpan");
-    try { await onSave(plantId, val); setState("ok"); setEdit(false); } catch { setState("gagal"); } finally { busy.current = false; }
+    busy.current = true;
+    const changed = () => latest.current.trim() !== base.current.trim();
+    try {
+      if (changed()) { setState("simpan"); do { const v = latest.current; await onSave(plantId, v); base.current = v; } while (wantClose.current && changed()); setState("ok"); }
+      if (wantClose.current) setEdit(false);
+    } catch { setState("gagal"); } finally { busy.current = false; wantClose.current = false; }
   };
+  const save = () => persist(true);
+  const show = async () => {
+    const v = latest.current.trim(); if (!v || shown === "kirim") return;
+    setShown("kirim");
+    try { await onShow(plantId, v); base.current = v; setState("ok"); setEdit(false); setShown("ok"); setTimeout(() => setShown(""), 4000); } catch { setShown("gagal"); }
+  };
+  // tersimpan sendiri begitu berhenti mengetik, tanpa perlu menekan Simpan
+  useEffect(() => { if (!edit || val.trim() === base.current.trim()) return; const t = setTimeout(() => persist(false), 1200); return () => clearTimeout(t); }, [val, edit, state]);
+  const same = val.trim() === base.current.trim();
   return (
     <div style={{ background: GREEN, color: "#fff", borderRadius: 20, padding: "22px 24px", display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, boxSizing: "border-box" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flex: "none" }}>
         <span style={{ fontSize: 22, fontWeight: 800 }}>Arahan direksi</span>
-        {edit && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={save} style={{ ...btn, background: "#fff", color: GREEN, borderRadius: 99, padding: "6px 16px", fontSize: 15, fontWeight: 800 }}>{state === "simpan" ? "Menyimpan…" : "Simpan"}</button>}
+        {edit && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={save} style={{ ...btn, background: "#fff", color: GREEN, borderRadius: 99, padding: "6px 16px", fontSize: 15, fontWeight: 800 }}>{state === "simpan" ? "Menyimpan…" : state === "ok" && same ? "✓ Selesai" : "Simpan"}</button>}
       </div>
       {edit ? (
-        <textarea ref={ref} value={val} maxLength={600} onChange={(e) => setVal(e.target.value)} onBlur={save} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter" && e.ctrlKey) save(); }} aria-label="Arahan direksi"
+        <textarea ref={ref} value={val} maxLength={600} onChange={(e) => setVal(e.target.value)} onBlur={save} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter" && e.ctrlKey) save(); }} aria-label="Arahan direksi" placeholder="Ketik arahan di sini. Tersimpan sendiri."
           style={{ flex: 1, minHeight: 0, marginTop: 12, resize: "none", border: 0, outline: "2px solid rgba(255,255,255,.55)", borderRadius: 12, background: "rgba(255,255,255,.12)", color: "#fff", font: "inherit", fontSize: 21, lineHeight: 1.35, padding: 14, boxSizing: "border-box", width: "100%" }} />
       ) : (
         <button type="button" onClick={() => { base.current = text; setState(""); setEdit(true); }} style={{ ...btn, flex: 1, minHeight: 0, marginTop: 12, display: "flex", width: "100%" }}>
           {val ? <div ref={view} style={{ flex: 1, height: "100%", overflow: "hidden", fontWeight: 700, lineHeight: 1.3, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{val}</div> : <span style={{ fontSize: 18, opacity: 0.9 }}>Klik di sini untuk mengetik arahan</span>}
         </button>
       )}
-      {state === "gagal" && <div style={{ fontSize: 15, fontWeight: 700, marginTop: 8, flex: "none" }}>Belum tersimpan. Tulisan masih ada, klik Simpan lagi.</div>}
+      {onShow && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={show} disabled={!val.trim()} style={{ ...btn, flex: "none", marginTop: 12, width: "100%", boxSizing: "border-box", textAlign: "center", background: val.trim() ? "#fff" : "rgba(255,255,255,.25)", color: val.trim() ? GREEN : "#fff", borderRadius: 99, padding: "13px 16px", fontSize: 18, fontWeight: 800 }}>{shown === "kirim" ? "Mengirim…" : shown === "ok" ? "✓ Terkirim ke layar acara" : shown === "gagal" ? "Gagal terkirim, ketuk lagi" : "Tampilkan di layar acara"}</button>}
+      {state === "gagal" && <div style={{ fontSize: 15, fontWeight: 700, marginTop: 8, flex: "none" }}>Belum tersimpan, sedang dicoba lagi. Tulisan masih aman di sini.</div>}
     </div>
   );
 }
 
-export function PlantScreen({ review, plant, note, idx, onDept, onSave }) {
+export function PlantScreen({ review, plant, note, idx, onDept, onSave, onShow }) {
   const pace = paceOf(review.source), p = { ...plant, pace }, dense = p.depts.length > 8, rows = Math.ceil(p.depts.length / 2), bad = p.depts.filter((d) => d.missed.length).length;
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
@@ -121,7 +139,7 @@ export function PlantScreen({ review, plant, note, idx, onDept, onSave }) {
             {p.depts.map((d) => <DeptCard key={d.code} d={d} p={p} dense={dense} onOpen={() => onDept(d.code)} />)}
           </div>
         </div>
-        <NoteBox key={p.id} plantId={p.id} text={note} onSave={onSave} />
+        <NoteBox key={p.id} plantId={p.id} text={note} onSave={onSave} onShow={onShow} />
       </div>
     </div>
   );
@@ -154,7 +172,7 @@ export function RecapScreen({ review, notes, onPlant }) {
 }
 
 /** tampilan HP: daftar plant → divisi + kotak arahan, huruf besar, tanpa panggung slide */
-export function PhoneView({ review, notes, plant, onPlant, onBack, onDept, onSave }) {
+export function PhoneView({ review, notes, plant, onPlant, onBack, onDept, onSave, onShow }) {
   const pace = paceOf(review.source);
   const wrap = { height: "100%", overflow: "auto", background: "#FBFAF8", color: "#1F1A1A", padding: "18px 18px 40px", fontFamily: "ui-sans-serif, system-ui, 'Segoe UI', sans-serif", boxSizing: "border-box" };
   if (!plant) return (
@@ -173,7 +191,7 @@ export function PhoneView({ review, notes, plant, onPlant, onBack, onDept, onSav
     <div style={wrap}>
       <button type="button" onClick={onBack} style={{ ...btn, fontSize: 16, color: ACC, fontWeight: 700, padding: "6px 0" }}>← Semua plant</button>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, margin: "4px 0 12px" }}><b style={{ fontSize: 25, letterSpacing: -0.5 }}>{coName(p.name)}</b>{p.ach && <b style={{ fontSize: 25, color: colorOf(p.ach.pct, pace) }}>{fmtDec(p.ach.pct, 1)}%</b>}</div>
-      <div style={{ height: 250, display: "grid" }}><NoteBox key={p.id} plantId={p.id} text={notes[p.id] || ""} onSave={onSave} /></div>
+      <div style={{ height: onShow ? 330 : 250, display: "grid" }}><NoteBox key={p.id} plantId={p.id} text={notes[p.id] || ""} onSave={onSave} onShow={onShow} /></div>
       <div style={{ fontSize: 15, color: MUTE, margin: "18px 0 6px" }}>Ketuk divisi untuk membuka slide-nya.</div>
       {p.depts.map((d) => <div key={d.code} style={{ display: "grid" }}><DeptCard d={d} p={p} onOpen={() => onDept(d.code)} /></div>)}
     </div>
@@ -208,7 +226,7 @@ export function Welcome({ name, review, onStart }) {
       <div>
         <div className="wl-hi wl-a">{sapa(new Date().getHours())},</div>
         <div className="wl-nm wl-a" style={{ animationDelay: ".12s" }}>{name}</div>
-        <div className="wl-tx wl-a" style={{ animationDelay: ".3s" }}>{review.plants.length} plant dan {n} laporan divisi siap Bapak review. Arahan yang Bapak tulis langsung tampil di layar acara.</div>
+        <div className="wl-tx wl-a" style={{ animationDelay: ".3s" }}>{review.plants.length} plant dan {n} laporan divisi siap Bapak review. Arahan Bapak bisa langsung ditampilkan di layar acara.</div>
         <button type="button" onClick={onStart} className="wl-go wl-a" style={{ animationDelay: ".45s" }}>Mulai review</button>
       </div>
       <div className="wl-bars">

@@ -3,9 +3,11 @@
 import { NextResponse } from "next/server";
 import prisma from "../../../lib/prisma.js";
 import { requireAuth, hashPassword } from "../../../lib/auth.js";
+import { DIREKSI_NAME } from "../../../lib/direksi.js";
 
 export const dynamic = "force-dynamic";
 const ACTION = "REVIEW_DIREKSI", MAX = 600;
+const POPUP = { action: "REVIEW_DIREKSI", entity: "Layar", entityId: "pesan" }; // arahan yang diminta tampil sebagai pop up di layar acara
 const clean = (v) => String(v ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX);
 const PIN = { action: "PIN_DIREKSI", entity: "Acara", entityId: "pin" };
 const guard = (request) => {
@@ -18,6 +20,11 @@ export async function GET(request) {
   const stop = guard(request);
   if (stop) return stop;
   try {
+    if (new URL(request.url).searchParams.get("popup")) { // dibaca layar acara tiap beberapa detik: satu query saja
+      const row = await prisma.auditLog.findFirst({ where: POPUP, orderBy: { createdAt: "desc" } });
+      const at = row ? new Date(row.createdAt).getTime() : 0;
+      return NextResponse.json({ success: true, popup: row ? { id: String(at), age: Math.round((Date.now() - at) / 1000), from: DIREKSI_NAME, plant: row.metadata?.plant || "", text: row.metadata?.text || "" } : null });
+    }
     const plants = await prisma.plant.findMany();
     const rows = await Promise.all(plants.map((p) => prisma.auditLog.findFirst({ where: { action: ACTION, entity: "Plant", entityId: p.id }, orderBy: { createdAt: "desc" } })));
     return NextResponse.json({ success: true, notes: Object.fromEntries(plants.map((p, i) => [p.id, rows[i]?.metadata?.text || ""])) });
@@ -43,6 +50,7 @@ export async function POST(request) {
     if (!plant) return NextResponse.json({ success: false, error: "Plant tidak ditemukan" }, { status: 400 });
     const text = clean(body.text);
     await prisma.auditLog.create({ data: { action: ACTION, entity: "Plant", entityId: plant.id, metadata: { text } } });
+    if (body.show && text) await prisma.auditLog.create({ data: { ...POPUP, metadata: { plantId: plant.id, plant: plant.name, text } } });
     return NextResponse.json({ success: true, text });
   } catch (e) {
     console.error("review POST:", e);
