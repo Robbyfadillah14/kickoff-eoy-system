@@ -38,6 +38,12 @@ export async function apiFetch(path, options = {}) {
     }
   }
 
+  // sesi habis (token berlaku 12 jam): minta login ulang. Di form laporan TIDAK dialihkan supaya isian yang belum disimpan tidak hilang
+  if (res.status === 401 && typeof window !== "undefined" && !/^\/(login|report)/.test(window.location.pathname)) {
+    ["accessToken", "refreshToken", "user"].forEach((k) => localStorage.removeItem(k));
+    window.location.href = "/login";
+  }
+
   if (!res.ok) {
     const errorMsg = (typeof resultData === "object" && resultData !== null) 
       ? (resultData.error || resultData.message || "Terjadi kesalahan pada server")

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { reportFilled } from '../../../lib/presentation/numbers.js';
+import { requireAuth, canAccess, canWrite } from '../../../lib/auth.js';
+import { resolveDepartment, clusterOfDepartment, feedersOf } from '../../../lib/presentation/registry.js';
 
 const globalForPrisma = global;
 const prisma = globalForPrisma.prisma || new PrismaClient();
@@ -31,6 +33,19 @@ async function resolveDeptId(departmentId) {
   return match ? match.id : departmentId;
 }
 
+const deny = (message, status = 403) => NextResponse.json({ success: false, error: message }, { status });
+const NO_ACCESS = "Anda tidak punya akses ke laporan ini.";
+
+/** BACA laporan: aturan canAccess, ditambah divisi lain di klaster sendiri (plant sama) karena deck klaster menampilkannya */
+function canRead(auth, report) {
+  const name = report.department?.name;
+  if (canAccess(auth, { plantId: report.plantId, departmentId: report.departmentId, departmentName: name })) return true;
+  if (!auth?.plantId || String(report.plantId) !== String(auth.plantId)) return false;
+  const own = clusterOfDepartment(auth.departmentName), code = resolveDepartment(name)?.code;
+  return !!own && !!code && feedersOf(own).some((d) => d.code === code);
+}
+
+// /api/plants & /api/departments tetap terbuka: daftar namanya dipakai halaman login sebelum ada sesi.
 export async function GET(request) {
   try {
     const url = new URL(request.url);
@@ -57,17 +72,22 @@ export async function GET(request) {
 
     // 3. ENDPOINT: /api/reports/:id (Detail Laporan)
     if (segments[1] === 'reports' && segments[2] && segments[2] !== 'export') {
+      const { auth, error: authError } = requireAuth(request);
+      if (authError) return authError;
       const reportId = segments[2];
       const report = await prisma.report.findUnique({
         where: { id: reportId },
         include: { plant: true, department: true, attachments: true, comments: true }
       });
       if (!report) return NextResponse.json({ error: "Laporan tidak ditemukan" }, { status: 404 });
+      if (!canRead(auth, report)) return deny(NO_ACCESS);
       return NextResponse.json({ success: true, data: report });
     }
 
     // 4. ENDPOINT: /api/reports (List & Filter)
     if (segments[1] === 'reports') {
+      const { auth, error: authError } = requireAuth(request);
+      if (authError) return authError;
       const year = searchParams.get('year');
       const plantIdQuery = searchParams.get('plantId');
       const deptIdQuery = searchParams.get('departmentId');
@@ -79,6 +99,10 @@ export async function GET(request) {
 
       const resolvedPlant = await resolvePlantId(plantIdQuery);
       if (resolvedPlant) where.plantId = resolvedPlant;
+      if (auth.role !== 'SUPER_ADMIN') { // akun divisi selalu terkunci ke plant-nya sendiri
+        if (!auth.plantId || (resolvedPlant && String(resolvedPlant) !== String(auth.plantId))) return deny(NO_ACCESS);
+        where.plantId = auth.plantId;
+      }
 
       const resolvedDept = await resolveDeptId(deptIdQuery);
       if (resolvedDept) where.departmentId = resolvedDept;
@@ -92,6 +116,7 @@ export async function GET(request) {
           : { include: { plant: true, department: true, attachments: true } }),
         orderBy: [{ year: 'desc' }],
       });
+      reports = reports.filter((r) => canRead(auth, r));
       // lite: isi laporan tidak dikirim, cukup tanda "filled" (laporan benar-benar diisi)
       if (lite) reports = reports.map((r) => ({ id: r.id, year: r.year, status: r.status, plantId: r.plantId, departmentId: r.departmentId, department: r.department, filled: reportFilled(r) }));
 
@@ -111,6 +136,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const { auth, error: authError } = requireAuth(request);
+  if (authError) return authError;
   try {
     const body = await request.json();
     const url = new URL(request.url);
@@ -126,6 +153,8 @@ export async function POST(request) {
       if (!year || !resolvedPlant || !resolvedDept) {
         return NextResponse.json({ error: "year, plantId, dan departmentId wajib diisi dan valid!" }, { status: 400 });
       }
+
+      if (!canWrite(auth, { plantId: resolvedPlant, departmentId: resolvedDept })) return deny(NO_ACCESS);
 
       const yearNum = Number(year);
       const parsedDeadline = deadlineAt ? new Date(deadlineAt) : null;
@@ -148,6 +177,10 @@ export async function POST(request) {
 
       let report;
       if (isValidId) {
+        // id dikirim klien: pastikan laporan yang ditimpa memang milik plant & divisi akun ini
+        const current = await prisma.report.findUnique({ where: { id: String(id) }, select: { plantId: true, departmentId: true } });
+        if (!current) return deny("Laporan tidak ditemukan", 404);
+        if (!canWrite(auth, current)) return deny(NO_ACCESS);
         report = await prisma.report.update({
           where: { id: String(id) },
           data,
@@ -176,6 +209,8 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const { error: authError } = requireAuth(request);
+  if (authError) return authError;
   try {
     const body = await request.json();
     return NextResponse.json({ success: true, data: body });
@@ -185,13 +220,19 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const { auth, error: authError } = requireAuth(request);
+  if (authError) return authError;
   try {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const segments = pathname.split('/').filter(Boolean);
-    const reportId = segments[segments.length - 1];
+    const reportId = segments[2];
 
-    if (reportId && reportId !== 'reports') {
+    // hanya /api/reports/:id — alamat lain (mis. /api/departments/:id) tidak boleh menghapus laporan
+    if (segments[1] === 'reports' && segments.length === 3 && reportId) {
+      const current = await prisma.report.findUnique({ where: { id: reportId }, select: { plantId: true, departmentId: true } });
+      if (!current) return deny("Laporan tidak ditemukan", 404);
+      if (!canWrite(auth, current)) return deny(NO_ACCESS);
       await prisma.$transaction(async (tx) => {
         await tx.auditLog.deleteMany({ where: { entityId: reportId } }).catch(() => {});
         await tx.comment.deleteMany({ where: { reportId } }).catch(() => {});
