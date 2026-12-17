@@ -31,7 +31,7 @@ export default function ProductDevelopmentForm({ form, setForm, plantName = "" }
         const ys = Object.keys(all).map(Number).sort();
         if (!ys.length) setUgoNote({ ok: false, text: "Tabel dokumen ditemukan tetapi kosong — tidak ada yang diubah." });
         else {
-          setForm(applyPdDocsAll(form, all));
+          setForm({ ...applyPdDocsAll(form, all), salesPerformances: [] }); // tabel item lama dari file yang sama dibersihkan
           setUgoNote({ ok: true, text: `Terbaca ${ys.length} tahun sekaligus: ${ys.map((y) => `${y} = ${all[y].total} dokumen${all[y].estimate ? " (estimasi)" : ""}`).join(" · ")}. Klik simpan — slide semua tahun langsung terisi, tidak perlu upload lagi di laporan tahun lain.` });
         }
         e.target.value = "";

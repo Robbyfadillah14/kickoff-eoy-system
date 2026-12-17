@@ -30,7 +30,7 @@ export default function DigitalMarketingForm({ form, setForm, plantName = "" }) 
         const ys = Object.keys(all).map(Number).sort();
         const pack = {}; for (const y of ys) pack[y] = all[y].fields;
         const cur = all[Number(form.year)]?.fields || {};
-        setForm({ ...form, ...cur, dmUgoAll: pack });
+        setForm({ ...form, ...cur, dmUgoAll: pack, salesPerformances: [] }); // tabel item lama dari file yang sama dibersihkan
         setUgoNote({ ok: ys.length > 0, text: ys.length
           ? `Terbaca ${ys.length} tahun sekaligus: ${ys.map((y) => `${y} (${all[y].found.join(", ")})`).join(" · ")}. Klik simpan — slide semua tahun langsung terisi, tidak perlu upload lagi di laporan tahun lain.`
           : "File dikenali tetapi tidak ada angka yang terbaca — tidak ada yang diubah." });

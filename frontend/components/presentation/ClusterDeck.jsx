@@ -66,6 +66,10 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
   const highlights = hlYear ? matrix.rows.filter((r) => r.cells[hlYear]).slice(0, 3).map((r) => `${r.label} ${hlYear}: ${r.cells[hlYear].display}`) : [];
   const unit = (v) => (v == null ? "—" : v.toLocaleString("id-ID", { maximumFractionDigits: 2 }));
 
+  const dmSlides = cfg.deptCode === "DIG_MKT" ? buildDmSlides(data, { accent: cfg.accent, plantName }) : [];
+  const pdSlides = cfg.deptCode === "PROD_DEV" ? buildPdDocsSlides(data, { accent: cfg.accent }) : [];
+  // file Excel format khusus (UGO) sudah punya slide sendiri -> tabel item hasil pembacaan umum (No 1, 2, 3…) tidak ditampilkan
+  const special = pdSlides.length > 0 || dmSlides.some((s) => s.id.startsWith("dm-ugo"));
   const slides = [
     { id: "cover", label: "Cover", node: <CoverSlide accent={cfg.accent} eyebrow={cfg.eyebrow} title={`${cfg.title} 2024–2027`} subtitle="Perjalanan kinerja 2024 – 2026 hingga arah 2027." meta={[plantName || "Plant terpilih"]} /> },
     { id: "exec", label: "Ringkasan", node: (
@@ -99,9 +103,9 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
           </div>)}
       </div>) },
     ...(matrix.hasData && dept ? [{ id: "matrix", label: "Indikator", node: <DeptMatrixSlide dept={dept} matrix={matrix} accent={cfg.accent} /> }] : []),
-    ...(cfg.deptCode === "DIG_MKT" ? buildDmSlides(data, { accent: cfg.accent, plantName }) : []),
+    ...dmSlides,
     ...(cfg.deptCode === "DIG_MKT" ? buildEiiStoreSlides({ accent: cfg.accent, plantName }) : []), // EII Store: hanya plant Cikarang
-    ...(cfg.deptCode === "PROD_DEV" ? buildPdDocsSlides(data, { accent: cfg.accent }) : []), // dokumen market access (upload Excel UGO)
+    ...pdSlides, // dokumen market access (upload Excel UGO)
     ...(journey.some((c) => c.items.length) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
     ...(outlooks.length || wins.length || risks.length ? [{ id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} /> }] : []),
     ...(scored.length || highlights.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
@@ -115,7 +119,7 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
   // tanpa tabel angka (isian teks saja): sembunyikan slide angka yang kosong, indikator tetap tampil di slide "Indikator"
   // slide angka kosong (Ringkasan / Tren / Item "Belum diisi") disembunyikan bila masih ada slide lain yang berisi
   const trimmed = slides.filter((s) => !["exec", "trend", "items"].includes(s.id));
-  return hasNumbers || trimmed.length <= 1 ? slides : trimmed;
+  return (hasNumbers && !special) || trimmed.length <= 1 ? slides : trimmed;
 }
 
 export default function ClusterDeck({ cluster, reports, plantId = null, plantName = "", active = true, onClose, onEdge = null }) {
