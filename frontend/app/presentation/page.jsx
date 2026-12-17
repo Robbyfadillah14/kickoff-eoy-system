@@ -39,6 +39,7 @@ export default function PresentationIndexPage() {
     let u = null;
     try { u = JSON.parse(localStorage.getItem("user") || "null"); } catch {}
     if (!u) { window.location.href = "/login"; return; }
+    if (u?.group) { window.location.replace("/presentation/dept"); return; } // sesi Ekasurya Group: hanya laporan grup
     setUser(u);
     apiFetch("/api/departments").then((d) => setDepartments(asList(d))).catch(() => {}).finally(() => setLoaded(true));
     if (u.role === "SUPER_ADMIN") {

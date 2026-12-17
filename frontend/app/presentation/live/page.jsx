@@ -39,6 +39,7 @@ function LiveContent() {
     let u = null;
     try { u = JSON.parse(localStorage.getItem("user") || "null"); } catch {}
     if (!u) { window.location.href = "/login"; return; }
+    if (u?.group) { window.location.replace("/presentation/dept"); return; } // sesi Ekasurya Group: hanya laporan grup
     setUser(u);
     if (u.role !== "SUPER_ADMIN" && u.plantId) setPlantId(u.plantId); // non-superadmin dikunci ke plant-nya
     apiFetch("/api/plants").then((d) => setPlants(asList(d))).catch(() => {});

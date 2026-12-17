@@ -56,7 +56,7 @@ function DeptContent() {
 
   // non-superadmin dikunci ke divisinya sendiri; superadmin bebas memilih
   const own = useMemo(() => (user && !isSuper ? pickUserDept(user, departments) : null), [user, isSuper, departments]);
-  const director = !!user && !isSuper && isDirector(user, own?.name);
+  const director = !!user && !isSuper && !user.group && isDirector(user, own?.name);
   // direktur: boleh memilih divisi di klaster Financial & Operational (bukan Sales); selain itu terkunci ke divisinya
   const choices = useMemo(() => (isSuper ? known : director ? known.filter((d) => canViewCluster(user, clusterOfDepartment(d.name), own?.name)) : []), [isSuper, director, known, user, own]);
   const dept = useMemo(() => {
@@ -74,7 +74,9 @@ function DeptContent() {
   const mode = useMemo(() => {
     return salesModeOf(normalized.filter((r) => resolveDepartment(r.department)?.code === "SALES")); // tahun terbaru; kosong = Omzet
   }, [normalized]);
-  const plantName = plants.find((p) => String(p.id) === String(plantId))?.name || "";
+  // laporan Direktur Operasional yang berisi ringkasan semua perusahaan ditampilkan sebagai data grup
+  const isGroup = reg?.code === "OPS_DIR" && normalized.some((r) => resolveDepartment(r.department)?.code === "OPS_DIR" && r.metricsJson?.opsSummary?.companies?.length);
+  const plantName = user?.group ? "Ekasurya Group" : plants.find((p) => String(p.id) === String(plantId))?.name || "";
 
   if (!user) return <Screen>Memuat presentasi…</Screen>;
 
@@ -97,7 +99,7 @@ function DeptContent() {
               </select>
               {isSuper ? (
                 <select value={plantId} onChange={(e) => setPlantId(e.target.value)} className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-cyan-400 focus:outline-none">
-                  {plants.map((p) => <option key={p.id} value={p.id}>{p.name || p.code}</option>)}
+                  {plants.map((p) => <option key={p.id} value={p.id}>{isGroup && String(p.id) === String(plantId) ? "Semua plant (Grup)" : p.name || p.code}</option>)}
                 </select>
               ) : <span className="text-xs text-slate-400 px-2">{plantName}</span>}
             </>

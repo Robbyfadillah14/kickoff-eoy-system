@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { clientKey, isBlocked, recordFail, clearFails, tooMany } from "../../../../lib/rateLimit.js";
 import { PrismaClient } from "@prisma/client";
+import { resolveDepartment } from "../../../../lib/presentation/registry.js";
 import { signToken, ACCESS_TTL, REFRESH_TTL } from "../../../../lib/auth.js";
 
 // Inisialisasi Prisma Client secara aman agar tidak error di serverless/Vercel
@@ -15,7 +16,17 @@ export async function POST(request) {
   const rlKey = clientKey(request);
   if (isBlocked(rlKey)) return tooMany();
   try {
-    const { plantId, departmentId, accessCode } = await request.json();
+    const body = await request.json();
+    const { accessCode } = body;
+    let { plantId, departmentId } = body;
+
+    // "Ekasurya Group": laporan Direktur Operasional seluruh grup, tersimpan di plant holding
+    const group = body.group === true;
+    if (group) {
+      const [plants, departments] = await Promise.all([prisma.plant.findMany(), prisma.department.findMany()]);
+      plantId = plants.find((p) => p.isHolding)?.id;
+      departmentId = departments.find((d) => resolveDepartment(d.name)?.code === "OPS_DIR")?.id;
+    }
 
     if (!plantId || !departmentId || !accessCode) {
       return NextResponse.json({ success: false, error: "Plant, Divisi, dan Passcode wajib diisi" }, { status: 400 });
@@ -42,9 +53,10 @@ export async function POST(request) {
     if (!accessRecord) { recordFail(rlKey); return fail(); }
     clearFails(rlKey);
 
-    const { plant, department } = accessRecord;
+    const { department } = accessRecord;
+    const plant = group ? { ...accessRecord.plant, name: "Ekasurya Group" } : accessRecord.plant;
     // token bertanda tangan (bukan lagi "mock-jwt-token"): membawa plant, divisi, dan nama divisi
-    const claims = { sub: accessRecord.id, role: "DEPARTMENT", plantId: plant.id, departmentId: department.id, departmentName: department.name };
+    const claims = { sub: accessRecord.id, role: "DEPARTMENT", plantId: plant.id, departmentId: department.id, departmentName: department.name, ...(group ? { group: true } : {}) };
 
     return NextResponse.json({
       success: true,
@@ -54,6 +66,7 @@ export async function POST(request) {
         id: department.id,
         name: department.name,
         role: "DEPARTMENT",
+        ...(group ? { group: true } : {}),
         plantId: plant.id,
         plantName: plant.name,
         departmentId: department.id,

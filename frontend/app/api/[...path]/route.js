@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { reportFilled } from '../../../lib/presentation/numbers.js';
 import { requireAuth, canAccess, canWrite } from '../../../lib/auth.js';
+import { isDirector } from '../../../lib/presentation/access.js';
 import { resolveDepartment, clusterOfDepartment, feedersOf } from '../../../lib/presentation/registry.js';
 
 const globalForPrisma = global;
@@ -39,10 +40,19 @@ const NO_ACCESS = "Anda tidak punya akses ke laporan ini.";
 /** BACA laporan: aturan canAccess, ditambah divisi lain di klaster sendiri (plant sama) karena deck klaster menampilkannya */
 function canRead(auth, report) {
   const name = report.department?.name;
+  // sesi "Ekasurya Group" hanya membuka laporan grup, bukan divisi lain di plant holding
+  if (auth?.group) return String(report.plantId) === String(auth.plantId) && String(report.departmentId) === String(auth.departmentId);
   if (canAccess(auth, { plantId: report.plantId, departmentId: report.departmentId, departmentName: name })) return true;
   if (!auth?.plantId || String(report.plantId) !== String(auth.plantId)) return false;
   const own = clusterOfDepartment(auth.departmentName), code = resolveDepartment(name)?.code;
   return !!own && !!code && feedersOf(own).some((d) => d.code === code);
+}
+
+/** ringkasan seluruh grup (Direktur Operasional) hanya untuk direktur & super admin, bukan divisi lain di klaster yang sama */
+function redact(auth, report) {
+  if (!report?.metricsJson?.opsSummary || auth.role === 'SUPER_ADMIN' || isDirector(auth)) return report;
+  const { opsSummary, ...rest } = report.metricsJson;
+  return { ...report, metricsJson: rest };
 }
 
 // /api/plants & /api/departments tetap terbuka: daftar namanya dipakai halaman login sebelum ada sesi.
@@ -81,7 +91,7 @@ export async function GET(request) {
       });
       if (!report) return NextResponse.json({ error: "Laporan tidak ditemukan" }, { status: 404 });
       if (!canRead(auth, report)) return deny(NO_ACCESS);
-      return NextResponse.json({ success: true, data: report });
+      return NextResponse.json({ success: true, data: redact(auth, report) });
     }
 
     // 4. ENDPOINT: /api/reports (List & Filter)
@@ -116,7 +126,7 @@ export async function GET(request) {
           : { include: { plant: true, department: true, attachments: true } }),
         orderBy: [{ year: 'desc' }],
       });
-      reports = reports.filter((r) => canRead(auth, r));
+      reports = reports.filter((r) => canRead(auth, r)).map((r) => redact(auth, r));
       // lite: isi laporan tidak dikirim, cukup tanda "filled" (laporan benar-benar diisi)
       if (lite) reports = reports.map((r) => ({ id: r.id, year: r.year, status: r.status, plantId: r.plantId, departmentId: r.departmentId, department: r.department, filled: reportFilled(r) }));
 

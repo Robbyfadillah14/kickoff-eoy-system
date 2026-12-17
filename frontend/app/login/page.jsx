@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "../../components/Branding";
 
+const GROUP = "GROUP"; // login Direktur Operasional untuk seluruh grup, tanpa memilih plant
+
 export default function LoginPage() {
   const router = useRouter();
   
@@ -38,7 +40,7 @@ export default function LoginPage() {
 
   // Load daftar Departemen otomatis saat Plant dipilih
   useEffect(() => {
-    if (!selectedPlant) {
+    if (!selectedPlant || selectedPlant === GROUP) {
       setDepartments([]);
       setSelectedDept("");
       return;
@@ -48,10 +50,12 @@ export default function LoginPage() {
       .then(res => res.json())
       .then(data => {
         const deptList = Array.isArray(data) ? data : (data.data || data.departments || []);
-        setDepartments(deptList);
+        // laporan Direktur Operasional di holding = laporan grup: masuknya lewat pilihan "Ekasurya Group"
+        const holding = plants.find(p => p.id === selectedPlant)?.isHolding;
+        setDepartments(holding ? deptList.filter(d => !/direktur operasional/i.test(d.name || "")) : deptList);
       })
       .catch(err => console.error("Gagal load departemen:", err));
-  }, [selectedPlant]);
+  }, [selectedPlant, plants]);
 
   // Handler Login Email (Super Admin)
   async function handleEmailLogin(e) {
@@ -86,11 +90,9 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login-passcode", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          plantId: selectedPlant,
-          departmentId: selectedDept,
-          accessCode: accessCode
-        }),
+        body: JSON.stringify(selectedPlant === GROUP
+          ? { group: true, accessCode }
+          : { plantId: selectedPlant, departmentId: selectedDept, accessCode }),
       });
 
       const data = await res.json();
@@ -156,6 +158,7 @@ export default function LoginPage() {
                 autoComplete="off"
               >
                 <option value="">-- Pilih Plant --</option>
+                {plants.some((plant) => plant.isHolding) && <option value={GROUP}>Ekasurya Group (semua plant)</option>}
                 {plants.map((plant) => (
                   <option key={plant.id} value={plant.id}>
                     {plant.name} ({plant.code})
@@ -170,11 +173,11 @@ export default function LoginPage() {
                 value={selectedDept}
                 onChange={(e) => setSelectedDept(e.target.value)}
                 className="w-full bg-bg2 border border-line rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-accent"
-                required
-                disabled={!selectedPlant}
+                required={selectedPlant !== GROUP}
+                disabled={!selectedPlant || selectedPlant === GROUP}
                 autoComplete="off"
               >
-                <option value="">-- Pilih Divisi --</option>
+                <option value="">{selectedPlant === GROUP ? "Direktur Operasional" : "-- Pilih Divisi --"}</option>
                 {departments.map((dept) => (
                   <option key={dept.id} value={dept.id}>
                     {dept.name}

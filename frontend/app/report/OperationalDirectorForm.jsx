@@ -1,6 +1,9 @@
 "use client";
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
+import { readSheets } from "../../lib/presentation/ugoExcel";
+import { parseOpsSummary } from "../../lib/presentation/opsSummaryExcel";
+import OpsSummaryPanel from "./OpsSummaryPanel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
 export default function OperationalDirectorForm({ form, setForm }) {
@@ -17,8 +20,16 @@ export default function OperationalDirectorForm({ form, setForm }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setFileName(file.name);
     try {
+      // ringkasan seluruh perusahaan grup (Summary Achievement / Review Operation by Company) -> opsSummary
+      const ops = parseOpsSummary(await readSheets(file));
+      if (ops) {
+        e.target.value = "";
+        if (ops.year && ops.year !== Number(form.year)) { alert(`File ini data tahun ${ops.year}, sedangkan form sedang di tahun ${form.year}. Ganti tahun di kanan atas ke ${ops.year}, lalu upload lagi.`); return; }
+        setForm({ ...form, opsSummary: { ...ops, fileName: file.name } });
+        return;
+      }
+      setFileName(file.name);
       // kolom dikenali dari HEADER (Target/Aktual/Nama/Keterangan/Tahun), bukan urutan kolom
       const res = await parseExcelFile(file, { year: form.year, sales: false });
       setForm(applyExcelImport(form, res));
@@ -79,6 +90,8 @@ export default function OperationalDirectorForm({ form, setForm }) {
           </button>
         </div>
       </div>
+
+      <OpsSummaryPanel form={form} setForm={setForm} />
 
       {/* ---------------------------------------------------- */}
       {/* JIKA PILIH MODE EXCEL: TAMPILKAN BANNER PANDUAN & UPLOADER */}

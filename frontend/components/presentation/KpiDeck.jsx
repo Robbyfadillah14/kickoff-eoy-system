@@ -10,6 +10,7 @@ import { buildSarmutSlides, buildTfSlides, withSarmutBackfill, sarmutOf, tfOf } 
 import { buildFpSlides, withFpBackfill } from "./FakturPajakSlides.jsx";
 import { buildFinDeptSlides, withFinDeptBackfill, finDeptOf } from "./FinDeptSlides.jsx";
 import { buildGpBrandSlides } from "./GpBrandSlides.jsx";
+import { buildOpsSlides, hasOpsSummary, GROUP_NAME } from "./OpsSlides.jsx";
 import { buildArSlides, withArBackfill, arPanels, arOf } from "./ArSlides.jsx";
 import { buildNotesSlides } from "./NotesSlide.jsx";
 import { buildWhySlides } from "./WhySlides.jsx";
@@ -211,11 +212,11 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
   for (const d of feeders) {
     const m = kpiMatrix(data, d.code);
     const yearsItems = ACTUAL_YEARS.map((yr) => ({ year: yr, items: excelItems(y[yr].byDept[d.code]?.metrics) })).filter((x) => x.items.length);
-    if (m.hasData) {
+    if (m.hasData && !(d.code === "OPS_DIR" && hasOpsSummary(data))) { // laporan grup punya slide catatan sendiri
       const v5 = buildV5DeptSlide(data, d, { accent: V5_ACCENT[data.cluster] || cfg.accent, entity: plantName });
       deptSlides.push({ id: `d-${d.code}`, label: d.short, node: v5 || <DeptMatrixSlide dept={d} matrix={m} accent={cfg.accent} support={!ownCluster(d)} /> });
     }
-    if (m.hasData) deptSlides.push(...buildWhySlides(data, d, { accent: v5acc, entity: plantName })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
+    if (m.hasData && !(d.code === "OPS_DIR" && hasOpsSummary(data))) deptSlides.push(...buildWhySlides(data, d, { accent: v5acc, entity: plantName })); // "kenapa": indikator belum tercapai + penyebab dari isian divisi
     // Excel REKAP (AR) / Admin Logistic sudah punya slide khusus; baris mentah hasil baca generik tidak ditampilkan lagi
     const hasDedicated = (d.code === "FIN_AR" && arOf(data)) || (d.code === "ADM_LOG" && logOf(data)) || (d.code === "LOG_WH" && (sarmutOf(data) || tfOf(data))) || d.code === "TAX" || d.code === "ACCT" || d.code === "HR_MR" || (d.code === "FIN_DEPT" && finDeptOf(data)); // HR & MR punya upload & slide sendiri (CSR, pelatihan, kehadiran) // Accounting & Tax: file Excel mereka (GP per brand, Sasaran Mutu Pajak) punya upload & slide sendiri; pembaca Excel umum salah baca nomor akun sebagai target
     if (yearsItems.length && !hasDedicated) deptSlides.push({ id: `x-${d.code}`, label: `${d.short} (Excel)`, node: <ExcelSlide dept={d} yearsItems={yearsItems} accent={v5acc} entity={plantName} /> });
@@ -227,6 +228,7 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
     if (d.code === "TAX") (solo ? logSlides : deptSlides).push(...buildFpSlides(data, { accent: v5acc, entity: plantName })); // sasaran mutu pajak (faktur batal & revisi)
     if (d.code === "FIN_DEPT") (solo ? logSlides : deptSlides).push(...buildFinDeptSlides(data, { accent: v5acc, entity: plantName })); // dana cadangan & ketepatan laporan
     if (d.code === "ACCT") (solo ? logSlides : deptSlides).push(...buildGpBrandSlides(data, { accent: v5acc, entity: plantName })); // gross profit per brand
+    if (d.code === "OPS_DIR") (solo ? logSlides : deptSlides).push(...buildOpsSlides(data, { accent: v5acc })); // ringkasan seluruh perusahaan grup
     if (!solo) deptSlides.push(...buildNotesSlides(data, { depts: [d], accent: v5acc, entity: plantName }));
   }
 
@@ -341,11 +343,12 @@ export function buildKpiSlides(rawData, cfg, { plantName = "", deptCode = null }
 }
 
 /** deptCode (opsional): tampilkan HANYA satu divisi (deck pegangan divisi). Klaster diambil dari divisi itu sendiri. */
-export default function KpiDeck({ cluster, deptCode = null, reports, plantId = null, plantName = "", active = true, onClose, onEdge = null }) {
+export default function KpiDeck({ cluster, deptCode = null, reports, plantId = null, plantName: plantName0 = "", active = true, onClose, onEdge = null }) {
   const dept = deptCode ? resolveDepartment(deptCode) : null;
   const cl = dept ? dept.cluster : cluster;
   const cfg = KPI_DECKS[cl];
   const data = useMemo(() => buildClusterData(reports, { cluster: cl, plantId }), [reports, cl, plantId]);
+  const plantName = dept?.code === "OPS_DIR" && hasOpsSummary(data) ? GROUP_NAME : plantName0; // laporan direktur berisi semua plant: judulnya grup
   const slides = useMemo(() => (cfg ? buildKpiSlides(data, cfg, { plantName, deptCode: dept?.code ?? null }) : []), [data, cfg, plantName, dept]);
   if (!cfg) return null;
   return <DeckShell title={dept ? dept.name : cfg.title} subtitle={plantName} slides={slides} accent={cfg.accent} active={active} onClose={onClose} onEdge={onEdge} defaultTheme="light" stageBgOverride={V5_STAGE_BG} fileName={`${dept ? dept.name : cfg.title}${plantName ? ` - ${plantName}` : ""} 2024-2027`} />;

@@ -146,7 +146,7 @@ export default function DashboardPage() {
 
   if (!user) return <div className="min-h-screen bg-[#0d1117] p-4 text-slate-400 text-sm flex items-center justify-center">Memuat sesi pengguna...</div>;
 
-  const myPlantName = plantById.get(userPlantId) || user?.plant?.name || "Cabang Anda";
+  const myPlantName = user?.group ? "Ekasurya Group" : plantById.get(userPlantId) || user?.plant?.name || "Cabang Anda";
   const deptHref = (c) => `/presentation/dept?deptId=${c.departmentId}&plantId=${c.plantId}`;
   const liveHref = (c) => `/presentation/live?cluster=${c.dept.cluster}&plantId=${c.plantId}`;
 
@@ -178,7 +178,7 @@ export default function DashboardPage() {
             </>
           ) : (
             <div className="bg-slate-950/60 border border-slate-800 px-3 py-2 rounded-xl text-xs text-slate-300 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Plant terikat: <span className="text-white font-semibold">{myPlantName}</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> {user.group ? "Laporan" : "Plant terikat"}: <span className="text-white font-semibold">{myPlantName}</span>
             </div>
           )}
         </div>
@@ -191,7 +191,7 @@ export default function DashboardPage() {
           <button onClick={() => setIsQaOpen(true)} className="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-400 font-semibold px-4 py-2.5 rounded-xl">💬 Live Q&A</button>
           <button onClick={() => downloadExport("xlsx")} className="text-xs bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 px-3.5 py-2.5 rounded-xl">📊 Excel</button>
           <button onClick={() => downloadExport("pdf")} className="text-xs bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 px-3.5 py-2.5 rounded-xl">📄 PDF</button>
-          <a href="/presentation" className="col-span-2 sm:col-span-1 sm:ml-auto text-xs bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold px-4 py-2.5 rounded-xl hover:opacity-90 text-center">🚀 Presentation Mode</a>
+          <a href={user.group ? "/presentation/dept" : "/presentation"} className="col-span-2 sm:col-span-1 sm:ml-auto text-xs bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold px-4 py-2.5 rounded-xl hover:opacity-90 text-center">🚀 Presentation Mode</a>
         </div>
         <div className="bg-slate-950/60 border border-slate-800 px-5 py-3 rounded-2xl text-center shrink-0">
           <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-mono">Laporan 2024–2027</span>
@@ -214,7 +214,7 @@ export default function DashboardPage() {
               <div key={c.key} className="bg-slate-900/90 border border-slate-800/80 hover:border-cyan-500/50 rounded-2xl p-4 space-y-3 flex flex-col justify-between transition shadow-xl">
                 <div className="space-y-3">
                   <div>
-                    <div className="text-[11px] text-slate-500">🏢 {c.plantName || "Plant"}</div>
+                    <div className="text-[11px] text-slate-500">🏢 {user.group || Object.values(c.records).some((r) => asObj(r.metricsJson).opsSummary) ? "Ekasurya Group (semua plant)" : c.plantName || "Plant"}</div>
                     <div className="text-sm font-bold text-white">{c.deptName || "Departemen tidak dikenal"}</div>
                     <div className="text-[11px] text-cyan-400">{c.dept ? CLUSTERS[c.dept.cluster].label : <span className="text-rose-400">Belum dipetakan di registry</span>}</div>
                   </div>
@@ -245,12 +245,12 @@ export default function DashboardPage() {
                   {c.dept ? (
                     <>
                     <a href={deptHref(c)} className="flex-1 text-center py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold rounded-xl transition">▶ Presentasi Divisi</a>
-                    <a href={liveHref(c)} title="Deck gabungan seluruh divisi dalam klaster ini" className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl">Klaster</a>
+                    {!user.group && <a href={liveHref(c)} title="Deck gabungan seluruh divisi dalam klaster ini" className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl">Klaster</a>}
                     </>
                   ) : (
                     <span className="flex-1 text-center py-2 bg-slate-800 text-slate-500 text-xs rounded-xl cursor-not-allowed">Deck belum tersedia</span>
                   )}
-                  <button onClick={() => setDetail({ plantName: c.plantName, deptName: c.deptName, records: c.records })} className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl">Rincian</button>
+                  <button onClick={() => setDetail({ plantName: user.group ? "Ekasurya Group" : c.plantName, deptName: c.deptName, records: c.records })} className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl">Rincian</button>
                   {latest && <a href={`/report?id=${latest.id}`} className="px-3 py-2 bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 text-xs font-semibold rounded-xl">✏️</a>}
                 </div>
               </div>
