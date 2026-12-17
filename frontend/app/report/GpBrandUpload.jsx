@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { matrixFrom } from "../../lib/presentation/excelImport";
-import { parseGpBrandSheets, rpShort, fmtDec } from "../../lib/presentation/gpBrandExcel";
+import { parseGpBrandSheets, parseGpHistory, rpShort, fmtDec } from "../../lib/presentation/gpBrandExcel";
 import { FileSpreadsheet, Upload, Eye } from "lucide-react";
 
 /**
@@ -29,16 +29,23 @@ export default function GpBrandUpload({ form, setForm }) {
         const fmt = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "", range: 0 });
         return { name, matrix: matrixFrom(raw, fmt) };
       });
-      const found = parseGpBrandSheets(sheets, { fileName: file.name });
-      if (!found) {
-        messages.push({ level: "error", text: `${file.name}: lembar SAP "Cost Accounting Summary Report" (Cost Center, G/L Acct, Cost Total) tidak ditemukan.` });
+      const found = parseGpBrandSheets(sheets, { fileName: file.name, year: Number(form.year) || null });
+      // file gabungan (analisa 2024, 2025, 2026 dalam satu file): tahun lain ikut disimpan di laporan ini untuk slide antar tahun
+      const hist = Object.fromEntries(Object.entries(parseGpHistory(sheets)).filter(([y]) => Number(y) !== Number(form.year)));
+      const years = Object.keys(hist), next = years.length ? { gpHistory: { ...(form.gpHistory || {}), ...hist } } : {};
+      const keepSap = found?.noSelling && gp && !gp.noSelling; // data SAP tahun ini lebih lengkap: jangan ditimpa lembar analisa
+      if (keepSap || (!found && years.length)) {
+        setForm({ ...form, ...next, ...(keepSap && !gp.month && found.month ? { gpBrandData: { ...gp, month: found.month, monthLabel: found.monthLabel } } : {}) }); // periode kosong diisi dari file
+        messages.push({ level: "ok", text: `${file.name}: ${years.length ? `data ${years.join(" dan ")} terbaca untuk slide antar tahun. ` : ""}${keepSap ? `Data ${form.year} tetap memakai SAP yang sudah tersimpan karena lebih lengkap.` : ""}` });
+      } else if (!found) {
+        messages.push({ level: "error", text: `${file.name}: lembar SAP "Cost Accounting Summary Report" atau lembar "analisa ${form.year}" tidak ditemukan.` });
       } else {
         // simpan tanpa rincian akun per baris supaya data laporan tidak terlalu besar
         const slim = { ...found, brands: found.brands.map(({ accounts, ...b }) => b), others: (found.others || []).map(({ accounts, ...b }) => b) };
         if (!slim.year) slim.year = Number(form.year) || null;
-        setForm({ ...form, gpBrandData: slim });
+        setForm({ ...form, ...next, gpBrandData: slim });
         const other = found.year && Number(form.year) && found.year !== Number(form.year);
-        messages.push({ level: other ? "error" : "ok", text: `${file.name}: terbaca ${found.brands.length} brand${found.monthLabel ? `, s.d. ${found.monthLabel} ${found.year}` : ""}.${other ? ` Perhatian: file ini tahun ${found.year}, tapi laporan yang dibuka tahun ${form.year}. Sebaiknya diunggah di laporan ${found.year}.` : ""}` });
+        messages.push({ level: other ? "error" : "ok", text: `${file.name}: terbaca ${found.brands.length} brand${found.monthLabel ? `, s.d. ${found.monthLabel} ${found.year}` : ""}.${other ? ` Perhatian: file ini tahun ${found.year}, tapi laporan yang dibuka tahun ${form.year}. Sebaiknya diunggah di laporan ${found.year}.` : ""}${years.length ? ` Data ${years.join(" dan ")} juga terbaca.` : ""}` });
       }
     } catch (err) {
       console.error("Gagal membaca file:", err);
@@ -57,7 +64,7 @@ export default function GpBrandUpload({ form, setForm }) {
           <div className="p-2.5 bg-teal-500/20 text-teal-400 rounded-lg border border-teal-500/30"><FileSpreadsheet size={24} /></div>
           <div>
             <h3 className="text-sm font-bold text-teal-400">Upload Excel Analisa Gross Profit per Brand (Accounting)</h3>
-            <p className="text-xs text-slate-400">Angka diambil dari lembar SAP per cost center. Satu file untuk satu tahun: unggah file 2024 di laporan 2024, 2025 di laporan 2025, dst.</p>
+            <p className="text-xs text-slate-400">Angka diambil dari lembar SAP per cost center. Kalau tidak ada, dipakai lembar “analisa” tahun yang sama. Satu file berisi beberapa tahun cukup diunggah sekali di laporan 2026.</p>
           </div>
         </div>
         <label className={`px-4 py-2.5 ${busy ? "bg-slate-700 text-slate-400" : "bg-teal-500 hover:bg-teal-400 text-slate-950"} font-bold text-xs rounded-xl cursor-pointer transition flex items-center gap-2 shadow-lg shadow-teal-500/20`}>
@@ -77,7 +84,10 @@ export default function GpBrandUpload({ form, setForm }) {
           <div className="flex items-center gap-2 text-xs font-bold text-teal-400 uppercase tracking-wider font-sans"><Eye size={14} /> Hasil pembacaan · {gp.file}</div>
           <div className="text-white font-bold">{gp.year || form.year}{gp.monthLabel ? ` (s/d ${gp.monthLabel})` : ""} · {gp.brands.length} brand</div>
           <div>Net sales {rpShort(T.net)} · HPP {rpShort(T.hpp)} · GP <b className="text-white">{rpShort(T.gp)} ({fmtDec(T.margin, 1)}%)</b></div>
-          <div>Beban penjualan {rpShort(T.selling)} · Sisa <b className="text-emerald-300">{rpShort(T.after)} ({fmtDec(T.afterMargin, 1)}%)</b></div>
+          {gp.noSelling
+            ? <div>Dari lembar “{gp.sheet}”. Tanpa beban penjualan, dipakai untuk slide antar tahun.</div>
+            : <div>Beban penjualan {rpShort(T.selling)} · Sisa <b className="text-emerald-300">{rpShort(T.after)} ({fmtDec(T.afterMargin, 1)}%)</b></div>}
+          {Object.entries(form.gpHistory || {}).map(([y, h]) => <div key={y}>{y}{h.month && h.month < 12 ? ` (s/d ${h.monthLabel})` : ""} · {h.brands.length} brand · Net sales {rpShort(h.total.net)} · GP <b className="text-white">{rpShort(h.total.gp)} ({fmtDec(h.total.margin, 1)}%)</b></div>)}
           {gp.warnings.map((w, i) => <div key={i} className="text-amber-300">⚠ {w}</div>)}
         </div>
       ) : (

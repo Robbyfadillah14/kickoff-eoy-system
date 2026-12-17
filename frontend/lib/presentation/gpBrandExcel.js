@@ -62,11 +62,54 @@ function parseSap(m) {
   return brands;
 }
 
+/** nama kolom lembar analisa -> kode & nama brand di SAP, supaya brand yang sama bisa dibandingkan antar tahun */
+const ANALISA_BRAND = { alpha: ["ALPHA", "ALPHA METAL"], instrumen: ["HAIKOU", "HAIKOU"], inout: ["INOUT", "INOUT SG"], jackson: ["JACKSON", "JACKSON SAFETY"], mtive: ["MTIVE", "MOMENTIVE"], panasonic: ["PANA", "PANASONIC"], tesa: ["TESA", "TESA TAPE"], ugo: ["UGO", "UGO SAFETY"], ugotape: ["UGO TAPE", "UGO TAPE"] };
+
+/**
+ * Cadangan bila file tidak punya lembar SAP: lembar "analisa <tahun>" (brand = kolom). Tidak ada beban penjualan di sini,
+ * jadi hasilnya hanya sampai gross profit (noSelling: true) dan dipakai untuk slide antar tahun.
+ */
+export function parseGpAnalisa(sheets, year) {
+  const s = (sheets || []).find((x) => /analisa/i.test(x.name) && String(x.name).includes(String(year)));
+  if (!s || !year) return null;
+  const m = s.matrix || [], first = (r) => norm((m[r] || [])[0]);
+  const rowOf = (t) => m.findIndex((_, r) => t(first(r)));
+  const hr = m.findIndex((row) => (row || []).some((c) => norm(c) === "crosscheck"));
+  const rn = rowOf((x) => x === "netsales"), rh = rowOf((x) => x.startsWith("total5010101")), rs = rowOf((x) => x.startsWith("total40101")), rr = rowOf((x) => x.startsWith("total4010201")), ri = rowOf((x) => x.startsWith("endinginventoryper"));
+  if (hr < 0 || rn < 0 || rh < 0) return null;
+  const at = (r, c) => (r < 0 ? 0 : num(txt((m[r] || [])[c])) || 0);
+  const end = m[hr].findIndex((c) => norm(c) === "crosscheck"), brands = [];
+  for (let c = 1; c < end; c++) {
+    const label = txt(m[hr][c]);
+    if (!label) continue;
+    const [code, name] = ANALISA_BRAND[norm(label)] || [label.toUpperCase(), label.toUpperCase()];
+    const net = at(rn, c), hpp = at(rh, c), gp = net - hpp;
+    if (net || hpp) brands.push({ code, name, sales: at(rs, c), retur: at(rr, c), hpp, net, gp, margin: net > 0 ? (gp / net) * 100 : null });
+  }
+  if (!brands.length) return null;
+  const sum = (k) => brands.reduce((a, b) => a + b[k], 0), net = sum("net"), hpp = sum("hpp"), gp = net - hpp;
+  const mon = MON[(txt((m[ri] || [])[0]).match(/per\s+([A-Za-z]+)/i)?.[1] || "").toLowerCase()] || null;
+  const distRow = m.findIndex((_, r) => first(r).includes("hpppembeliandistributor")), distSales = m.findIndex((_, r) => first(r).includes("penjualandistributor"));
+  const sumRow = (r) => { let t = 0; for (let c = 1; c < end; c++) t += at(r, c); return t; };
+  const warnings = sumRow(distSales) > 0 && !sumRow(distRow) ? [`HPP distributor ${year} tidak diisi di file, jadi gross profit dihitung tanpa HPP distributor.`] : [];
+  return { kind: "gpBrand", noSelling: true, sheet: s.name, year: Number(year), month: mon, monthLabel: mon ? MONTH_LABEL[mon] : "", brands: brands.sort((a, b) => b.gp - a.gp), others: [], total: { net, hpp, gp, retur: sum("retur"), margin: net ? (gp / net) * 100 : null }, warnings };
+}
+
+/** satu file bisa berisi beberapa lembar "analisa <tahun>" sekaligus -> { 2024: ds, 2025: ds, ... } */
+export function parseGpHistory(sheets) {
+  const out = {};
+  for (const s of sheets || []) {
+    const y = /analisa/i.test(s.name) ? Number(String(s.name).match(/20\d\d/)?.[0]) : 0, d = y && !out[y] ? parseGpAnalisa(sheets, y) : null;
+    if (d) out[y] = d;
+  }
+  return out;
+}
+
 /** hasil: { kind:"gpBrand", file, year, month, monthLabel, brands:[...], total:{...}, warnings } */
-export function parseGpBrandSheets(sheets, { fileName = "" } = {}) {
+export function parseGpBrandSheets(sheets, { fileName = "", year = null } = {}) {
   let brands = null, sheetName = "";
   for (const s of sheets || []) { const b = parseSap(s.matrix || []); if (b && b.length) { brands = b; sheetName = s.name; break; } }
-  if (!brands) return null;
+  if (!brands) { const a = parseGpAnalisa(sheets, year); return a && { ...a, file: fileName }; }
   const per = periodOf(fileName) || periodOf(sheets.map((s) => s.name).join(" "));
   const list = brands.map((b) => {
     const net = b.sales - b.retur, gp = net - b.hpp, after = gp - b.selling;
