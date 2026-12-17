@@ -191,6 +191,7 @@ export default function DashboardPage() {
           <button onClick={() => setIsQaOpen(true)} className="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-400 font-semibold px-4 py-2.5 rounded-xl">💬 Live Q&A</button>
           <button onClick={() => downloadExport("xlsx")} className="text-xs bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 px-3.5 py-2.5 rounded-xl">📊 Excel</button>
           <button onClick={() => downloadExport("pdf")} className="text-xs bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 px-3.5 py-2.5 rounded-xl">📄 PDF</button>
+          {(isSuperAdmin || (!user.group && resolveDepartment(user.departmentName || user.department?.name)?.code === "SALES")) && <a href="/harapan" className="text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold px-4 py-2.5 rounded-xl text-center">✨ Harapan Plant</a>}
           <a href={user.group ? "/presentation/dept" : "/presentation"} className="col-span-2 sm:col-span-1 sm:ml-auto text-xs bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold px-4 py-2.5 rounded-xl hover:opacity-90 text-center">🚀 Presentation Mode</a>
         </div>
         <div className="bg-slate-950/60 border border-slate-800 px-5 py-3 rounded-2xl text-center shrink-0">

@@ -42,8 +42,8 @@ export function notesFor(data, deptCode, yr) {
 
   if (lab.evaluation) {
     // Direktur Ops: kolom utama = ringkasan eksekutif, tidak dipilah
-    if (spec.evaluationKey) add(lab.evaluation, [m[spec.evaluationKey]]);
-    add("Evaluasi", [m.generalNotes]);
+    if (spec.evaluationKey) add(lab.evaluation, splitNote(m[spec.evaluationKey] || ""));
+    add("Evaluasi", String(m.generalNotes || "").split(/\n+/));
   } else {
     // teks mentah (baris baru tetap ada) supaya tiap baris yang diketik staf jadi satu poin; tiap poin dirapikan di add()
     const raw = (v) => (typeof v === "string" ? v : ""), fromK = spec.evaluationKey ? raw(m[spec.evaluationKey]) : "", fromE = raw(m.generalNotes);
