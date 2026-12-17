@@ -73,12 +73,15 @@ export function RundownScreen({ settings, plantName, order }) {
   const sched = scheduleOf(settings, order);
   const phases = PHASES.map((p) => ({ ...p, list: order.filter((d) => d.phase === p) })).filter((p) => p.list.length);
   const total = order.reduce((a, d) => a + minutesOf(settings, d.code), 0);
+  // judul mengikuti fase yang benar-benar tampil di plant ini
+  const short = { jual: "jualan", barang: "barang", uang: "uang", orang: "orang" }, names = phases.map((p) => short[p.key]);
+  const title = order.length === 1 ? `Presentasi ${order[0].name}.` : names.length < 2 ? `${order.length} divisi, satu cerita.` : `Dari ${names.slice(0, -1).join(", ")}, sampai ${names[names.length - 1]}: ${order.length} divisi, satu cerita.`;
   let n = 0;
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <div style={{ borderTop: `4px solid ${INK}`, paddingTop: 14 }}>
         <div style={{ fontSize: 15, color: MUTE }}>Kickoff & EOY 2026{plantName ? ` · ${plantName}` : ""} · urutan presentasi divisi operasional</div>
-        <div style={{ fontSize: 36, fontWeight: 800, margin: "4px 0 18px", letterSpacing: -0.5 }}>Dari jualan, barang, uang, sampai orang: {order.length} divisi, satu cerita.</div>
+        <div style={{ fontSize: 36, fontWeight: 800, margin: "4px 0 18px", letterSpacing: -0.5 }}>{title}</div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: phases.map((p) => `${Math.max(1, p.list.length) >= 4 ? 1.25 : 1}fr`).join(" "), gap: 22, flex: 1, minHeight: 0 }}>
         {phases.map((p, pi) => (

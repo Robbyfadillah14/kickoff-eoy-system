@@ -392,7 +392,7 @@ function HrCsrSlide({ snap, accent, entity }) {
   const top = filled.length ? filled.reduce((a, m) => (m.inn > a.inn ? m : a), filled[0]) : null;
   const low = filled.length ? filled.reduce((a, m) => (m.inn < a.inn ? m : a), filled[0]) : null;
   const avg = filled.length ? L.totalIn / filled.length : 0;
-  const head = `Dana CSR per akhir ${ly} ${jt(L.closing)}, bertambah ${jt(L.closing - L.opening)} dari ${L.openingLabel.toLowerCase()}${L.totalOut ? `; ${jt(L.totalOut)} sudah dipakai` : "; belum ada dana yang dipakai"}.`;
+  const head = `Dana CSR per akhir ${ly} ${jt(L.closing)}, ${L.closing < L.opening ? "turun" : "bertambah"} ${jt(Math.abs(L.closing - L.opening))} dari ${L.openingLabel.toLowerCase()}${L.totalOut ? `; ${jt(L.totalOut)} sudah dipakai` : "; belum ada dana yang dipakai"}.`;
   const usesAll = ys.flatMap((y) => snap.by[y].csr.uses.map((u) => ({ y, ...u })));
   return (
     <V5Frame accent={accent} sub="HR & MR · dana CSR karyawan (terkumpul dari denda)" entity={entity} head={head} cols="0.95fr 1.55fr 0.85fr"

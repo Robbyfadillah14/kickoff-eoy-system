@@ -1,4 +1,4 @@
-import { sanitizeMetrics, cleanList, isSeedSummary } from "./placeholders.js";
+import { sanitizeMetrics, cleanList, isSeedSummary, isSeedRgt } from "./placeholders.js";
 /* Util angka & teks untuk presentasi. Semua fungsi aman terhadap input kotor (tidak pernah NaN). */
 
 export const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "";
@@ -109,5 +109,5 @@ export function reportFilled(r) {
   if (typeof m === "string") { try { m = JSON.parse(m); } catch { m = null; } }
   if (m && typeof m === "object" && !Array.isArray(m)) m = sanitizeMetrics(m); // data contoh (seed) tidak dihitung sebagai isian
   const metricsOk = m && typeof m === "object" && Object.entries(m).some(([k, v]) => !NOT_CONTENT.has(k) && hasContent(v));
-  return !!(metricsOk || (hasContent(r.achievementSummary) && !isSeedSummary(r.achievementSummary)) || hasContent(cleanList(r.challenges)) || hasContent(cleanList(r.opportunities)) || hasContent(r.rgtRun) || hasContent(r.rgtGrow) || hasContent(r.rgtTransform));
+  return !!(metricsOk || (hasContent(r.achievementSummary) && !isSeedSummary(r.achievementSummary)) || hasContent(cleanList(r.challenges)) || hasContent(cleanList(r.opportunities)) || [r.rgtRun, r.rgtGrow, r.rgtTransform].some((v) => hasContent(v) && !isSeedRgt(v)));
 }

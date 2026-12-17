@@ -37,7 +37,7 @@ function factsFor(code, data, year, missed) {
     const pairs = [["tfLuarKotaAch", "totalInvLuarKota", "Tagihan luar kota"], ["tfEmailSistemAch", "totalInvEmailSistem", "Invoice email & sistem"]];
     for (const [ach, tot, label] of pairs) {
       const row = missed.find((r) => r.key === ach); const v = row?.cells[year]?.value; const total = countFromText(m[tot]);
-      if (v != null && total > 0 && v < 100) { const late = Math.round(total * (1 - v / 100)); if (late > 0) out.push({ big: String(late), unit: `dari ${total} invoice`, text: `${row.label || label} belum tepat waktu (${id1(100 - v)}%)` }); }
+      if (v != null && total > 0 && v < 100) { const said = String(m[tot]).match(/(\d+)\s*telat/i), late = said ? Number(said[1]) : Math.round(total * (1 - v / 100)); /* jumlah yang ditulis divisi didahulukan */ if (late > 0) out.push({ big: String(late), unit: `dari ${total} invoice`, text: `${row.label || label} belum tepat waktu (${id1(100 - v)}%)` }); }
     }
   }
   if (code === "ADM_LOG") {
@@ -163,7 +163,7 @@ export function buildWhySlides(data, d, { accent, entity = "" }) {
     const gapN = c.value != null && target != null ? Math.abs(c.value - target) : null;
     const unit = r.kind === "pct" ? " poin" : "";
     return { key: r.key, label: r.label, kind: r.kind, display: c.display, value: c.value, target, dir: sp.dir, targetLabel: r.targetLabel,
-      gap: gapN != null && gapN > 0 ? `${sp.dir === "max" ? "lewat" : "kurang"} ${id1(gapN)}${unit}` : null,
+      gap: gapN != null && gapN > 0 ? `${sp.dir === "max" ? "lewat" : "kurang"} ${gapN < 0.1 ? String(Math.max(0.01, Math.round(gapN * 100) / 100)).replace(".", ",") : id1(gapN)}${unit}` : null,
       trend: YEARS.map((y) => (mx.rows.find((x) => x.key === r.key).cells[y]?.value ?? null)),
       months: monthsFor(d.code, r.key, data, year) };
   });

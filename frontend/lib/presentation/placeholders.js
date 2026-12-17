@@ -13,6 +13,10 @@ const SEED_KPI_TITLE = /^kinerja utama\b/i;
 const SEED_SUMMARY = [/^laporan .+ tahun \d{4} telah disimpan\.?$/i, /^laporan (resmi )?operasional dan strategis divisi .+ periode tahun \d{4}\.?$/i];
 export const isSeedSummary = (s) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return SEED_SUMMARY.some((re) => re.test(t)); };
 
+// Run / Grow / Transform bawaan: ada di semua laporan yang dibuat otomatis, termasuk yang belum pernah diisi divisi
+const SEED_RGT = [/^penguatan operasional harian divisi .+$/i, /^perluasan efisiensi dan pengembangan cakupan .+$/i, /^digitalisasi sistem terintegrasi sap erp\.?$/i];
+export const isSeedRgt = (s) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return SEED_RGT.some((re) => re.test(t)); };
+
 export const isPlaceholderText = (s) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return SEED_TEXT.some((re) => re.test(t)); };
 
 const textOf = (x) => (typeof x === "string" ? x : x?.title || x?.text || "");

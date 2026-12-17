@@ -177,7 +177,7 @@ export function moneyPanels(y, solo) {
   for (const p of MONEY_PANELS) {
     if (solo && solo.code !== p.dept) continue;
     const series = p.keys.map((k, i) => ({ values: ACTUAL_YEARS.map((yr) => val(yr, p.dept, k)), color: i === 1 ? p.second : undefined }));
-    if (!series.some((s) => s.values.some((v) => v != null))) continue;
+    if (!series.some((s) => s.values.some((v) => v != null && v !== 0))) continue; // semua kosong atau 0 = belum diisi, panel tidak ditampilkan
     const li = [...ACTUAL_YEARS].reverse().find((yr) => series.some((s) => s.values[ACTUAL_YEARS.indexOf(yr)] != null));
     const ix = ACTUAL_YEARS.indexOf(li); const a = series[0].values[ix], b = series[1]?.values[ix];
     let value = moneyShort(a ?? b ?? 0), label = `${li}`;
