@@ -7,7 +7,7 @@ export const MITRA10 = {
   years: [
     { year: 2024, value: 212861115, period: "Jan – Des 2024", pic: "Caroline" },
     { year: 2025, value: 319378855, period: "Jan – Nov 2025", pic: "Ryan" },
-    { year: 2026, value: 233938571, period: "Jan – Nov 2026", pic: "Robby Fadillah (Jabodetabek)" },
+    { year: 2026, value: 233938571, period: "Jan – Nov 2026", pic: "Robby" },
   ],
   products2026: [
     ["Helm Safety HHE100", 94022942], ["Sarung Tangan P8003A", 30278204], ["Sarung Tangan CRG505", 29450964], ["Sarung Tangan CHG710", 28497594],
