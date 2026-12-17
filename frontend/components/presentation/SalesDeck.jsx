@@ -4,7 +4,8 @@ import DeckShell from "./DeckShell.jsx";
 import { Icon, Empty } from "./slides.jsx";
 import { buildClusterData, collectByDept, toNum, formatRupiah, fmtAch, pctDelta, isEmptyValue } from "../../lib/presentation/index.js";
 import { productsOf } from "../../lib/presentation/commercialData.js";
-import { profitWord } from "../../lib/presentation/kpi.js";
+import { profitWord, isCikarangPlant } from "../../lib/presentation/kpi.js";
+import { MITRA10 } from "../../lib/presentation/mitra10.js";
 
 /* Palet deck Sales per entitas (plant). Panggung selalu terang; warna identitas ikut nama plant. */
 const GREEN = "#2F7A45";
@@ -1074,11 +1075,85 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     ...salesProductSlides,
     ...productPages.map((node, pg) => ({ id: pg === 0 ? "products" : `products${pg + 1}`, label: prodPages > 1 ? `Produk ${pg + 1}/${prodPages}` : "Produk", node })),
     ...(yearData.some((d) => d.innovations) ? [{ id: "innovation", label: "Inovasi", node: innovation }] : []),
+    // Mitra 10 (konsinyasi UGO Safety): slide sendiri di Sales Ekasurya Cikarang, tidak masuk total tim sales
+    ...(isCikarangPlant(plantName) ? [{ id: "mitra10", label: "Mitra 10", node: <PickLayer render={(pick) => <Mitra10Overview onPick={() => pick("m10")} />} detail={(_, close) => <Mitra10Rank onClose={close} />} /> }] : []),
     ...(spHas ? [{ id: "supportFigures", label: "Sales Support · Angka", node: supportFigures }] : []),
     ...(yearData.some((d) => d.supportDist || d.supportEval || d.supportTarget) ? [{ id: "support", label: "Sales Support · Catatan", node: support }] : []),
     ...(hasFuture || hasNotes ? [{ id: "outlook", label: "Outlook 2027", node: outlook }] : []),
   ];
   return slidesOut.map((x) => ({ ...x, node: <Scoped plant={plantName}>{x.node}</Scoped> }));
+}
+
+/* ---------------------------------------------------------------- Mitra 10 (konsinyasi UGO Safety, Cikarang) */
+const jt = (v) => `Rp ${(v / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+function Mitra10Overview({ onPick }) {
+  const ys = MITRA10.years, mx = Math.max(...ys.map((y) => y.value));
+  const last = ys[ys.length - 1], prev = ys[ys.length - 2];
+  const d = ((last.value - prev.value) / prev.value) * 100;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, height: "100%" }}>
+      <SlideHeader icon={<Icon name="box" size={22} color={LIME} />} title="Mitra 10 · Konsinyasi UGO Safety" subtitle={`Nilai tagih ke Mitra 10 (incl. PPN), semua toko — terpisah dari total Gross Profit tim sales`} />
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "1.45fr 1fr", gap: 16 }}>
+        <div style={{ ...card, padding: "18px 28px", display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: 14, fontWeight: 900, letterSpacing: 1.5, color: SLATE[500] }}>NILAI TAGIH PER TAHUN</div>
+          <div style={{ flex: 1, display: "flex", alignItems: "flex-end", justifyContent: "space-around", gap: 26, paddingTop: 10 }}>
+            {ys.map((y, i) => (
+              <div key={y.year} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                <div style={{ fontSize: i === ys.length - 1 ? 28 : 24, fontWeight: 900, color: NAVY, whiteSpace: "nowrap" }}>{jt(y.value)}</div>
+                <div style={{ width: "100%", height: Math.max(10, (y.value / mx) * 330), borderRadius: "12px 12px 4px 4px", background: YEAR_COLORS[i] }} />
+                <div style={{ fontSize: 24, fontWeight: 900, color: NAVY }}>{y.year}</div>
+                <div style={{ fontSize: 13.5, color: SLATE[500], textAlign: "center", lineHeight: 1.35 }}>{y.period}<br /><b style={{ color: SLATE[700] }}>PIC: {y.pic}</b></div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div onClick={onPick} role="button" title="Klik untuk lihat produk & toko" style={{ ...card, padding: "22px 26px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 14, cursor: "pointer", borderColor: LIME }}>
+          <div style={{ fontSize: 14, fontWeight: 900, letterSpacing: 1.5, color: SLATE[500] }}>{last.year} · SEMUA TOKO</div>
+          <div style={{ fontSize: 54, fontWeight: 900, color: NAVY, lineHeight: 1, letterSpacing: -1.5 }}>{jt(last.value)}</div>
+          <div style={{ fontSize: 17, color: SLATE[700], lineHeight: 1.4 }}>dari <b>{MITRA10.sites2026.length} toko</b> ({last.period}), dipegang <b>{last.pic}</b>.</div>
+          <div style={{ height: 1, background: SLATE[200] }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{ fontSize: 40, fontWeight: 900, color: d >= 0 ? GREEN : "#C2410C", lineHeight: 1, whiteSpace: "nowrap" }}>{d >= 0 ? "▲" : "▼"} {Math.abs(d).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</div>
+            <div style={{ fontSize: 15, color: SLATE[600], lineHeight: 1.35 }}>dibanding periode yang sama {prev.year} ({jt(prev.value)})</div>
+          </div>
+          <div className="hr-noprint" style={{ marginTop: 4, alignSelf: "flex-start", fontSize: 15, fontWeight: 900, color: T.onAccent, background: `linear-gradient(135deg, ${LIME}, ${LIME_D})`, borderRadius: 99, padding: "8px 16px" }}>Lihat produk & toko {last.year} →</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+function Mitra10Rank({ onClose }) {
+  const Rank = ({ title, rows, color, n, note }) => {
+    const shown = rows.slice(0, n), mx = shown[0][1], tot = rows.reduce((a, r) => a + r[1], 0);
+    return (
+      <div style={{ ...card, padding: "16px 22px", display: "flex", flexDirection: "column", gap: 6, minHeight: 0 }}>
+        <div style={{ fontSize: 14, fontWeight: 900, letterSpacing: 1.5, color: SLATE[500] }}>{title}</div>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>
+          {shown.map(([name, v, tag], i) => (
+            <div key={name} style={{ display: "grid", gridTemplateColumns: "230px 1fr 96px", alignItems: "center", gap: 10 }}>
+              <div style={{ fontSize: 15.5, fontWeight: i < 3 ? 900 : 700, color: NAVY, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i + 1}. {name}{tag && <span style={{ marginLeft: 3, fontWeight: 900, color: "#C2410C" }}>{tag}</span>}</div>
+              <div style={{ height: 16, borderRadius: 99, background: SLATE[100] }}><div style={{ width: `${(v / mx) * 100}%`, height: "100%", borderRadius: 99, background: i === 0 ? LIME_D : color }} /></div>
+              <div style={{ fontSize: 15.5, fontWeight: 900, color: NAVY, textAlign: "right" }}>{jt(v)}</div>
+            </div>
+          ))}
+        </div>
+        {note && <div style={{ fontSize: 13.5, fontWeight: 700, color: "#C2410C", background: "#C2410C10", borderRadius: 8, padding: "6px 10px" }}>{note}</div>}
+        <div style={{ fontSize: 12.5, color: SLATE[500] }}>{shown.length < rows.length ? `${shown.length} teratas dari ${rows.length} · ` : ""}{n && shown.length >= 3 ? `3 teratas = ${Math.round((shown.slice(0, 3).reduce((a, r) => a + r[1], 0) / tot) * 100)}% dari total` : ""}</div>
+      </div>
+    );
+  };
+  const last = MITRA10.years[MITRA10.years.length - 1];
+  const top = MITRA10.products2026[0], tot = MITRA10.products2026.reduce((a, r) => a + r[1], 0);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, height: "100%" }}>
+      {onClose && <button type="button" onClick={onClose} className="hr-noprint" style={{ alignSelf: "flex-start", border: `1px solid ${SLATE[300]}`, background: "#fff", color: NAVY, fontWeight: 800, fontSize: 14, borderRadius: 99, padding: "6px 14px", cursor: "pointer" }}>← Kembali</button>}
+      <SlideHeader icon={<Icon name="box" size={22} color={LIME} />} title={`Mitra 10 ${last.year}: produk & toko teratas`} subtitle={`${last.period} · ${top[0]} menyumbang ${Math.round((top[1] / tot) * 100)}% nilai tagih`} />
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <Rank title="PRODUK" rows={MITRA10.products2026} color={BLUE} n={12} note={MITRA10.productNote2026} />
+        <Rank title={`TOKO (${MITRA10.sites2026.length} TOKO)`} rows={MITRA10.sites2026} color={BLUE} n={12} />
+      </div>
+    </div>
+  );
 }
 
 /** mode: "OMZET" | "PROFIT" — hanya label; sumber data sama. plantId wajib bila data >1 plant. */
