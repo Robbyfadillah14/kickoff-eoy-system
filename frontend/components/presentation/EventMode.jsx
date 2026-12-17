@@ -47,7 +47,7 @@ export function scheduleOf(s, order = EVENT_ORDER) {
 const STAGE_W = 1360, STAGE_H = 720;
 
 /** panggung 1360x720 yang diskalakan memenuhi area (sama seperti deck) */
-export function Stage({ children }) {
+export function Stage({ children, footer = "MODE ACARA" }) {
   const box = useRef(null);
   const [scale, setScale] = useState(1);
   useEffect(() => {
@@ -62,7 +62,7 @@ export function Stage({ children }) {
       <div style={{ width: STAGE_W, height: STAGE_H, flex: "none", transform: `scale(${scale})`, transformOrigin: "center center", position: "relative", ...themeVars("light"), background: "#FBFAF8", color: INK, fontFamily: "ui-sans-serif, system-ui, 'Segoe UI', sans-serif" }}>
         <div style={{ position: "absolute", inset: 0, padding: "48px 56px 52px" }}>{children}</div>
         <div style={{ position: "absolute", left: 56, right: 56, bottom: 16, display: "flex", justifyContent: "space-between", fontSize: 12, letterSpacing: 3, color: MUTE, fontWeight: 700 }}>
-          <span>EKASURYA GROUP</span><span>MODE ACARA</span>
+          <span>EKASURYA GROUP</span><span>{footer}</span>
         </div>
       </div>
     </div>

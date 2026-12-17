@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { clientKey, isBlocked, recordFail, clearFails, tooMany } from "../../../../lib/rateLimit.js";
 import { PrismaClient } from "@prisma/client";
 import { resolveDepartment } from "../../../../lib/presentation/registry.js";
-import { signToken, ACCESS_TTL, REFRESH_TTL } from "../../../../lib/auth.js";
+import { signToken, verifyPassword, ACCESS_TTL, REFRESH_TTL } from "../../../../lib/auth.js";
 
 // Inisialisasi Prisma Client secara aman agar tidak error di serverless/Vercel
 const globalForPrisma = global;
@@ -10,6 +10,7 @@ const prisma = globalForPrisma.prisma || new PrismaClient();
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DIREKSI_NAME = "Pak Martin Chandra"; // sapaan di layar sambutan Direksi
 const fail = () => NextResponse.json({ success: false, error: "Passcode salah atau kombinasi tidak valid" }, { status: 401 });
 
 export async function POST(request) {
@@ -19,6 +20,16 @@ export async function POST(request) {
     const body = await request.json();
     const { accessCode } = body;
     let { plantId, departmentId } = body;
+
+    // Direksi: PIN dibuat super admin di halaman Review (tersimpan sebagai hash). Hanya baca laporan + isi arahan
+    if (body.direksi === true) {
+      const row = await prisma.auditLog.findFirst({ where: { action: "PIN_DIREKSI", entity: "Acara", entityId: "pin" }, orderBy: { createdAt: "desc" } });
+      const hash = row?.metadata?.hash;
+      if (!hash || !accessCode || !verifyPassword(String(accessCode).trim(), hash).ok) { recordFail(rlKey); return fail(); }
+      clearFails(rlKey);
+      const claims = { sub: "direksi", role: "REVIEWER" };
+      return NextResponse.json({ success: true, accessToken: signToken({ ...claims, typ: "access" }, ACCESS_TTL), refreshToken: signToken({ sub: "direksi", typ: "refresh" }, REFRESH_TTL), user: { id: "direksi", name: DIREKSI_NAME, role: "REVIEWER" } });
+    }
 
     // "Ekasurya Group": laporan Direktur Operasional seluruh grup, tersimpan di plant holding
     const group = body.group === true;

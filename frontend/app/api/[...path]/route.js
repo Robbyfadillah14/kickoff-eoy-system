@@ -40,6 +40,7 @@ const NO_ACCESS = "Anda tidak punya akses ke laporan ini.";
 /** BACA laporan: aturan canAccess, ditambah divisi lain di klaster sendiri (plant sama) karena deck klaster menampilkannya */
 function canRead(auth, report) {
   const name = report.department?.name;
+  if (auth?.role === 'REVIEWER') return true; // Direksi: baca semua laporan, tidak bisa menulis (canWrite selalu false)
   // sesi "Ekasurya Group" hanya membuka laporan grup, bukan divisi lain di plant holding
   if (auth?.group) return String(report.plantId) === String(auth.plantId) && String(report.departmentId) === String(auth.departmentId);
   if (canAccess(auth, { plantId: report.plantId, departmentId: report.departmentId, departmentName: name })) return true;
@@ -50,7 +51,7 @@ function canRead(auth, report) {
 
 /** ringkasan seluruh grup (Direktur Operasional) hanya untuk direktur & super admin, bukan divisi lain di klaster yang sama */
 function redact(auth, report) {
-  if (!report?.metricsJson?.opsSummary || auth.role === 'SUPER_ADMIN' || isDirector(auth)) return report;
+  if (!report?.metricsJson?.opsSummary || auth.role === 'SUPER_ADMIN' || auth.role === 'REVIEWER' || isDirector(auth)) return report;
   const { opsSummary, ...rest } = report.metricsJson;
   return { ...report, metricsJson: rest };
 }
@@ -109,7 +110,7 @@ export async function GET(request) {
 
       const resolvedPlant = await resolvePlantId(plantIdQuery);
       if (resolvedPlant) where.plantId = resolvedPlant;
-      if (auth.role !== 'SUPER_ADMIN') { // akun divisi selalu terkunci ke plant-nya sendiri
+      if (auth.role !== 'SUPER_ADMIN' && auth.role !== 'REVIEWER') { // akun divisi selalu terkunci ke plant-nya sendiri
         if (!auth.plantId || (resolvedPlant && String(resolvedPlant) !== String(auth.plantId))) return deny(NO_ACCESS);
         where.plantId = auth.plantId;
       }
