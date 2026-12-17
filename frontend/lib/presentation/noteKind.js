@@ -39,7 +39,16 @@ export function isNumberedList(text) {
 export function splitNote(text) {
   if (isNumberedList(text)) {
     // pecah tepat di nomor urut, urutan dijaga
-    return String(text).split(/(?:^|\s+)\d{1,2}[.)]\s+(?=\S)/).map((x) => x.trim().replace(/[;,]$/, "").trim()).filter((x) => x.length > 2);
+    // hanya nomor yang berurutan (1, 2, 3 …) yang dianggap penomoran: "(… TLDDP 13)" atau "tgl 5." di tengah kalimat tidak memotong teks
+    const src = String(text), cutAt = [], re = /(^|\s)(\d{1,2})[.),]\s+(?=\S)/g;
+    let want = 1, m;
+    while ((m = re.exec(src))) {
+      const n = Number(m[2]), comma = /,\s+$/.test(m[0]), lineStart = m.index === 0 || /\n\s*$/.test(src.slice(0, m.index + m[1].length));
+      if ((n === want && (!comma || lineStart)) || (n === 1 && lineStart)) { cutAt.push([m.index, m.index + m[0].length]); want = n + 1; }
+      re.lastIndex = m.index + m[0].length - 1;
+    }
+    const parts = [src.slice(0, cutAt[0]?.[0] ?? src.length), ...cutAt.map(([, e], i) => src.slice(e, cutAt[i + 1]?.[0] ?? src.length))];
+    return parts.flatMap((x) => x.split(/\n\s*\n/)).map((x) => x.trim().replace(/[;,]$/, "").trim()).filter((x) => x.length > 2);
   }
   return String(text || "")
     .split(/(?<=[.!?])\s+(?=[A-Za-z0-9])|\n+|;\s*|\s+•\s+|\n\s*-\s+/) // " - " di tengah kalimat ("masing - masing") tidak dipecah

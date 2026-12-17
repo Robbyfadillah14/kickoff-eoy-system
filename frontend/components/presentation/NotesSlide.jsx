@@ -1,15 +1,14 @@
 "use client";
-import React, { useState } from "react";
-import { MUTE, HAIR, V5Frame, col, hairRow } from "./V5Kit.jsx";
-import { PrintCss, DetailPopup, Block } from "./HrSlides.jsx";
-import { phaseOf, isEmptyValue } from "../../lib/presentation/index.js";
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { INK, MUTE, HAIR, WARNC, V5Frame, hairRow } from "./V5Kit.jsx";
+import { isEmptyValue } from "../../lib/presentation/index.js";
 import { DEPT_KPIS, isSurabayaPlant } from "../../lib/presentation/kpi.js";
 import { sortNotes, splitNote } from "../../lib/presentation/noteKind.js";
 
 /**
  * "Catatan & isian divisi" — menampilkan SEMUA isian teks yang diketik staf (evaluasi, catatan,
  * kendala, peluang, dan isian teks lain) per tahun, agar tidak ada isian yang tidak tampil di presentasi.
- * Teks panjang dipotong di kartu; tombol "Lihat semua" membuka popup berisi teks lengkap.
+ * Satu tahun per tampilan (tombol tahun di atas), teks tidak dipotong: huruf mengecil otomatis sampai muat.
  * Hanya untuk mode satu divisi (solo).
  */
 
@@ -28,7 +27,6 @@ const NOTE_LABELS = { OPS_DIR: { evaluation: "Executive summary" } };
 const human = (k) => LABELS[k] || String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
 const clean = (v) => (isEmptyValue(v) ? "" : String(v).replace(/\s+/g, " ").trim());
 const titles = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => clean(typeof x === "string" ? x : x?.title || x?.text)).filter(Boolean);
-const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 /** entri teks satu divisi untuk satu tahun: [{label, items:[string]}] */
 export function notesFor(data, deptCode, yr) {
@@ -69,57 +67,65 @@ export function notesFor(data, deptCode, yr) {
   return out;
 }
 
-function NotesSlide({ data, dept, accent, entity }) {
-  const [open, setOpen] = useState(false);
-  const cols = YEARS.map((yr) => ({ yr, phase: phaseOf(yr)?.phase, label: phaseOf(yr)?.label, entries: notesFor(data, dept.code, yr) })).filter((c) => c.entries.length); // tahun tanpa isian tidak ditampilkan
-  const total = cols.reduce((s, c) => s + c.entries.length, 0);
-  const n = Math.max(1, cols.length);
-  const head = `Isian teks ${dept.short}: ${total} catatan dari ${cols.length} tahun (${cols.map((c) => c.yr).join(", ")}).`;
+/** angka singkat (mis. "Ar Overdue 159.638.142") bukan cerita: ditaruh di baris bawah */
+const isFigure = (en) => en.items.length === 1 && en.items[0].length < 40 && /\d/.test(en.items[0]) && !["Kendala", "Evaluasi", "Peluang", "Executive summary"].includes(en.label);
+
+/** teks satu tahun: kolom per judul, huruf sebesar mungkin yang masih muat (tanpa dipotong) */
+function YearText({ entries, accent }) {
+  const ref = useRef(null);
+  const story = entries.filter((e) => !isFigure(e)), figs = entries.filter(isFigure);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    let fs = 25; el.style.fontSize = `${fs}px`;
+    while (fs > 12 && el.scrollHeight > el.clientHeight) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
+  });
   return (
-    <V5Frame accent={accent} sub={`${dept.name} · catatan dan isian divisi`} entity={entity} head={head} cols={`repeat(${n}, 1fr)`}
-      foot={<div style={{ flex: "none", borderTop: `1px solid ${HAIR}`, marginTop: 10, paddingTop: 9, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <span style={{ fontSize: 14, color: MUTE }}>Semua yang diketik staf di form, per tahun.</span>
-        <button type="button" className="hr-noprint" onClick={() => setOpen(true)} style={{ border: `2px solid ${accent}`, background: "transparent", color: accent, fontWeight: 700, fontSize: 14, borderRadius: 99, padding: "5px 16px", cursor: "pointer" }}>Lihat semua teks lengkap</button>
-      </div>}>
-      <PrintCss />
-      {cols.map((c, i) => {
-        const shown = c.entries.slice(0, 4), more = c.entries.length - shown.length;
-        const cap = shown.length <= 2 ? 5 : 3; // kolom lega (1–2 blok) → sampai 5 poin
-        const listFs = shown.reduce((t, en) => t + Math.min(en.items.length, cap), 0) > 6 ? 14 : 16; // banyak poin → huruf sedikit kecil supaya tidak terpotong
-        const per = shown.length >= 4 ? 80 : shown.length === 3 ? 110 : shown.length === 2 ? 150 : 260;
-        const fs = shown.length === 1 ? 20 : shown.length === 2 ? 18 : 16;
-        const last = i === cols.length - 1;
-        return (
-          <div key={c.yr} style={col(i, n)}>
-            <div style={{ fontSize: 44, fontWeight: 300, lineHeight: 1, letterSpacing: -1.5, color: last ? accent : MUTE, marginBottom: 14 }}>{c.yr}</div>
-            <div style={{ display: "grid", gap: 12 }}>
-              {shown.map((en, k) => (
-                <div key={k} style={{ ...hairRow, paddingTop: 8 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: MUTE, marginBottom: 2 }}>{en.label}</div>
-                  {en.items.length === 1
-                    ? <div style={{ fontSize: fs, lineHeight: 1.4 }}>{cut(en.items[0], per)}</div>
-                    : <ol style={{ listStyle: "decimal", margin: 0, paddingLeft: 22, fontSize: listFs, lineHeight: 1.3 }}>{en.items.slice(0, cap).map((t, j) => <li key={j}>{cut(t, Math.max(90, per))}</li>)}{en.items.length > cap ? <li style={{ color: MUTE, listStyle: "none" }}>+{en.items.length - cap} lainnya</li> : null}</ol>}
-                </div>))}
-              {more > 0 && <div style={{ fontSize: 14, color: MUTE }}>+{more} isian lain (lihat semua teks lengkap)</div>}
+    <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <div ref={ref} style={{ flex: 1, minHeight: 0, overflow: "hidden", display: "grid", gridTemplateColumns: story.length > 1 ? "1fr 1fr" : "1fr", gap: "18px 44px", alignContent: "start", lineHeight: 1.38 }}>
+        {story.map((en) => {
+          const c = en.label === "Kendala" ? WARNC : accent;
+          return (
+            <div key={en.label} style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 22, fontWeight: 800, color: c, marginBottom: 4 }}>{en.label}</div>
+              {en.items.map((t, k) => (
+                <div key={k} style={{ display: "grid", gridTemplateColumns: "1.3em 1fr", marginTop: "0.42em" }}>
+                  <i style={{ width: 8, height: 8, borderRadius: 99, background: c, marginTop: "0.5em" }} /><span style={{ overflowWrap: "anywhere" }}>{t}</span>
+                </div>
+              ))}
             </div>
-          </div>);
-      })}
-      {open && (
-        <DetailPopup title={`Isian ${dept.name}`} sub={`${total} isian teks, ditampilkan lengkap`} onClose={() => setOpen(false)}>
-          {cols.map((c) => c.entries.length ? (
-            <Block key={c.yr} title={`${c.yr}`}>
-              <div style={{ display: "grid", gap: 10 }}>
-                {c.entries.map((en, i) => (
-                  <div key={i} style={{ fontSize: 16, lineHeight: 1.5 }}>
-                    <b>{en.label}: </b>
-                    {en.items.length === 1 ? en.items[0] : <ol style={{ listStyle: "decimal", margin: "4px 0 0", paddingLeft: 24 }}>{en.items.map((t, k) => <li key={k}>{t}</li>)}</ol>}
-                  </div>
-                ))}
-              </div>
-            </Block>
-          ) : null)}
-        </DetailPopup>
-      )}
+          );
+        })}
+      </div>
+      {figs.length > 0 && <div style={{ flex: "none", display: "flex", flexWrap: "wrap", gap: "2px 28px", paddingTop: 10, fontSize: 16, color: MUTE }}>{figs.map((f) => <span key={f.label}>{f.label}: <b style={{ color: INK }}>{f.items[0]}</b></span>)}</div>}
+    </div>
+  );
+}
+
+function NotesSlide({ data, dept, accent, entity }) {
+  const cols = YEARS.map((yr) => ({ yr, entries: notesFor(data, dept.code, yr) })).filter((c) => c.entries.length); // tahun tanpa isian tidak ditampilkan
+  const [yr, setYr] = useState(cols[cols.length - 1]?.yr);
+  const cur = cols.find((c) => c.yr === yr) || cols[cols.length - 1];
+  if (!cur) return null;
+  const labels = cur.entries.filter((e) => !isFigure(e)).map((e) => e.label.toLowerCase());
+  const head = `${(labels.slice(0, 2).join(" dan ") || "catatan").replace(/^./, (c) => c.toUpperCase())} ${dept.name} ${cur.yr}.`;
+  const len = Math.max(...cols.map((c) => c.entries.reduce((a, e) => a + e.items.join(" ").length + e.items.length * 20, 0)));
+  const printFs = len > 1300 ? 10.5 : len > 900 ? 12 : len > 600 ? 13.5 : 15;
+  return (
+    <V5Frame accent={accent} sub={`${dept.name} · catatan divisi`} entity={entity} head={head} cols="1fr">
+      <style>{"@media print{.nt-screen{display:none!important}.nt-print{display:grid!important}}"}</style>
+      <div className="nt-screen" style={{ paddingTop: 16, display: "flex", flexDirection: "column", minHeight: 0, height: "100%", boxSizing: "border-box" }}>
+        {cols.length > 1 && <div style={{ display: "flex", gap: 8, marginBottom: 16, flex: "none" }}>{cols.map((c) => <button type="button" key={c.yr} onClick={() => setYr(c.yr)} aria-pressed={c === cur} style={{ border: `1px solid ${c === cur ? accent : HAIR}`, background: c === cur ? accent : "transparent", color: c === cur ? "#fff" : MUTE, borderRadius: 99, padding: "6px 20px", fontSize: 16, fontWeight: 800, cursor: "pointer" }}>{c.yr}</button>)}</div>}
+        <YearText key={cur.yr} entries={cur.entries} accent={accent} />
+      </div>
+      {/* PDF: semua tahun sekaligus, teks lengkap */}
+      <div className="nt-print" style={{ display: "none", gridTemplateColumns: `repeat(${cols.length}, 1fr)`, gap: 26, paddingTop: 14, fontSize: printFs, lineHeight: 1.32 }}>
+        {cols.map((c) => (
+          <div key={c.yr} style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 30, fontWeight: 300, lineHeight: 1 }}>{c.yr}</div>
+            {c.entries.map((en) => <div key={en.label} style={{ ...hairRow, marginTop: 8, paddingTop: 5 }}><b>{en.label}</b>{en.items.map((t, k) => <div key={k} style={{ marginTop: 2, overflowWrap: "anywhere" }}>{en.items.length > 1 ? `${k + 1}. ` : ""}{t}</div>)}</div>)}
+          </div>
+        ))}
+      </div>
     </V5Frame>
   );
 }

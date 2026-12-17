@@ -19,7 +19,7 @@ export const metColor = (met) => (met === true ? GOOD : met === false ? BAD : IN
 
 export function V5Frame({ accent, sub, entity, head, cols, children, foot }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", borderTop: `4px solid ${accent}`, paddingTop: 14, color: INK }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", color: INK }}>
       <div style={{ flex: "none", paddingBottom: 18, borderBottom: `1px solid ${HAIR}` }}>
         <div style={{ fontSize: 17, color: MUTE, marginBottom: 4, display: "flex", justifyContent: "space-between", gap: 12 }}>
           <span>{sub}</span>{entity ? <span style={{ fontWeight: 700, color: accent }}>{entity}</span> : null}

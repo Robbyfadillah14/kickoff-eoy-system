@@ -140,7 +140,7 @@ function AcaraContent() {
 
   return (
     <div className="fixed inset-0 z-[60] bg-slate-950 text-white flex flex-col font-sans">
-      <div className="flex items-center gap-3 px-3 py-2 border-b border-slate-800 bg-slate-900/90">
+      <div className="flex items-center gap-3 px-3 py-2 border-b border-slate-800 bg-slate-900/90 pres-bar pres-top1">
         <Link href="/dashboard" className="px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-cyan-500/50 text-xs text-slate-300 hover:text-cyan-400 rounded-xl transition">← Dashboard</Link>
         <span className="text-[11px] font-extrabold tracking-[0.18em]" style={{ color: cur?.phase.color || "#22d3ee" }}>MODE ACARA</span>
         <span className="text-sm font-bold whitespace-nowrap">{info.kind === "rundown" ? "Rundown" : info.kind === "done" ? "Selesai" : `${String(info.idx + 1).padStart(2, "0")}/${N} · ${cur.name}`}</span>

@@ -79,7 +79,7 @@ export function RundownScreen({ settings, plantName, order }) {
   let n = 0;
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
-      <div style={{ borderTop: `4px solid ${INK}`, paddingTop: 14 }}>
+      <div>
         <div style={{ fontSize: 15, color: MUTE }}>Kickoff & EOY 2026{plantName ? ` · ${plantName}` : ""} · urutan presentasi divisi operasional</div>
         <div style={{ fontSize: 36, fontWeight: 800, margin: "4px 0 18px", letterSpacing: -0.5 }}>{title}</div>
       </div>

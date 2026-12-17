@@ -3,3 +3,10 @@
 @tailwind utilities;
 
 body { background: #0b1220; color: #e8edf7; }
+
+/* Presentasi layar penuh: semua bilah tombol disembunyikan supaya slide memenuhi layar; muncul saat mouse diarahkan ke tepi atas / bawah */
+html:fullscreen .pres-bar { position: absolute; left: 0; right: 0; z-index: 70; opacity: 0; transition: opacity .2s; }
+html:fullscreen .pres-top1 { top: 0; }
+html:fullscreen .pres-top2 { top: 50px; }
+html:fullscreen .pres-bottom { bottom: 0; }
+html:fullscreen .pres-bar:hover, html:fullscreen .pres-bar:focus-within:hover { opacity: 1; }

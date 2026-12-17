@@ -82,7 +82,7 @@ function DeptContent() {
 
   return (
     <div className="fixed inset-0 z-[60] bg-slate-950 text-white flex flex-col font-sans">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-800 bg-slate-900/90">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-800 bg-slate-900/90 pres-bar pres-top1">
         <Link href="/dashboard" className="px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-cyan-500/50 text-xs text-slate-300 hover:text-cyan-400 rounded-xl transition">← Dashboard</Link>
         {dept && (
           <Link href={`/report?year=2026&plantId=${plantId}&departmentId=${dept.id}`} className="px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-emerald-500/50 text-xs text-slate-300 hover:text-emerald-400 rounded-xl transition">✏️ Ubah isian divisi</Link>

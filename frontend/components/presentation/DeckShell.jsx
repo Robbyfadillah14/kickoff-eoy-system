@@ -33,8 +33,6 @@ const stageBg = (accent, theme = "light") => `radial-gradient(circle at 1px 1px,
 /** Footer panggung (sama untuk layar & cetak) */
 const StageFooter = ({ index, total, accent = BRAND.cyan, bare = false }) => bare ? null : (
   <>
-    <div aria-hidden style={{ position: "absolute", left: 0, top: 0, right: 0, height: 4, background: `linear-gradient(90deg, ${BRAND.cyan}, ${BRAND.emerald} 40%, #a78bfa 70%, ${BRAND.warn})` }} />
-    {index != null && total > 1 && <div aria-hidden style={{ position: "absolute", left: 0, top: 4, height: 2, width: `${((index + 1) / total) * 100}%`, background: accent, opacity: 0.9, transition: "width .4s" }} />}
     <div style={{ position: "absolute", left: 56, right: 56, bottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, letterSpacing: 3, color: BRAND.muted }}>
       <span style={{ fontWeight: 700 }}>{BRAND.name.toUpperCase()}</span>
       <span>{index != null ? <b style={{ color: BRAND.text, fontSize: 14, letterSpacing: 1 }}>{String(index + 1).padStart(2, "0")}<span style={{ color: BRAND.muted, fontWeight: 400 }}> / {String(total).padStart(2, "0")}</span></b> : BRAND.tagline}</span>
@@ -74,8 +72,8 @@ export default function DeckShell({ title, subtitle, slides, accent = BRAND.cyan
 
   const go = useCallback((to) => setI((p) => Math.max(0, Math.min(n - 1, typeof to === "function" ? to(p) : to))), [n]);
   const toggleFull = useCallback(() => {
-    const el = wrapRef.current; if (!el) return;
-    if (document.fullscreenElement) document.exitFullscreen?.(); else el.requestFullscreen?.();
+    // seluruh halaman (bukan hanya deck): di Mode Acara deck berganti tiap divisi, layar penuh tidak boleh ikut tertutup
+    if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.();
   }, []);
 
   useEffect(() => { if (i > n - 1) setI(Math.max(0, n - 1)); }, [n, i]);
@@ -129,7 +127,7 @@ export default function DeckShell({ title, subtitle, slides, accent = BRAND.cyan
         @media (prefers-reduced-motion:reduce){.dk-slide,.dk-rise{animation:none}}
       `}</style>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderBottom: `1px solid ${BRAND.line}` }}>
+      <div className="pres-bar pres-top2" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderBottom: `1px solid ${BRAND.line}`, background: BRAND.bg }}>
         <span style={{ width: 8, height: 8, borderRadius: 99, background: accent }} />
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>
@@ -150,7 +148,7 @@ export default function DeckShell({ title, subtitle, slides, accent = BRAND.cyan
         </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 16px", borderTop: `1px solid ${BRAND.line}` }}>
+      <div className="pres-bar pres-bottom" style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 16px", borderTop: `1px solid ${BRAND.line}`, background: BRAND.bg }}>
         <button aria-label="Sebelumnya" disabled={i === 0} onClick={() => go(i - 1)} style={{ ...btn, opacity: i === 0 ? 0.35 : 1 }}><Svg d={ICON.prev} /></button>
         <div style={{ flex: 1, display: "flex", gap: 6, justifyContent: "center" }}>
           {slides.map((s, k) => (
