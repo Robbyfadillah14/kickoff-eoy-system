@@ -7,6 +7,7 @@ import { dmGroupsFor, isUgoPlant, DM_YEARS, dmSnapshot, dmWarnings, dmFmt, dmFmt
 /** kuartal terisi satu tahun: [{q:1..4, v}] (didefinisikan di sini agar tidak bergantung pada versi dmFigures.js) */
 const dmQuarters = (r) => [1, 2, 3, 4].map((q) => ({ q, v: r[`dmEcomQ${q}`] })).filter((x) => x.v != null);
 import { InfoBtn, Block, Tbl, DetailPopup, PrintCss, BarChart } from "./HrSlides.jsx";
+import { buildUgoDigitalSlides } from "./UgoDmSlides.jsx";
 
 /**
  * Slide Digital Marketing dari isian angka (form DmFigures): poin penting 3 kelompok + tren tahunan.
@@ -41,6 +42,8 @@ function detailOf(group, snap) {
       if (qs.length >= 2) { const b = qs.reduce((a, x) => (x.v > a.v ? x : a), qs[0]), lo = qs.reduce((a, x) => (x.v < a.v ? x : a), qs[0]); derived.push(`${y}: kuartal tertinggi Q${b.q} (${dmFmt(b.v, 0)}), terendah Q${lo.q} (${dmFmt(lo.v, 0)}); total ${dmFmt(qs.reduce((a, x) => a + x.v, 0), 0)} dari ${qs.length} kuartal terisi.`); }
       if (r.dmEcomQ1 > 0 && r.dmEcomQ4 != null) derived.push(`${y}: penjualan Q4 ${dmFmt(r.dmEcomQ4, 0)} dibanding Q1 ${dmFmt(r.dmEcomQ1, 0)} = ${r.dmEcomQ4 >= r.dmEcomQ1 ? "naik" : "turun"} ${dmFmt(Math.abs((r.dmEcomQ4 - r.dmEcomQ1) / r.dmEcomQ1) * 100, 0)}%.`);
     }
+    if (group.id === "ugoig" && r.dmUgoIgViews != null && r.dmUgoIgPosts > 0) derived.push(`${y}: ${dmFmt(r.dmUgoIgViews, 0)} views ÷ ${dmFmt(r.dmUgoIgPosts, 0)} posting = ${dmFmt(r.dmUgoIgViews / r.dmUgoIgPosts, 0)} views per posting.`);
+    if (group.id === "ugott" && r.dmUgoTtViews > 0) { const e = (r.dmUgoTtLikes || 0) + (r.dmUgoTtComments || 0) + (r.dmUgoTtShares || 0); derived.push(`${y}: engagement = ${dmFmt(r.dmUgoTtLikes || 0, 0)} likes + ${dmFmt(r.dmUgoTtComments || 0, 0)} comments + ${dmFmt(r.dmUgoTtShares || 0, 0)} shares = ${dmFmt(e, 0)} ÷ ${dmFmt(r.dmUgoTtViews, 0)} views = ${dmFmt((e / r.dmUgoTtViews) * 100, 2)}%.`); }
     if (group.id === "social" && r.dmSmImprFol != null && r.dmSmImprNon != null) { const t = r.dmSmImprFol + r.dmSmImprNon; if (t > 0) derived.push(`${y}: total impression = ${dmFmt(r.dmSmImprFol, 0)} + ${dmFmt(r.dmSmImprNon, 0)} = ${dmFmt(t, 0)}; ${dmFmt((r.dmSmImprNon / t) * 100, 0)}% datang dari non-followers.`); }
   }
   const warns = ys.flatMap((y) => dmWarnings(group, snap[y]).map((w) => `${y}: ${w}`));
@@ -76,7 +79,7 @@ function DmDetailSlide({ snap, groups, accent, part, parts }) {
         sub="Sumber, periode, dan angka per tahun yang diisi tim Digital Marketing." />
       <div style={{ display: "grid", gridTemplateColumns: two ? "1fr 1fr" : "1fr", gap: 16, minHeight: 0 }}>
         {groups.map((g) => {
-          const { ys, derived, warns } = detailOf(g, snap);
+          const { ys } = detailOf(g, snap);
           const per = ys.map((y) => snap[y].periods[g.id] ? `${y}: ${snap[y].periods[g.id]}` : null).filter(Boolean);
           const fs = two ? 14 : 15.5;
           return (
@@ -89,13 +92,7 @@ function DmDetailSlide({ snap, groups, accent, part, parts }) {
                 </div>
               </div>
               <Tbl align={["left", ...ys.map(() => "right")]} head={["Indikator", ...ys]} rows={g.fields.map((f) => [f.label, ...ys.map((y) => dmFmtField(f, snap[y][f.key], true))])} />
-              {derived.length > 0 && (
-                <div>
-                  <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, color: BRAND.muted, textTransform: "uppercase", marginBottom: 4 }}>Cara hitung</div>
-                  <div style={{ display: "grid", gap: 3, fontSize: fs - 1, lineHeight: 1.4 }}>{derived.slice(-3).map((l, i) => <div key={i}>{l}</div>)}</div>
-                </div>
-              )}
-              {warns.length > 0 && <div style={{ fontSize: fs - 1.5, lineHeight: 1.35, padding: "6px 10px", borderRadius: 10, background: `${BRAND.warn}1f`, border: `1px solid ${BRAND.warn}66` }}>⚠ {warns.slice(0, 2).join(" · ")}</div>}
+              {/* slide presentasi hanya menampilkan hasil: cara hitung & peringatan cek data tetap ada di form, tidak di slide */}
               <div style={{ fontSize: 12.5, color: BRAND.muted, lineHeight: 1.35, marginTop: "auto" }}>Sumber: {g.where}</div>
             </Glass>
           );
@@ -112,6 +109,9 @@ function notes(g, r) {
     if (r.dmSmImprFol != null && r.dmSmImprNon != null && r.dmSmImprFol + r.dmSmImprNon > 0) out.push(`${dmFmt((r.dmSmImprNon / (r.dmSmImprFol + r.dmSmImprNon)) * 100, 0)}% impression datang dari non-followers.`);
     if (r.dmSmFolActive != null && r.dmSmFolInactive != null && r.dmSmFolActive + r.dmSmFolInactive > 0) out.push(`${dmFmt((r.dmSmFolActive / (r.dmSmFolActive + r.dmSmFolInactive)) * 100, 0)}% followers aktif.`);
   }
+  if (g.id === "ugoig" && r.dmUgoIgViews != null && r.dmUgoIgPosts > 0) out.push(`Rata-rata ${dmFmt(r.dmUgoIgViews / r.dmUgoIgPosts, 0)} views per posting.`);
+  if (g.id === "ugott" && r.dmUgoTtViews > 0) { const e = (r.dmUgoTtLikes || 0) + (r.dmUgoTtComments || 0) + (r.dmUgoTtShares || 0); out.push(`Engagement rate ${dmFmt((e / r.dmUgoTtViews) * 100, 2)}% (likes + comments + shares ÷ views).`); }
+  if (g.id === "gsc" && r.dmUgoWaChat != null && r.dmGscClicks > 0) out.push(`${dmFmt(r.dmUgoWaChat, 0)} chat WhatsApp dari ${dmFmt(r.dmGscClicks, 0)} klik website.`);
   if (g.id === "ecom") {
     if (r.dmEcomQ1 > 0 && r.dmEcomQ4 != null) out.push(`Penjualan Q4 ${r.dmEcomQ4 >= r.dmEcomQ1 ? "naik" : "turun"} ${dmFmt(Math.abs((r.dmEcomQ4 - r.dmEcomQ1) / r.dmEcomQ1) * 100, 0)}% dibanding Q1.`);
   }
@@ -151,7 +151,7 @@ function QuarterBars({ r, color, dense }) {
 }
 
 // baris tata letak saat grup banyak (>3): kelompok ringan di atas, kelompok padat (5 angka) di bawah
-const ROW_OF = { gsc: 0, leads: 0, ecom: 0, social: 1, tiktok: 1 };
+const ROW_OF = { gsc: 0, leads: 0, ecom: 0, social: 1, tiktok: 1, ugoig: 0, ugott: 1 };
 
 function DmKeySlide({ snap, groups, accent, noInfo = false }) {
   const [open, setOpen] = useState(null);
@@ -176,7 +176,7 @@ function DmKeySlide({ snap, groups, accent, noInfo = false }) {
           const y = lastYearWith(snap, g), span = 6 / row.length;
           const showQ = !!g.quarters && dmQuarters(snap[y]).length > 0;
           const fields = g.fields.filter((f) => snap[y][f.key] != null && !(showQ && g.quarters.includes(f.key)));
-          const cols = dense ? (span >= 3 ? (fields.length >= 5 ? 3 : 2) : fields.length >= 3 ? 2 : 1) : (groups.length <= 2 && g.fields.length > 2 ? 2 : 1);
+          const cols = dense ? (span >= 3 ? (fields.length >= 5 ? 3 : 2) : fields.length >= 3 ? 2 : 1) : (groups.length <= 2 && g.fields.length > 2) || fields.length >= 4 ? 2 : 1;
           const nts = notes(g, snap[y]);
           return (
             <Glass key={g.id} accent={g.color} style={{ gridColumn: `span ${span}`, gridRow: ri + 1, padding: dense ? "10px 16px" : "16px 22px", gap: dense ? 6 : g.fields.length >= 5 ? 10 : 14, justifyContent: dense ? "flex-start" : undefined }}>
@@ -212,12 +212,16 @@ function DmTrendSlide({ snap, groups, accent }) {
     { g: "social", key: "dmSmReach", title: "Reach Instagram" },
     { g: "tiktok", key: "dmTtReach", title: "Penonton unik TikTok" },
     { g: "ecom", key: "dmEcomOmset", title: "Omset e-commerce" },
+    { g: "ugoig", key: "dmUgoIgViews", title: "Views Instagram" },
+    { g: "ugott", key: "dmUgoTtViews", title: "Video views TikTok" },
   ].map((p) => ({ ...p, group: groups.find((x) => x.id === p.g) })).filter((p) => p.group);
   const panels = picks.map((p) => {
     const f = p.group.fields.find((x) => x.key === p.key);
     const ys = DM_YEARS.filter((y) => snap[y][p.key] != null);
     return { ...p, f, ys };
   }).filter((p) => p.ys.length >= 1);
+  // bila ada panel yang punya ≥2 tahun, panel satu tahun (tanpa pembanding) tidak ditampilkan di slide tren
+  if (panels.some((p) => p.ys.length >= 2)) for (let i = panels.length - 1; i >= 0; i--) if (panels[i].ys.length < 2) panels.splice(i, 1);
   // penjualan per kuartal: satu deret per tahun
   const qYears = groups.some((g) => g.id === "ecom") ? DM_YEARS.filter((y) => dmQuarters(snap[y]).length) : [];
   const qPanel = qYears.length ? { key: "quarters", g: "ecom", group: groups.find((x) => x.id === "ecom"), title: "Penjualan e-commerce per kuartal", qYears } : null;
@@ -332,15 +336,26 @@ export function buildDmSlides(data, cfg = {}) {
   const groups = dmGroupsFor(cfg.plantName).filter((g) => lastYearWith(snap, g) != null);
   if (!groups.length) return [];
   const multi = DM_YEARS.filter((y) => snap[y].any).length >= 2;
+  let principal = [];
+  let digital = groups;
   if (isUgoPlant(cfg.plantName)) {
-    const g = groups[0];
-    return [
-      { id: "dm-key", label: "Marketing principal", node: <UgoKeySlide snap={snap} group={g} accent={cfg.accent} /> },
-      ...(multi ? [{ id: "dm-trend", label: "Tren principal", node: <UgoTrendSlide snap={snap} group={g} accent={cfg.accent} /> }] : []),
+    // UGO: slide marketing principal (bila diisi) lalu slide angka digital (website, Instagram, TikTok)
+    const g = groups.find((x) => x.id === "ugo");
+    const yrsOf = (gs, key) => DM_YEARS.filter((y) => gs.some((x) => x.fields.some((f) => snap[y][f.key] != null))).length >= 2;
+    if (g) principal = [
+      { id: "dm-key-principal", label: "Marketing principal", node: <UgoKeySlide snap={snap} group={g} accent={cfg.accent} /> },
+      ...(yrsOf([g]) ? [{ id: "dm-trend-principal", label: "Tren principal", node: <UgoTrendSlide snap={snap} group={g} accent={cfg.accent} /> }] : []),
     ];
+    digital = groups.filter((x) => x.id !== "ugo");
+    if (!digital.length) return principal;
+    return [...principal, ...buildUgoDigitalSlides(snap, { accent: cfg.accent })];
   }
+  return digitalSlides(snap, digital, cfg, multi);
+}
+
+function digitalSlides(snap, groups, cfg, multi) {
   // rincian (dulu popup ⓘ) tampil langsung: Website & Leads · Instagram & TikTok · E-commerce
-  const ORDER = ["gsc", "leads", "social", "tiktok", "ecom"];
+  const ORDER = ["gsc", "leads", "social", "tiktok", "ugoig", "ugott", "ecom"];
   const sorted = [...groups].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   const packs = [];
   for (let i = 0; i < sorted.length; i += 2) packs.push(sorted.slice(i, i + 2));

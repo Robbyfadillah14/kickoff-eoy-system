@@ -72,11 +72,39 @@ export const DM_UGO_GROUP = {
   ],
 };
 
-/** kelompok isian & slide sesuai plant: UGO memakai marketing principal, plant lain memakai angka digital marketing */
-export const isUgoPlant = (plantName) => /\bugo\b/i.test(String(plantName || ""));
-export const dmGroupsFor = (plantName) => (isUgoPlant(plantName) ? [DM_UGO_GROUP] : DM_GROUPS);
+/** UGO Indonesia: angka digital (website, Instagram, TikTok) — bisa diisi otomatis dari upload Excel "Digital Marketing Exposure". */
+export const DM_UGO_WEB = {
+  ...DM_GROUPS[0], title: "Website UGO Indonesia (Google Search Console)",
+  where: "Google Search Console website UGO Indonesia → Performa (klik, tayangan, CTR, posisi) dan rekap chat WhatsApp yang masuk dari website.",
+  fields: [...DM_GROUPS[0].fields.map((f) => (f.key === "dmGscImpr" ? { ...f, label: "Total tayangan" } : f)), { key: "dmUgoWaChat", label: "Chat WhatsApp masuk", kind: "count", hint: "77" }],
+};
+export const DM_UGO_IG = {
+  id: "ugoig", title: "Instagram @ugo.indonesia", short: "Instagram", color: "#f472b6", icon: "bolt", periodKey: "dmUgoIgPeriod", headline: "dmUgoIgViews",
+  where: "Instagram @ugo.indonesia → jumlah posting dan total views konten (organik) setahun.",
+  fields: [
+    { key: "dmUgoIgViews", label: "Total views konten", kind: "count", hint: "34046" },
+    { key: "dmUgoIgPosts", label: "Jumlah posting", kind: "count", hint: "40" },
+  ],
+};
+export const DM_UGO_TT = {
+  id: "ugott", title: "TikTok UGO Indonesia", short: "TikTok", color: "#a78bfa", icon: "star", periodKey: "dmUgoTtPeriod", headline: "dmUgoTtViews",
+  where: "TikTok Analytics akun UGO Indonesia → Overview 365 hari (video views, profile views, likes, comments, shares).",
+  fields: [
+    { key: "dmUgoTtViews", label: "Video views", kind: "count", hint: "35600" },
+    { key: "dmUgoTtLikes", label: "Likes", kind: "count", hint: "405" },
+    { key: "dmUgoTtShares", label: "Shares", kind: "count", hint: "25" },
+    { key: "dmUgoTtComments", label: "Comments", kind: "count", hint: "7" },
+    { key: "dmUgoTtProfile", label: "Profile views", kind: "count", hint: "111" },
+  ],
+};
+export const DM_UGO_DIGITAL = [DM_UGO_WEB, DM_UGO_IG, DM_UGO_TT];
 
-export const DM_ALL_FIELDS = [...DM_GROUPS, DM_UGO_GROUP].flatMap((g) => g.fields);
+/** kelompok isian & slide sesuai plant: UGO memakai marketing principal + angka digital UGO, plant lain memakai angka digital marketing */
+export const isUgoPlant = (plantName) => /\bugo\b/i.test(String(plantName || ""));
+export const dmGroupsFor = (plantName) => (isUgoPlant(plantName) ? [DM_UGO_GROUP, ...DM_UGO_DIGITAL] : DM_GROUPS);
+
+const ALL_GROUPS = [...DM_GROUPS, DM_UGO_GROUP, DM_UGO_IG, DM_UGO_TT];
+export const DM_ALL_FIELDS = [...ALL_GROUPS, DM_UGO_WEB].flatMap((g) => g.fields).filter((f, i, a) => a.findIndex((x) => x.key === f.key) === i);
 
 /** angka dari ketikan staf; null bila kosong / bukan angka */
 export function dmNum(v, kind = "dec") {
@@ -108,7 +136,7 @@ export function dmSnapshot(data) {
     const m = yy?.byDept?.DIG_MKT?.metrics || yy?.metrics || {};
     const row = { periods: {}, any: false };
     for (const f of DM_ALL_FIELDS) { const n = dmNum(m[f.key], f.kind); row[f.key] = n; if (n != null) row.any = true; }
-    for (const g of [...DM_GROUPS, DM_UGO_GROUP]) { const p = m[g.periodKey]; row.periods[g.id] = p && String(p).trim() ? String(p).trim() : ""; }
+    for (const g of ALL_GROUPS) { const p = m[g.periodKey]; row.periods[g.id] = p && String(p).trim() ? String(p).trim() : ""; }
     out[y] = row;
   }
   return out;
@@ -143,6 +171,14 @@ export function dmWarnings(group, r) {
     if (qs.length >= 2 && Math.max(...qs) / Math.max(Math.min(...qs), 1) > 10) w.push("Ada kuartal yang lebih dari 10× kuartal lain — pastikan satuannya sama (unit/order) di semua kuartal.");
     if (o != null && o < 0) w.push("Omset tidak boleh negatif.");
     if (q1 != null && q4 != null && q1 > 0 && q4 / q1 > 10) w.push("Penjualan Q4 lebih dari 10× Q1 — pastikan satuannya sama (unit/order) di kedua kuartal.");
+  }
+  if (group.id === "ugott") {
+    const { dmUgoTtViews: v, dmUgoTtLikes: l } = r;
+    if (v != null && l != null && l > v) w.push("Likes lebih banyak dari video views — cek lagi angkanya.");
+  }
+  if (group.id === "ugoig") {
+    const { dmUgoIgViews: v, dmUgoIgPosts: p } = r;
+    if (p != null && p > 0 && v != null && v / p < 1) w.push("Views per posting di bawah 1 — cek apakah angka views tertukar dengan posting.");
   }
   if (group.id === "ugo") {
     const { dmUgoOpp: o, dmUgoReal: p } = r;

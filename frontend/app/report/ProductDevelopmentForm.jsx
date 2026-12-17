@@ -1,11 +1,15 @@
 "use client";
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
+import { readSheets, parsePdDocs, applyPdDocs } from "../../lib/presentation/ugoExcel";
+import PdDocsTable from "./PdDocsTable";
+import { isUgoPlant } from "../../lib/presentation/dmFigures";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 
-export default function ProductDevelopmentForm({ form, setForm }) {
+export default function ProductDevelopmentForm({ form, setForm, plantName = "" }) {
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState(false);
+  const [ugoNote, setUgoNote] = useState(null); // hasil baca Excel format "dokumen market access" (sheet per tahun)
 
   // State untuk switch mode: "EXCEL" atau "MANUAL"
   const [inputMode, setInputMode] = useState("EXCEL");
@@ -18,7 +22,19 @@ export default function ProductDevelopmentForm({ form, setForm }) {
     if (!file) return;
 
     setFileName(file.name);
+    setUgoNote(null);
     try {
+      // format tabel dokumen market access (No | Dokumen | Total Dokumen), satu sheet per tahun -> pdDocs tahun laporan
+      const pd = parsePdDocs(await readSheets(file), form.year);
+      if (pd) {
+        if (pd.missing) setUgoNote({ ok: false, text: `File ini tidak punya sheet untuk ${form.year} (ada: ${pd.years.join(", ") || "-"}). Isian ${form.year} tidak diubah.` });
+        else {
+          setForm(applyPdDocs(form, pd));
+          setUgoNote({ ok: true, text: `Terbaca dari sheet "${pd.sheetName}": ${pd.docs.length} jenis dokumen, total ${pd.total} dokumen${pd.estimate ? " (estimasi)" : ""}. Cek tabel di bawah lalu simpan.` });
+        }
+        e.target.value = "";
+        return;
+      }
       // kolom dikenali dari HEADER (Target/Aktual/Nama/Keterangan/Tahun), bukan urutan kolom
       const res = await parseExcelFile(file, { year: form.year, sales: false });
       setForm(applyExcelImport(form, res));
@@ -79,6 +95,9 @@ export default function ProductDevelopmentForm({ form, setForm }) {
           </button>
         </div>
       </div>
+
+      {/* DOKUMEN MARKET ACCESS (hasil upload Excel, bisa dikoreksi) — tampil di kedua mode */}
+      <PdDocsTable form={form} setForm={setForm} show={isUgoPlant(plantName)} />
 
       {/* ---------------------------------------------------- */}
       {/* JIKA PILIH MODE EXCEL: TAMPILKAN BANNER PANDUAN & UPLOADER */}
@@ -153,6 +172,11 @@ export default function ProductDevelopmentForm({ form, setForm }) {
                     </span>
                   )}
                 </div>
+                {ugoNote && (
+                  <div className={`text-xs leading-relaxed px-3.5 py-2.5 rounded-lg border ${ugoNote.ok ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-200" : "bg-amber-950/40 border-amber-500/40 text-amber-200"}`}>
+                    {ugoNote.text}
+                  </div>
+                )}
 
                 {/* PREVIEW HASIL PARSE EXCEL */}
                 <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">

@@ -14,9 +14,9 @@ export default function DmFigures({ form, setForm, plantName = "" }) {
   return (
     <section className="bg-card border border-pink-500/40 rounded-xl p-4 space-y-4">
       <div>
-        <h2 className="font-semibold text-sm text-pink-400">{ugo ? "Marketing Principal" : "Angka Utama Digital Marketing"} {form.year || ""}</h2>
+        <h2 className="font-semibold text-sm text-pink-400">{ugo ? "Marketing Principal & Angka Digital" : "Angka Utama Digital Marketing"} {form.year || ""}</h2>
         {ugo
-          ? <p className="text-xs text-sub mt-0.5">Isi <b>lima poin</b> marketing principal di bawah, masing-masing satu angka untuk tahun laporan ini. Sistem langsung menampilkannya sebagai slide <b>Poin penting</b> di mode presentasi, dibandingkan dengan tahun sebelumnya, dan tiap angka bisa diklik ⓘ untuk melihat sumbernya. <b>Opsional</b> — poin yang kosong tidak ditampilkan.</p>
+          ? <p className="text-xs text-sub mt-0.5">Isi <b>lima poin</b> marketing principal, lalu angka <b>website, Instagram, dan TikTok</b> — angka digital bisa terisi otomatis dengan <b>upload file Excel</b> rekap (sheet IG Overview / TikTok Overview / Web Traffic). Sistem langsung menampilkannya sebagai slide <b>Poin penting</b> di mode presentasi, dibandingkan dengan tahun sebelumnya, dan tiap angka bisa diklik ⓘ untuk melihat sumbernya. <b>Opsional</b> — poin yang kosong tidak ditampilkan.</p>
           : <p className="text-xs text-sub mt-0.5">Isi angka dari sumber di bawah (cukup salin dari dashboard-nya). Sistem langsung menampilkannya sebagai slide <b>Poin penting</b> di mode presentasi, dibandingkan dengan tahun sebelumnya, dan tiap angka bisa diklik ⓘ untuk melihat sumbernya. <b>Opsional</b> — kelompok yang kosong tidak ditampilkan.</p>}
         <p className="text-[11px] text-slate-400 mt-1">Cara menulis: angka biasa saja, tanpa singkatan. Contoh <span className="font-mono">12345</span> atau <span className="font-mono">12.345</span> (bukan “12 rb”); desimal pakai koma, misalnya <span className="font-mono">2,7</span>.</p>
       </div>

@@ -3,10 +3,12 @@ import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 import DmFigures from "./DmFigures";
+import { readSheets, parseDmUgo } from "../../lib/presentation/ugoExcel";
 
 export default function DigitalMarketingForm({ form, setForm, plantName = "" }) {
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState(false);
+  const [ugoNote, setUgoNote] = useState(null); // hasil baca Excel format "Digital Marketing Exposure" (IG / TikTok / Web)
 
   // State untuk switch mode: "EXCEL" atau "MANUAL"
   const [inputMode, setInputMode] = useState("EXCEL");
@@ -19,7 +21,19 @@ export default function DigitalMarketingForm({ form, setForm, plantName = "" }) 
     if (!file) return;
 
     setFileName(file.name);
+    setUgoNote(null);
     try {
+      // format rekap Instagram / TikTok / Website (contoh: UGO Indonesia Digital Marketing Exposure) -> langsung ke angka utama
+      const dm = parseDmUgo(await readSheets(file), form.year);
+      if (dm) {
+        const n = Object.keys(dm.fields).filter((k) => !/Period$/.test(k)).length;
+        setForm({ ...form, ...dm.fields });
+        setUgoNote({ ok: n > 0, text: n > 0
+          ? `Terbaca untuk ${form.year}: ${dm.found.join(", ")} (${n} angka) — sudah masuk ke kotak angka di atas, tinggal cek lalu simpan.${dm.skipped.length ? ` Dilewati karena bukan data ${form.year}: ${dm.skipped.join("; ")}.` : ""}`
+          : `File ini tidak berisi data ${form.year}. ${dm.skipped.join("; ")}.` });
+        e.target.value = "";
+        return;
+      }
       // kolom dikenali dari HEADER (Target/Aktual/Nama/Keterangan/Tahun), bukan urutan kolom
       const res = await parseExcelFile(file, { year: form.year, sales: false });
       setForm(applyExcelImport(form, res));
@@ -157,6 +171,11 @@ export default function DigitalMarketingForm({ form, setForm, plantName = "" }) 
                     </span>
                   )}
                 </div>
+                {ugoNote && (
+                  <div className={`text-xs leading-relaxed px-3.5 py-2.5 rounded-lg border ${ugoNote.ok ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-200" : "bg-amber-950/40 border-amber-500/40 text-amber-200"}`}>
+                    {ugoNote.text}
+                  </div>
+                )}
 
                 {/* PREVIEW HASIL PARSE EXCEL */}
                 <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">

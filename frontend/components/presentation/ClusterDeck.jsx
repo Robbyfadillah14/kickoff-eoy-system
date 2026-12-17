@@ -8,6 +8,7 @@ import { kpiMatrix, clip } from "../../lib/presentation/kpi.js";
 import { DeptMatrixSlide } from "./KpiDeck.jsx";
 import { buildDmSlides } from "./DmSlides.jsx";
 import { buildEiiStoreSlides } from "./EiiStoreSlides.jsx";
+import { buildPdDocsSlides } from "./PdDocsSlides.jsx";
 
 const ACTUAL_YEARS = [2024, 2025, 2026];
 const asList = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => (typeof x === "string" ? x : x?.title || x?.text || "")).filter(Boolean);
@@ -100,6 +101,7 @@ export function buildClusterSlides(data, cfg, { plantName = "" } = {}) {
     ...(matrix.hasData && dept ? [{ id: "matrix", label: "Indikator", node: <DeptMatrixSlide dept={dept} matrix={matrix} accent={cfg.accent} /> }] : []),
     ...(cfg.deptCode === "DIG_MKT" ? buildDmSlides(data, { accent: cfg.accent, plantName }) : []),
     ...(cfg.deptCode === "DIG_MKT" ? buildEiiStoreSlides({ accent: cfg.accent, plantName }) : []), // EII Store: hanya plant Cikarang
+    ...(cfg.deptCode === "PROD_DEV" ? buildPdDocsSlides(data, { accent: cfg.accent }) : []), // dokumen market access (upload Excel UGO)
     ...(journey.some((c) => c.items.length) ? [{ id: "journey", label: "Perjalanan", node: <JourneySlide columns={journey} /> }] : []),
     ...(outlooks.length || wins.length || risks.length ? [{ id: "future", label: "2027", node: <FutureSlide outlooks={outlooks} wins={wins} risks={risks} /> }] : []),
     ...(scored.length || highlights.length ? [{ id: "closing", label: "Penutup", node: <ClosingSlide accent={cfg.accent} title="Ringkasan & langkah berikutnya"
