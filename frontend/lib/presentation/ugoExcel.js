@@ -68,13 +68,25 @@ export function parsePdDocs(sheets, year) {
   return { docs, total: total ?? sum, sum, sheetName: sh.name, estimate: cEst >= 0 };
 }
 
-/** form diperbarui dari hasil parsePdDocs */
-export function applyPdDocs(form, res) {
-  const total = res.total ?? res.sum;
-  const filled = res.docs.filter((d) => toNum(d.count) > 0);
-  const summary = `${total} dokumen market access ${res.estimate ? "(estimasi)" : "terbit"}: ${filled.map((d) => `${d.name} ${d.count}`).join(", ")}.`;
-  return { ...form, pdDocs: res.docs, pdDocsTotal: String(total), newProductLaunch: summary, __pdImport: { sheet: res.sheetName, count: res.docs.length, total } };
+/** semua tahun di file sekaligus: { [tahun]: { docs, total, estimate, sheetName } } atau null bila bukan format ini */
+export function parsePdDocsAll(sheets) {
+  const years = [...new Set(sheets.flatMap((s) => yearsIn(s.name)))].filter((y) => y >= 2020 && y <= 2040).sort();
+  if (!years.length) { const r = parsePdDocs(sheets, 0); return r && !r.missing ? { 0: r } : r ? {} : null; }
+  const out = {};
+  let fmt = false;
+  for (const y of years) { const r = parsePdDocs(sheets, y); if (r) fmt = true; if (r && !r.missing && r.docs.length) out[y] = r; }
+  return fmt ? out : null;
 }
+
+/** form diperbarui dari hasil parsePdDocsAll: semua tahun disimpan di pdDocsAll, tahun laporan ini juga di pdDocs */
+export function applyPdDocsAll(form, all) {
+  const pack = {};
+  for (const [y, r] of Object.entries(all)) pack[y] = { docs: r.docs, total: String(r.total ?? r.sum), estimate: !!r.estimate };
+  const cur = all[Number(form.year)];
+  return { ...form, pdDocsAll: pack, ...(cur ? { pdDocs: cur.docs, pdDocsTotal: String(cur.total ?? cur.sum) } : {}) };
+}
+/** versi satu tahun (dipakai uji) */
+export const applyPdDocs = (form, res) => ({ ...form, pdDocs: res.docs, pdDocsTotal: String(res.total ?? res.sum) });
 
 export const pdDocsTotal = (m) => {
   const list = Array.isArray(m?.pdDocs) ? m.pdDocs : [];
@@ -154,4 +166,18 @@ export function parseDmUgo(sheets, year) {
 
   if (!ig && !tt && !web) return null;
   return { fields, found, skipped };
+}
+
+/** semua tahun di file sekaligus: { [tahun]: { fields, found } } (tahun yang tidak punya angka dilewati) atau null */
+export function parseDmUgoAll(sheets) {
+  const years = [...new Set(sheets.flatMap((s) => s.rows.flatMap((r) => (r || []).flatMap((c) => (typeof c === "number" && c >= 2020 && c <= 2040 && Number.isInteger(c) ? [c] : yearsIn(c))))))].filter((y) => y >= 2020 && y <= 2040).sort();
+  let fmt = false;
+  const out = {};
+  for (const y of years) {
+    const r = parseDmUgo(sheets, y);
+    if (!r) continue;
+    fmt = true;
+    if (Object.keys(r.fields).some((k) => !/Period$/.test(k))) out[y] = { fields: r.fields, found: r.found };
+  }
+  return fmt ? out : null;
 }

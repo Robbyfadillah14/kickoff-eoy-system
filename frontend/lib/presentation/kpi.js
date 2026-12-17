@@ -235,6 +235,8 @@ const ADM_TF_SBY = { label: { tfLuarKotaAch: "Penagihan by kolektor", tfEmailSis
  */
 const pickNum = (re) => (raw) => { const m = String(raw ?? "").match(re); return m ? m[1] : null; };
 const PLANT_KPI_RULES = {
+  // UGO: isian "Riset & launching produk baru" berisi rekap dokumen market access -> sudah tampil utuh di slide dokumen market access
+  "ugo indonesia": { PROD_DEV: { hide: ["newProductLaunch"] } },
   surabaya: { ACCT: ACCT_SBY, TAX: ACCT_SBY, ADM_TF: ADM_TF_SBY },
   internusa: {
     FIN_AR: { hide: ["arUsdAch"], label: { arIdrAch: "Piutang tertagih" } },

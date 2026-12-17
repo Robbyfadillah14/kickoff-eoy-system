@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
-import { readSheets, parsePdDocs, applyPdDocs } from "../../lib/presentation/ugoExcel";
+import { readSheets, parsePdDocsAll, applyPdDocsAll } from "../../lib/presentation/ugoExcel";
 import PdDocsTable from "./PdDocsTable";
 import { isUgoPlant } from "../../lib/presentation/dmFigures";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
@@ -24,13 +24,15 @@ export default function ProductDevelopmentForm({ form, setForm, plantName = "" }
     setFileName(file.name);
     setUgoNote(null);
     try {
-      // format tabel dokumen market access (No | Dokumen | Total Dokumen), satu sheet per tahun -> pdDocs tahun laporan
-      const pd = parsePdDocs(await readSheets(file), form.year);
-      if (pd) {
-        if (pd.missing) setUgoNote({ ok: false, text: `File ini tidak punya sheet untuk ${form.year} (ada: ${pd.years.join(", ") || "-"}). Isian ${form.year} tidak diubah.` });
+      // format tabel dokumen market access (No | Dokumen | Total Dokumen), satu sheet per tahun:
+      // SEMUA tahun di file disimpan sekaligus (pdDocsAll) -> cukup upload sekali di laporan tahun mana pun
+      const all = parsePdDocsAll(await readSheets(file));
+      if (all) {
+        const ys = Object.keys(all).map(Number).sort();
+        if (!ys.length) setUgoNote({ ok: false, text: "Tabel dokumen ditemukan tetapi kosong — tidak ada yang diubah." });
         else {
-          setForm(applyPdDocs(form, pd));
-          setUgoNote({ ok: true, text: `Terbaca dari sheet "${pd.sheetName}": ${pd.docs.length} jenis dokumen, total ${pd.total} dokumen${pd.estimate ? " (estimasi)" : ""}. Cek tabel di bawah lalu simpan.` });
+          setForm(applyPdDocsAll(form, all));
+          setUgoNote({ ok: true, text: `Terbaca ${ys.length} tahun sekaligus: ${ys.map((y) => `${y} = ${all[y].total} dokumen${all[y].estimate ? " (estimasi)" : ""}`).join(" · ")}. Klik simpan — slide semua tahun langsung terisi, tidak perlu upload lagi di laporan tahun lain.` });
         }
         e.target.value = "";
         return;

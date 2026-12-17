@@ -131,9 +131,17 @@ export const dmFmtField = (f, v, full) => (v == null ? "—" : f.kind === "rp" ?
 /** { [tahun]: { [key]: angka|null, periods:{gsc,leads,social}, filled } } dari data buildClusterData */
 export function dmSnapshot(data) {
   const out = {};
+  // isian upload Excel multi-tahun (dmUgoAll) boleh tersimpan di laporan tahun mana pun; laporan yang lebih baru menang
+  const all = {};
+  for (const y of Object.keys(data?.years || {}).map(Number).sort()) {
+    const a = data.years[y]?.byDept?.DIG_MKT?.metrics?.dmUgoAll;
+    if (a && typeof a === "object") for (const [k, v] of Object.entries(a)) all[k] = { ...(all[k] || {}), ...(v || {}) };
+  }
   for (const y of DM_YEARS) {
     const yy = data?.years?.[y];
-    const m = yy?.byDept?.DIG_MKT?.metrics || yy?.metrics || {};
+    const own = yy?.byDept?.DIG_MKT?.metrics || yy?.metrics || {};
+    const m = { ...(all[y] || {}) };
+    for (const [k, v] of Object.entries(own)) if (v !== undefined && v !== null && String(v).trim() !== "") m[k] = v;
     const row = { periods: {}, any: false };
     for (const f of DM_ALL_FIELDS) { const n = dmNum(m[f.key], f.kind); row[f.key] = n; if (n != null) row.any = true; }
     for (const g of ALL_GROUPS) { const p = m[g.periodKey]; row.periods[g.id] = p && String(p).trim() ? String(p).trim() : ""; }

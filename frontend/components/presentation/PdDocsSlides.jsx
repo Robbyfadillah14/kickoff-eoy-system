@@ -16,12 +16,19 @@ const fmt = (v) => (v == null ? "—" : Number(v).toLocaleString("id-ID", { maxi
 
 function collect(data) {
   const per = {};
+  // upload Excel multi-tahun (pdDocsAll) boleh tersimpan di laporan tahun mana pun; laporan yang lebih baru menang
+  const all = {};
+  for (const y of Object.keys(data?.years || {}).map(Number).sort()) {
+    const a = data.years[y]?.byDept?.PROD_DEV?.metrics?.pdDocsAll;
+    if (a && typeof a === "object") Object.assign(all, a);
+  }
   for (const y of YEARS) {
-    const m = data?.years?.[y]?.byDept?.PROD_DEV?.metrics || {};
+    const own = data?.years?.[y]?.byDept?.PROD_DEV?.metrics || {};
+    const m = Array.isArray(own.pdDocs) && own.pdDocs.length ? own : all[y] ? { pdDocs: all[y].docs, pdDocsTotal: all[y].total, pdEst: all[y].estimate } : {};
     const docs = (Array.isArray(m.pdDocs) ? m.pdDocs : []).filter((d) => String(d?.name || "").trim()).map((d) => ({ ...d, name: String(d.name).trim(), v: pdNum(d.count) }));
     if (!docs.length) continue;
     const t = pdNum(m.pdDocsTotal);
-    per[y] = { docs, total: t != null ? t : docs.reduce((a, d) => a + (d.v || 0), 0), plan: y >= 2027 || docs.some((d) => d.est) };
+    per[y] = { docs, total: t != null ? t : docs.reduce((a, d) => a + (d.v || 0), 0), plan: y >= 2027 || !!m.pdEst || docs.some((d) => d.est) };
   }
   return per;
 }

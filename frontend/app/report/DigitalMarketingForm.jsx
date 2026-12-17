@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 import DmFigures from "./DmFigures";
-import { readSheets, parseDmUgo } from "../../lib/presentation/ugoExcel";
+import { readSheets, parseDmUgoAll } from "../../lib/presentation/ugoExcel";
 
 export default function DigitalMarketingForm({ form, setForm, plantName = "" }) {
   const [fileName, setFileName] = useState("");
@@ -24,13 +24,16 @@ export default function DigitalMarketingForm({ form, setForm, plantName = "" }) 
     setUgoNote(null);
     try {
       // format rekap Instagram / TikTok / Website (contoh: UGO Indonesia Digital Marketing Exposure) -> langsung ke angka utama
-      const dm = parseDmUgo(await readSheets(file), form.year);
-      if (dm) {
-        const n = Object.keys(dm.fields).filter((k) => !/Period$/.test(k)).length;
-        setForm({ ...form, ...dm.fields });
-        setUgoNote({ ok: n > 0, text: n > 0
-          ? `Terbaca untuk ${form.year}: ${dm.found.join(", ")} (${n} angka) — sudah masuk ke kotak angka di atas, tinggal cek lalu simpan.${dm.skipped.length ? ` Dilewati karena bukan data ${form.year}: ${dm.skipped.join("; ")}.` : ""}`
-          : `File ini tidak berisi data ${form.year}. ${dm.skipped.join("; ")}.` });
+      // SEMUA tahun di file disimpan sekaligus (dmUgoAll) -> cukup upload sekali di laporan tahun mana pun
+      const all = parseDmUgoAll(await readSheets(file));
+      if (all) {
+        const ys = Object.keys(all).map(Number).sort();
+        const pack = {}; for (const y of ys) pack[y] = all[y].fields;
+        const cur = all[Number(form.year)]?.fields || {};
+        setForm({ ...form, ...cur, dmUgoAll: pack });
+        setUgoNote({ ok: ys.length > 0, text: ys.length
+          ? `Terbaca ${ys.length} tahun sekaligus: ${ys.map((y) => `${y} (${all[y].found.join(", ")})`).join(" · ")}. Klik simpan — slide semua tahun langsung terisi, tidak perlu upload lagi di laporan tahun lain.`
+          : "File dikenali tetapi tidak ada angka yang terbaca — tidak ada yang diubah." });
         e.target.value = "";
         return;
       }
