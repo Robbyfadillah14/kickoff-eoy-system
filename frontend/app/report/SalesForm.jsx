@@ -3,6 +3,10 @@ import React, { useState, useEffect } from "react";
 import { parseExcelFile, applyExcelImport } from "../../lib/reportExcel";
 import { FileSpreadsheet, Upload, CheckCircle2, Edit3, Eye } from "lucide-react";
 import { profitWord } from "../../lib/presentation/kpi";
+import { isUgoPlant } from "../../lib/presentation/dmFigures";
+import { readSheets } from "../../lib/presentation/ugoExcel";
+import { parseUgoSales } from "../../lib/presentation/ugoSalesExcel";
+import UgoSalesPanel from "./UgoSalesPanel";
 
 // Setiap sales / brand wajib punya minimal 3 top produk (tampil di presentasi: "Top 3 Produk per Sales")
 const MIN_PRODUCTS = 3;
@@ -76,8 +80,16 @@ export default function SalesForm({ form, setForm, plantName }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setFileName(file.name);
     try {
+      // UGO: laporan bulanan sales (Rekap Project + Report <Bulan>) -> pipeline & aktivitas; target/aktual tidak disentuh
+      const ugo = isUgoPlant(plantName) ? parseUgoSales(await readSheets(file)) : null;
+      if (ugo) {
+        e.target.value = "";
+        if (ugo.year && ugo.year !== currentYear) { alert(`File ini berisi kegiatan tahun ${ugo.year}, sedangkan form sedang di tahun ${currentYear}. Ganti tahun di kanan atas ke ${ugo.year}, lalu upload lagi.`); return; }
+        setForm({ ...form, ugoSales: { ...ugo, fileName: file.name } });
+        return;
+      }
+      setFileName(file.name);
       // kolom dikenali dari HEADER (Target/Aktual/Nama/Keterangan/Tahun), bukan urutan kolom
       const res = await parseExcelFile(file, { year: form.year, sales: true });
       setForm(applyExcelImport(form, res));
@@ -168,6 +180,8 @@ export default function SalesForm({ form, setForm, plantName }) {
           <p className="text-[11px] text-sub">Kalau diisi, slide presentasi menulis <b>"s.d {"{bulan}"}"</b> di samping angka aktual tahun ini, supaya tidak terbaca sebagai total setahun.</p>
         </div>
       </section>
+
+      {isUgoPlant(plantName) && <UgoSalesPanel form={form} setForm={setForm} />}
 
       {/* JIKA PILIH MODE EXCEL */}
       {inputMode === "EXCEL" && (

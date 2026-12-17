@@ -6,6 +6,8 @@ import { buildClusterData, collectByDept, toNum, formatRupiah, fmtAch, pctDelta,
 import { productsOf } from "../../lib/presentation/commercialData.js";
 import { profitWord, isCikarangPlant } from "../../lib/presentation/kpi.js";
 import { MITRA10 } from "../../lib/presentation/mitra10.js";
+import { isUgoPlant } from "../../lib/presentation/dmFigures.js";
+import { buildUgoSalesSlides } from "./UgoSalesSlides.jsx";
 
 /* Palet deck Sales per entitas (plant). Panggung selalu terang; warna identitas ikut nama plant. */
 const GREEN = "#2F7A45";
@@ -1064,6 +1066,7 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
   };
   const team = <PickLayer render={teamView} detail={salesDetail} />;
 
+  const ugoYr = isUgoPlant(plantName) ? YEARS.slice().reverse().find((yr) => y[yr].metrics?.ugoSales) : null;
   const slidesOut = [
     { id: "master", label: "Ringkasan", node: master },
     { id: "timeline", label: "Timeline", node: (
@@ -1077,6 +1080,8 @@ export function buildSalesSlides(data, { mode = "OMZET", plantName = "" } = {}) 
     ...(yearData.some((d) => d.innovations) ? [{ id: "innovation", label: "Inovasi", node: innovation }] : []),
     // Mitra 10 (konsinyasi UGO Safety): slide sendiri di Sales Ekasurya Cikarang, tidak masuk total tim sales
     ...(isCikarangPlant(plantName) ? [{ id: "mitra10", label: "Mitra 10", node: <PickLayer render={(pick) => <Mitra10Overview onPick={() => pick("m10")} />} detail={(_, close) => <Mitra10Rank onClose={close} />} /> }] : []),
+    // UGO: pipeline project & aktivitas dari upload laporan bulanan sales (tahun terbaru yang punya data)
+    ...(ugoYr ? buildUgoSalesSlides(y[ugoYr].metrics.ugoSales, { year: ugoYr, Header: SlideHeader }) : []),
     ...(spHas ? [{ id: "supportFigures", label: "Sales Support · Angka", node: supportFigures }] : []),
     ...(yearData.some((d) => d.supportDist || d.supportEval || d.supportTarget) ? [{ id: "support", label: "Sales Support · Catatan", node: support }] : []),
     ...(hasFuture || hasNotes ? [{ id: "outlook", label: "Outlook 2027", node: outlook }] : []),

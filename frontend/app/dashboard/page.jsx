@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import { getSocket } from "../../lib/socket";
 import { BrandLogo } from "../../components/Branding";
+import { ugoSalesSummary } from "../../lib/presentation/ugoSalesExcel";
+import { formatRupiah } from "../../lib/presentation/numbers";
 import { CLUSTERS, DEPARTMENTS, resolveDepartment, phaseOf, isEmptyValue, YEAR_LIST } from "../../lib/presentation";
 
 const asList = (d) => (Array.isArray(d) ? d : d?.data || d?.reports || d?.plants || d?.departments || d?.list || []);
@@ -206,6 +208,7 @@ export default function DashboardPage() {
           {cards.map((c) => {
             const years = YEAR_LIST.map((y) => ({ y, phase: phaseOf(y)?.phase, r: c.records[y] }));
             const latest = [...years].reverse().find((x) => x.r)?.r;
+            const ugo = years.slice().reverse().map((x) => ugoSalesSummary(asObj(x.r?.metricsJson).ugoSales)).find(Boolean); // Sales UGO: pipeline & aktivitas
             const filled = years.filter((x) => x.r && (filledKeys(x.r) > 0 || x.r.achievementSummary)).length;
             return (
               <div key={c.key} className="bg-slate-900/90 border border-slate-800/80 hover:border-cyan-500/50 rounded-2xl p-4 space-y-3 flex flex-col justify-between transition shadow-xl">
@@ -230,6 +233,12 @@ export default function DashboardPage() {
                     })}
                   </div>
                   <div className="text-[11px] text-slate-400">{filled}/4 tahun terisi{c.records[2027] ? "" : " · outlook 2027 belum ada"}</div>
+                  {ugo && (
+                    <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-2 text-[11px] text-sky-100 space-y-0.5">
+                      {ugo.count > 0 && <div><b>{ugo.count} project</b> · {ugo.by.win.count} win · {ugo.by.progress.count} on progress ({formatRupiah(ugo.by.progress.value)} penawaran)</div>}
+                      {ugo.visits > 0 && <div><b>{ugo.visits} kunjungan</b> customer</div>}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 pt-3 border-t border-slate-800/80">
