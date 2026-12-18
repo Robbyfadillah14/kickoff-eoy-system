@@ -85,7 +85,7 @@ export function OverviewScreen({ items, from }) {
     <div style={{ height: "100%", display: "grid", gridTemplateColumns: "400px minmax(0,1fr)", gap: 56, color: INK }}>
       <div style={{ background: GREEN, color: "#fff", borderRadius: 24, padding: "36px 36px 32px", boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
         <div style={{ fontSize: 19 }}>Kick Off Meeting 2026</div>
-        <div style={{ fontSize: 62, fontWeight: 800, letterSpacing: -2, lineHeight: 1.02 }}>Overview progress 2026</div>
+        <div style={{ fontSize: 62, fontWeight: 800, letterSpacing: -2, lineHeight: 1.02 }}>Overview progress</div>
         <div style={{ fontSize: 21, fontWeight: 700 }}>{from}</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
