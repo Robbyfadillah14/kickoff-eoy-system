@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import prisma from "../../../lib/prisma.js";
 import { requireAuth, hashPassword } from "../../../lib/auth.js";
 import { DIREKSI_NAME } from "../../../lib/direksi.js";
-import { mergeTarget } from "../../../lib/target2027.js";
+import { mergeTarget, OVERVIEW } from "../../../lib/target2027.js";
 
 export const dynamic = "force-dynamic";
 const ACTION = "REVIEW_DIREKSI", MAX = 600;
@@ -30,7 +30,7 @@ export async function GET(request) {
     const plants = await prisma.plant.findMany();
     const target = await prisma.auditLog.findFirst({ where: TARGET, orderBy: { createdAt: "desc" } });
     const rows = await Promise.all(plants.map((p) => prisma.auditLog.findFirst({ where: { action: ACTION, entity: "Plant", entityId: p.id }, orderBy: { createdAt: "desc" } })));
-    return NextResponse.json({ success: true, notes: Object.fromEntries(plants.map((p, i) => [p.id, rows[i]?.metadata?.text || ""])), target: mergeTarget(target?.metadata?.rows) });
+    return NextResponse.json({ success: true, notes: Object.fromEntries(plants.map((p, i) => [p.id, rows[i]?.metadata?.text || ""])), target: mergeTarget(target?.metadata?.rows), overview: OVERVIEW });
   } catch (e) {
     console.error("review GET:", e);
     return NextResponse.json({ success: false, error: "Gagal memuat arahan" }, { status: 500 });

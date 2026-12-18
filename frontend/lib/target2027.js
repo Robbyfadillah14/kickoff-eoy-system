@@ -14,3 +14,14 @@ export const mergeTarget = (saved) => TARGET_DEFAULT.map((r) => {
   const s = saved?.[r.id];
   return s ? { ...r, a: num(s.a), t: r.t.map((d, i) => num(s.t?.[i]) ?? d) } : r;
 });
+
+/** lembar ke-2 catatan direksi (18 Des 2026): [judul, keterangan] */
+export const OVERVIEW = [
+  ["Metode baru dalam presentasi tahunan", "Sales review and operational review"],
+  ["Transform", "“Right person in the right place”"],
+  ["Run", "To be number one every quarter"],
+  ["Products and management development", "Homework"],
+  ["Yearly CSR", ""],
+  ["27th EII Anniversary", ""],
+  ["Kick Off Meeting 2027", ""],
+];

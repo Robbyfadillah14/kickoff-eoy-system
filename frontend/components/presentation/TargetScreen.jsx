@@ -78,3 +78,23 @@ export function TargetEdit({ rows, onSave, onClose }) {
     </div>
   );
 }
+
+/** Layar terakhir: poin overview progress dari direksi */
+export function OverviewScreen({ items, from }) {
+  return (
+    <div style={{ height: "100%", display: "grid", gridTemplateColumns: "400px minmax(0,1fr)", gap: 56, color: INK }}>
+      <div style={{ background: GREEN, color: "#fff", borderRadius: 24, padding: "36px 36px 32px", boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+        <div style={{ fontSize: 19 }}>Kick Off Meeting 2026</div>
+        <div style={{ fontSize: 62, fontWeight: 800, letterSpacing: -2, lineHeight: 1.02 }}>Overview progress 2026</div>
+        <div style={{ fontSize: 21, fontWeight: 700 }}>{from}</div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
+        {items.map(([t, s], i) => (
+          <div key={t} style={{ flex: s ? "1.35 1 0" : "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", borderTop: i ? `1px solid ${HAIR}` : "none" }}>
+            <div style={{ fontSize: 31, fontWeight: 800, letterSpacing: -0.7, lineHeight: 1.15 }}>{t}</div>
+            {s ? <div style={{ fontSize: 23, lineHeight: 1.3, color: GREEN, fontWeight: 600 }}>{s}</div> : null}
+          </div>))}
+      </div>
+    </div>
+  );
+}
