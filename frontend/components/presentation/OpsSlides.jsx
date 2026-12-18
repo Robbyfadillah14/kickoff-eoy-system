@@ -20,15 +20,13 @@ function AchSlide({ d, accent }) {
   const rows = d.companies.map((c) => ({ ...c, a: achOf(c) })).filter((c) => c.a).sort((x, y) => y.a.pct - x.a.pct);
   const pace = d.month && d.month < 12 ? (d.month / 12) * 100 : 100;
   const over = rows.filter((c) => c.a.pct >= 100), late = rows.filter((c) => c.a.pct < pace);
-  // total pencapaian omzet: perusahaan yang dinilai dari gross profit (Cikarang) tidak ikut, sama seperti Grand Total di Excel direktur
-  const om = rows.filter((c) => c.a.basis === "Omzet"), tot = om.length ? (om.reduce((a, c) => a + c.a.actual, 0) / om.reduce((a, c) => a + c.a.target, 0)) * 100 : null, gpOnly = rows.filter((c) => c.a.basis !== "Omzet");
   const W = 120, w = (p) => `${(Math.min(p, W) / W) * 100}%`;
   const colorOf = (p) => (p >= 100 ? GOOD : p >= pace ? accent : BAD);
   const head = `${over.length ? `${words(over.map((c) => short(c.plant)))} sudah melewati target` : "Belum ada yang melewati target"}${late.length ? `; ${words(late.map((c) => short(c.plant)))} perlu dikejar.` : "."}`;
   return (
     <V5Frame accent={accent} sub={`Direktur Operasional · pencapaian target · Jan–${MON_LABEL[(d.month || 12) - 1]} ${d.year}`} entity={GROUP} head={head} cols="1fr"
       foot={<div style={{ borderTop: `1px solid ${HAIR}`, paddingTop: 12, fontSize: 16.5, color: MUTE, display: "flex", justifyContent: "space-between", gap: 20 }}>
-        <span>Total penjualan grup <b style={{ color: INK }}>{rpShort(sum(d.companies, "sales"))}</b>{tot != null && <> · Pencapaian target omzet <b style={{ color: INK }}>{fmtDec(tot, 1)}%</b>{gpOnly.length ? ` (tanpa ${words(gpOnly.map((c) => short(c.plant)))})` : ""}</>}</span>
+        <span>Total penjualan grup <b style={{ color: INK }}>{rpShort(sum(d.companies, "sales"))}</b></span>
         {pace < 100 && <span>Garis putus-putus = posisi ideal akhir {MON_LABEL[d.month - 1]} ({fmtDec(pace, 0)}%)</span>}
       </div>}>
       <PrintCss />
