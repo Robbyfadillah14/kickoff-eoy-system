@@ -5,6 +5,7 @@ import Link from "next/link";
 import { apiFetch } from "../../../lib/api";
 import { asList } from "../../../lib/reportForm";
 import { buildReview } from "../../../lib/presentation/review";
+import { DIREKSI_NAME } from "../../../lib/direksi";
 import DeptDeck from "../../../components/presentation/DeptDeck";
 import { Stage, EVENT_ORDER } from "../../../components/presentation/EventMode";
 import { GroupScreen, PlantScreen, RecapScreen, PhoneView, Welcome } from "../../../components/presentation/ReviewBoard";
@@ -146,7 +147,7 @@ export default function ReviewPage() {
           </Stage>
         )}
       </div>
-      {hello && <Welcome name={user.name} review={review} onStart={start} />}
+      {hello && <Welcome name={DIREKSI_NAME} review={review} onStart={start} />}
       {pinOpen && <PinPanel onClose={() => setPinOpen(false)} />}
     </div>
   );
