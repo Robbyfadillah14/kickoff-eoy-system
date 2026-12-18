@@ -38,6 +38,7 @@ function AchSlide({ d, accent }) {
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.2, ...ellipsis }}>{coName(c.plant)}</div>
               <div style={{ fontSize: 14.5, color: MUTE, ...ellipsis }}>{c.a.basis} {rpShort(c.a.actual)} dari {rpShort(c.a.target)}</div>
+              {c.a.gp && <div style={{ fontSize: 14.5, color: MUTE, whiteSpace: "nowrap" }}>Gross profit {rpShort(c.a.gp.actual)} ({fmtDec(c.a.gp.pct, 1)}%)</div>}
             </div>
             <div style={{ position: "relative", height: 30 }}>
               <div style={{ position: "absolute", inset: 0, width: w(100), background: TRACK, borderRadius: 8 }} />

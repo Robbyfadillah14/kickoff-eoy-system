@@ -55,9 +55,9 @@ export function parseOpsSummary(sheets) {
   return null;
 }
 
-/** pencapaian: pakai target gross profit bila gross profit-nya ada, selain itu target omzet */
+/** pencapaian: target omzet; perusahaan tanpa target omzet (Cikarang) dinilai dari gross profit. Bila dua-duanya ada, gross profit ikut di `gp` */
 export function achOf(c) {
-  if (c.gp != null && c.targetGp) return { basis: "Gross profit", actual: c.gp, target: c.targetGp, pct: (c.gp / c.targetGp) * 100 };
-  if (c.sales != null && c.targetSales) return { basis: "Omzet", actual: c.sales, target: c.targetSales, pct: (c.sales / c.targetSales) * 100 };
-  return null;
+  const gp = c.gp != null && c.targetGp ? { basis: "Gross profit", actual: c.gp, target: c.targetGp, pct: (c.gp / c.targetGp) * 100 } : null;
+  if (c.sales != null && c.targetSales) return { basis: "Omzet", actual: c.sales, target: c.targetSales, pct: (c.sales / c.targetSales) * 100, gp };
+  return gp;
 }

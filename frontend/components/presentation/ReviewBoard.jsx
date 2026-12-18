@@ -40,7 +40,7 @@ export function GroupScreen({ review, notes, onPlant }) {
                   <div style={{ position: "absolute", inset: 0, width: w(p.ach.pct), background: colorOf(p.ach.pct, pace), borderRadius: 6 }} />
                   {pace < 100 && <div style={{ position: "absolute", left: w(pace), top: -5, bottom: -5, borderLeft: `2px dashed ${INK}`, opacity: 0.55 }} />}
                 </div>
-                <div style={{ fontSize: 15, color: MUTE, marginTop: 5, ...ellipsis }}>{p.ach.basis} {rpShort(p.ach.actual)} dari {rpShort(p.ach.target)}</div>
+                <div style={{ fontSize: 15, color: MUTE, marginTop: 5, ...ellipsis }}>{p.ach.basis} {rpShort(p.ach.actual)} dari {rpShort(p.ach.target)}{p.ach.gp ? ` · gross profit ${fmtDec(p.ach.gp.pct, 1)}%` : ""}</div>
               </div>
             ) : <span style={{ color: MUTE, fontSize: 16 }}>Belum ada angka target</span>}
             <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: -1, textAlign: "right", color: p.ach ? colorOf(p.ach.pct, pace) : MUTE }}>{p.ach ? `${fmtDec(p.ach.pct, 1)}%` : ""}</span>
