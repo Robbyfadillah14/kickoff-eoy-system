@@ -6,6 +6,7 @@ import { apiFetch } from "../../../lib/api";
 import { asList } from "../../../lib/reportForm";
 import { buildReview } from "../../../lib/presentation/review";
 import { DIREKSI_NAME } from "../../../lib/direksi";
+import TargetScreen, { TargetEdit } from "../../../components/presentation/TargetScreen";
 import DeptDeck from "../../../components/presentation/DeptDeck";
 import { Stage, EVENT_ORDER } from "../../../components/presentation/EventMode";
 import { GroupScreen, PlantScreen, RecapScreen, PhoneView, Welcome } from "../../../components/presentation/ReviewBoard";
@@ -46,8 +47,10 @@ export default function ReviewPage() {
   const [src, setSrc] = useState(null);
   const [notes, setNotes] = useState({});
   const [error, setError] = useState("");
-  const [step, setStep] = useState(0); // 0 = semua plant, 1..n = plant, n+1 = rekap arahan
+  const [step, setStep] = useState(0); // 0 = semua plant, 1..n = plant, n+1 = rekap arahan, n+2 = target 2027
   const [dept, setDept] = useState(null);
+  const [target, setTarget] = useState(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
   const [phone, setPhone] = useState(false);
@@ -68,6 +71,7 @@ export default function ReviewPage() {
       const name = new Map(asList(d).map((x) => [String(x.id), x.name]));
       setSrc({ plants: asList(p), reports: asList(r).map((x) => (x.department?.name ? x : { ...x, department: { name: x.departmentName || name.get(String(x.departmentId)) || "" } })) });
       setNotes(n.notes || {});
+      setTarget(n.target || null);
     }).catch((e) => setError(e.message || "Gagal memuat laporan"));
   }, []);
 
@@ -75,7 +79,7 @@ export default function ReviewPage() {
   useEffect(() => {
     if (!src) return;
     let stop = false, t;
-    const tick = () => { const at = saved.current; apiFetch("/api/review").then((d) => { if (!stop && at === saved.current) incoming.current(d.notes || {}); }).catch(() => {}).finally(() => { if (!stop) t = setTimeout(tick, 3000); }); };
+    const tick = () => { const at = saved.current; apiFetch("/api/review").then((d) => { if (!stop && at === saved.current) { incoming.current(d.notes || {}); if (d.target) setTarget((o) => (JSON.stringify(o) === JSON.stringify(d.target) ? o : d.target)); } }).catch(() => {}).finally(() => { if (!stop) t = setTimeout(tick, 3000); }); };
     t = setTimeout(tick, 3000);
     return () => { stop = true; clearTimeout(t); };
   }, [src]);
@@ -85,14 +89,15 @@ export default function ReviewPage() {
   incoming.current = (next) => {
     const id = Object.keys(next).find((k) => next[k] && next[k] !== notes[k]);
     if (Object.keys(next).some((k) => (next[k] || "") !== (notes[k] || ""))) setNotes(next);
-    if (!id || !review || user?.role !== "SUPER_ADMIN" || dept || step === review.plants.length + 1 || document.activeElement?.tagName === "TEXTAREA") return;
+    if (!id || !review || user?.role !== "SUPER_ADMIN" || dept || step > review.plants.length || document.activeElement?.tagName === "TEXTAREA") return;
     const i = review.plants.findIndex((p) => p.id === id);
     if (i >= 0) setStep(i + 1);
   };
   const n = review?.plants.length || 0, plant = step > 0 && step <= n ? review.plants[step - 1] : null;
-  const go = useCallback((d) => { setDept(null); setStep((s) => Math.max(0, Math.min(n + 1, s + d))); }, [n]);
+  const go = useCallback((d) => { setDept(null); setStep((s) => Math.max(0, Math.min(n + 2, s + d))); }, [n]);
   const open = (id) => { setDept(null); setStep(1 + review.plants.findIndex((p) => p.id === id)); };
   const save = async (plantId, text, show) => { saved.current += 1; const r = await apiFetch("/api/review", { method: "POST", body: JSON.stringify({ plantId, text, ...(show ? { show: true } : {}) }) }); saved.current += 1; setNotes((o) => ({ ...o, [plantId]: r.text })); };
+  const saveTarget = async (t) => { saved.current += 1; const r = await apiFetch("/api/review", { method: "POST", body: JSON.stringify({ target: t }) }); saved.current += 1; setTarget(r.target); };
   const onShow = user?.role === "REVIEWER" ? (id, text) => save(id, text, true) : undefined; // pop up di layar acara hanya dari akun direksi
   const start = useCallback(() => { setHello(false); try { sessionStorage.setItem("sambutan", "sudah"); } catch {} }, []);
   const copy = async () => { try { await navigator.clipboard.writeText(review.plants.filter((p) => notes[p.id]).map((p) => `${p.name}\n${notes[p.id]}`).join("\n\n")); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} };
@@ -124,10 +129,12 @@ export default function ReviewPage() {
         {home}
         {!phone && <>
         <button className={bar} onClick={() => go(-1)} disabled={step === 0}>◀</button>
-        <button className={bar} onClick={() => go(1)} disabled={step === n + 1}>▶</button>
+        <button className={bar} onClick={() => go(1)} disabled={step === n + 2}>▶</button>
         <button className={bar} onClick={() => { setDept(null); setStep(0); }}>Semua plant</button>
         <button className={bar} onClick={() => { setDept(null); setStep(n + 1); }}>Rekap arahan</button>
         {step === n + 1 && <button className={bar} onClick={copy}>{copied ? "✓ Tersalin" : "Salin teks arahan"}</button>}
+        <button className={bar} onClick={() => { setDept(null); setStep(n + 2); }}>Target 2027</button>
+        {isAdmin && step === n + 2 && target && <button className={bar} onClick={() => setEditOpen(true)}>✏️ Ubah angka</button>}
         {isAdmin && <button className={bar} onClick={() => setPinOpen(true)}>🔑 PIN Direksi</button>}
         <span className="ml-auto">→ plant berikutnya · F = layar penuh</span>
         </>}
@@ -141,13 +148,14 @@ export default function ReviewPage() {
         ) : phone ? (
           <PhoneView review={review} notes={notes} plant={plant} onPlant={open} onBack={() => setStep(0)} onDept={setDept} onSave={save} onShow={onShow} />
         ) : (
-          <Stage footer="REVIEW DIREKSI">
+          <Stage footer={step === n + 2 ? "TARGET 2027" : "REVIEW DIREKSI"}>
             {plant ? <PlantScreen review={review} plant={plant} idx={step - 1} note={notes[plant.id] || ""} onDept={setDept} onSave={save} onShow={onShow} />
-              : step === 0 ? <GroupScreen review={review} notes={notes} onPlant={open} /> : <RecapScreen review={review} notes={notes} onPlant={open} />}
+              : step === 0 ? <GroupScreen review={review} notes={notes} onPlant={open} /> : step === n + 2 && target ? <TargetScreen rows={target} /> : <RecapScreen review={review} notes={notes} onPlant={open} />}
           </Stage>
         )}
       </div>
       {hello && <Welcome name={DIREKSI_NAME} review={review} onStart={start} />}
+      {editOpen && target && <TargetEdit rows={target} onSave={saveTarget} onClose={() => setEditOpen(false)} />}
       {pinOpen && <PinPanel onClose={() => setPinOpen(false)} />}
     </div>
   );
