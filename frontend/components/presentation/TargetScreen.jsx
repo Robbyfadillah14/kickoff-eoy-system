@@ -29,10 +29,10 @@ export default function TargetScreen({ rows }) {
               <div style={{ minWidth: 0 }}>
                 {r.a ? <div style={{ height: 14, width: w(r.a), background: GRAY, borderRadius: 4, marginBottom: 5 }} /> : null}
                 <div style={{ display: "flex", gap: 3, height: 22, width: w(t) }}>{r.t.map((v, i) => <div key={i} style={{ flex: `${v} 1 0`, background: i ? GREEN2 : GREEN, borderRadius: 4 }} />)}</div>
-                {r.parts && <div style={{ display: "flex", gap: 3, width: w(t), fontSize: 14, marginTop: 4, whiteSpace: "nowrap" }}>{r.t.map((v, i) => <span key={i} style={{ flex: `${v} 1 0`, minWidth: 0 }}>{r.parts[i]} {n2(v)} M</span>)}</div>}
+                {r.parts && <div style={{ display: "flex", gap: 3, width: w(t), fontSize: 16, fontWeight: 600, marginTop: 4, whiteSpace: "nowrap" }}>{r.t.map((v, i) => <span key={i} style={{ flex: `${v} 1 0`, minWidth: 0 }}>{r.parts[i]} {rp(v)}</span>)}</div>}
               </div>
               <span style={{ fontSize: 21, fontWeight: 600, textAlign: "right", color: MUTE, whiteSpace: "nowrap" }}>{r.a ? rp(r.a) : "–"}</span>
-              <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: -0.9, textAlign: "right", color: GREEN, whiteSpace: "nowrap" }}>{rp(t)}</span>
+              <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: -0.9, textAlign: "right", color: GREEN, whiteSpace: "nowrap", lineHeight: 1.1 }}>{rp(t)}{r.parts && <span style={{ display: "block", fontSize: 16, fontWeight: 600, letterSpacing: 0, color: MUTE, marginTop: 3 }}>{r.t.map((v) => `${n2(v)} M`).join(" + ")}</span>}</span>
               <span style={{ fontSize: 20, fontWeight: 700, textAlign: "right", whiteSpace: "nowrap" }}>{g == null ? "" : `${g < 0 ? "−" : "+"}${Math.round(Math.abs(g))}%`}</span>
             </div>
           );
