@@ -6,33 +6,33 @@ import { rpShort, fmtInt, fmtDec } from "../../lib/presentation/gpBrandExcel.js"
 
 /**
  * Slide Accounting dari Excel "Analisa Gross Profit with Cost Center by Brand" (form.gpBrandData).
- * Angka diambil dari lembar SAP (Cost Accounting Summary Report), bukan dari lembar analisa manual.
+ * Data dari lembar analisa Accounting (noSelling) berhenti di gross profit; data SAP juga memuat beban penjualan.
  * Menampilkan GP per brand + GP setelah beban penjualan (komisi, allowance, dll) supaya margin tidak menyesatkan.
  */
 
-export function gpBrandOf(data) {
-  for (const yr of [...YEARS].reverse()) {
-    const bd = data?.years?.[yr]?.byDept, d = bd?.ACCT?.metrics?.gpBrandData || bd?.TAX?.metrics?.gpBrandData;
-    if (d && Array.isArray(d.brands) && !d.noSelling) return d; // slide ringkasan & per brand butuh beban penjualan (lembar SAP)
-  }
-  return null;
-}
+// Accounting menamai kelompok HAIKOU sebagai INSTRUMEN (data yang sudah tersimpan ikut berganti nama saat ditampilkan)
+const rename = (ds) => ({ ...ds, warnings: (ds.warnings || []).map((w) => w.replace(/HAIKOU/g, "INSTRUMEN")), brands: ds.brands.map((b) => (b.code === "HAIKOU" ? { ...b, name: "INSTRUMEN" } : b)) });
 
-/** semua tahun yang punya data GP per brand → { 2024: ds, 2025: ds, ... } */
+/** semua tahun yang punya data GP per brand → { 2024: ds, 2025: ds, ... }. File gabungan dari Accounting (gpHistory) didahulukan; tanpa itu dipakai data laporan tahunnya sendiri */
 export function gpBrandAll(data) {
   const out = {};
-  for (const yr of YEARS) {
-    const bd = data?.years?.[yr]?.byDept, d = bd?.ACCT?.metrics?.gpBrandData || bd?.TAX?.metrics?.gpBrandData;
-    if (d && Array.isArray(d.brands)) out[yr] = d;
-  }
-  // tahun lain dari file gabungan yang diunggah sekali; data milik laporan tahunnya sendiri tetap didahulukan
   for (const yr of [...YEARS].reverse()) {
     const bd = data?.years?.[yr]?.byDept, h = bd?.ACCT?.metrics?.gpHistory || bd?.TAX?.metrics?.gpHistory || {};
-    for (const y of YEARS) if (!out[y] && Array.isArray(h[y]?.brands)) out[y] = h[y];
+    for (const y of YEARS) if (!out[y] && Array.isArray(h[y]?.brands)) out[y] = rename(h[y]);
+  }
+  for (const yr of YEARS) {
+    const bd = data?.years?.[yr]?.byDept, d = bd?.ACCT?.metrics?.gpBrandData || bd?.TAX?.metrics?.gpBrandData;
+    if (!out[yr] && d && Array.isArray(d.brands)) out[yr] = rename(d);
   }
   return out;
 }
+/** tahun terbaru untuk slide ringkasan & per brand */
+export function gpBrandOf(data) {
+  const all = gpBrandAll(data), y = Math.max(...Object.keys(all).map(Number));
+  return all[y] || null;
+}
 
+const srcOf = (ds) => (ds.noSelling ? "Accounting" : "SAP");
 const pct = (v, d = 1) => (v == null ? "—" : `${fmtDec(v, d)}%`);
 
 const M = (v) => rpShort(v).replace("Rp ", ""); // "34,19 M"
@@ -43,19 +43,20 @@ const SELL_C = "#ffffff"; // beban penjualan = putih bergaris tepi warna aksen
 /** Popup: daftar brand (kiri) + cerita satu brand (kanan). Klik brand untuk ganti. */
 function GpDetail({ ds, per, accent, onClose }) {
   const T = ds.total;
-  const list = [...ds.brands].sort((a, b) => b.after - a.after);
+  const only = !!ds.noSelling, val = (x) => (only ? x.gp : x.after); // only = tanpa beban penjualan
+  const list = [...ds.brands].sort((a, b) => val(b) - val(a));
   const [code, setCode] = useState(() => [...ds.brands].sort((a, b) => b.gp - a.gp)[0]?.code);
   const [how, setHow] = useState(false);
   const b = list.find((x) => x.code === code) || list[0];
   const maxGp = Math.max(...list.map((x) => x.gp), 1);
   const steps = [
-    ["Penjualan bersih", b.net, INK, b.net], ["HPP", -b.hpp, "#94a3b8", b.hpp], ["Gross profit", b.gp, accent, b.gp],
-    ["Beban penjualan", -b.selling, SELL_C, b.selling], ["Sisa", b.after, b.after < 0 ? BAD : accent, Math.abs(b.after)],
+    ["Penjualan bersih", b.net, INK, b.net], ["HPP", -b.hpp, "#94a3b8", b.hpp], ["Gross profit", b.gp, b.gp < 0 ? BAD : accent, Math.abs(b.gp)],
+    ...(only ? [] : [["Beban penjualan", -b.selling, SELL_C, b.selling], ["Sisa", b.after, b.after < 0 ? BAD : accent, Math.abs(b.after)]]),
   ];
-  const stepMax = Math.max(b.net, b.hpp, b.selling, 1);
+  const stepMax = Math.max(b.net, b.hpp, b.selling || 0, 1);
   const rowH = Math.min(38, Math.floor(512 / list.length));
   return (
-    <DetailPopup title="Rincian per brand" sub={`${per} · ${list.length} brand · total sisa ${rpShort(T.after)} · klik brand untuk melihat rinciannya`} onClose={onClose}>
+    <DetailPopup title="Rincian per brand" sub={`${per} · ${list.length} brand · total ${only ? "gross profit" : "sisa"} ${rpShort(only ? T.gp : T.after)} · klik brand untuk melihat rinciannya`} onClose={onClose}>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.12fr)", gap: 22, marginTop: 16 }}>
         <div>
           {list.map((x) => {
@@ -65,9 +66,9 @@ function GpDetail({ ds, per, accent, onClose }) {
                 style={{ width: "100%", height: rowH, display: "grid", gridTemplateColumns: "150px minmax(0,1fr) 84px", gap: 12, alignItems: "center", padding: "0 10px", border: 0, borderRadius: 9, background: on ? `color-mix(in srgb, ${accent} 16%, transparent)` : "transparent", color: INK, font: "inherit", cursor: "pointer", textAlign: "left" }}>
                 <span style={{ fontSize: 14.5, fontWeight: on ? 800 : 600, ...ellipsis }}>{x.name}</span>
                 <span style={{ display: "flex", height: 10, width: `${Math.max(1, (x.gp / maxGp) * 100)}%`, borderRadius: 99, overflow: "hidden" }}>
-                  <i style={{ width: `${Math.max(0, Math.min(1, x.gp > 0 ? x.after / x.gp : 0)) * 100}%`, background: accent }} /><i style={{ flex: 1, background: x.after < 0 ? BAD : SELL_C, boxShadow: x.after < 0 ? "none" : `inset 0 0 0 1.5px ${accent}`, borderRadius: "0 99px 99px 0" }} />
+                  <i style={{ width: `${Math.max(0, Math.min(1, only ? 1 : x.gp > 0 ? x.after / x.gp : 0)) * 100}%`, background: accent }} />{!only && <i style={{ flex: 1, background: x.after < 0 ? BAD : SELL_C, boxShadow: x.after < 0 ? "none" : `inset 0 0 0 1.5px ${accent}`, borderRadius: "0 99px 99px 0" }} />}
                 </span>
-                <span style={{ fontSize: 15, fontWeight: 800, textAlign: "right", whiteSpace: "nowrap", color: x.after < 0 ? BAD : INK }}>{x.after < 0 ? "−" : ""}{M(Math.abs(x.after))}</span>
+                <span style={{ fontSize: 15, fontWeight: 800, textAlign: "right", whiteSpace: "nowrap", color: val(x) < 0 ? BAD : INK }}>{val(x) < 0 ? "−" : ""}{M(Math.abs(val(x)))}</span>
               </button>
             );
           })}
@@ -76,20 +77,20 @@ function GpDetail({ ds, per, accent, onClose }) {
           {how ? (
             <div style={{ fontSize: 16, lineHeight: 1.5, flex: 1 }}>
               <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>Cara hitung</div>
-              <p>Gross profit = penjualan − retur − HPP. Sisa = gross profit − beban penjualan.</p>
-              <p style={{ marginTop: 10 }}>Sumber: lembar SAP “{ds.sheet}”. HPP termasuk pembelian distributor, tanpa akun tampungan mutasi persediaan (501010199).</p>
-              {ds.warnings.map((w, i) => <p key={i} style={{ marginTop: 10, color: WARNC }}>{w}</p>)}
+              <p>Gross profit = penjualan − retur − HPP.{only ? "" : " Sisa = gross profit − beban penjualan."}</p>
+              <p style={{ marginTop: 10 }}>{only ? `Sumber: lembar “${ds.sheet}” dari Accounting.` : `Sumber: lembar SAP “${ds.sheet}”. HPP termasuk pembelian distributor, tanpa akun tampungan mutasi persediaan (501010199).`}</p>
+              {(ds.warnings || []).map((w, i) => <p key={i} style={{ marginTop: 10, color: WARNC }}>{w}</p>)}
             </div>
           ) : (
             <>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 28, fontWeight: 850, letterSpacing: -0.5, lineHeight: 1.1, ...ellipsis }}>{b.name}</div>
-                  <div style={{ fontSize: 15, color: MUTE, marginTop: 4 }}>Margin {pct(b.margin, 0)}, setelah beban {pct(b.afterMargin, 0)}</div>
+                  <div style={{ fontSize: 15, color: MUTE, marginTop: 4 }}>Margin {pct(b.margin, 0)}{only ? "" : `, setelah beban ${pct(b.afterMargin, 0)}`}</div>
                 </div>
                 <div style={{ textAlign: "right", flex: "none" }}>
-                  <div style={{ fontSize: 15, color: MUTE }}>Sisa</div>
-                  <div style={{ fontSize: 38, fontWeight: 850, letterSpacing: -1, lineHeight: 1.05, whiteSpace: "nowrap", color: b.after < 0 ? BAD : accent }}>{b.after < 0 ? "−" : ""}{rpShort(Math.abs(b.after))}</div>
+                  <div style={{ fontSize: 15, color: MUTE }}>{only ? "Gross profit" : "Sisa"}</div>
+                  <div style={{ fontSize: 38, fontWeight: 850, letterSpacing: -1, lineHeight: 1.05, whiteSpace: "nowrap", color: val(b) < 0 ? BAD : accent }}>{val(b) < 0 ? "−" : ""}{rpShort(Math.abs(val(b)))}</div>
                 </div>
               </div>
               <div style={{ display: "grid", gap: 20, marginTop: 10 }}>
@@ -157,13 +158,31 @@ function Flow({ T, accent }) {
   );
 }
 
+/** aliran tanpa beban penjualan: net sales -> gross profit + HPP */
+function FlowGp({ T, accent }) {
+  const W = 1248, H = 345, S = 250, hG = (Math.max(0, T.gp) / T.net) * S, hH = S - hG, x0 = 240, x1 = 770, n = 26, y0 = 48, yG = 14, yH = H - hH - 6;
+  const band = (ya, yb, t) => { const a = x0 + n, m = (a + x1) / 2; return `M${a},${ya} C${m},${ya} ${m},${yb} ${x1},${yb} L${x1},${yb + t} C${m},${yb + t} ${m},${ya + t} ${a},${ya + t} Z`; };
+  const label = (x, y, k, v, c, big) => <g><text x={x} y={y} fontSize="20" style={{ fill: MUTE }}>{k}</text><text x={x} y={y + big} fontSize={big} fontWeight="800" letterSpacing="-1" style={{ fill: c }}>{v}</text></g>;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "100%", display: "block", overflow: "visible" }} role="img" aria-label="Aliran net sales ke gross profit dan HPP">
+      <g className="gp-wipe">
+        <path d={band(y0, yG, hG)} style={{ fill: accent }} opacity="0.42" /><path d={band(y0 + hG, yH, hH)} fill={HPP_C} opacity="0.34" />
+        <rect x={x0} y={y0} width={n} height={S} rx="5" style={{ fill: INK }} /><rect x={x1} y={yG} width={n} height={hG} rx="5" style={{ fill: accent }} /><rect x={x1} y={yH} width={n} height={hH} rx="5" fill={HPP_C} />
+      </g>
+      {label(0, y0 + S / 2 - 16, "Net sales", rpShort(T.net), INK, 43)}
+      {label(x1 + n + 26, yG + hG / 2 - 26, `Gross profit · ${pct(T.margin)}`, rpShort(T.gp), accent, 64)}
+      {label(x1 + n + 26, yH + hH / 2 - 16, `HPP · ${pct((T.hpp / T.net) * 100)}`, rpShort(T.hpp), INK, 43)}
+    </svg>
+  );
+}
+
 function GpSummarySlide({ ds, accent, entity }) {
   const [open, setOpen] = useState(false);
-  const T = ds.total, per = `${ds.monthLabel ? `Jan–${ds.monthLabel} ` : ""}${ds.year || ""}`.trim();
+  const T = ds.total, only = !!ds.noSelling, per = `${ds.monthLabel ? `Jan–${ds.monthLabel} ` : ""}${ds.year || ""}`.trim();
   const rows = ds.brands.filter((b) => b.net > 0);
   const byAfter = [...rows].sort((a, b) => b.after - a.after), byGp = [...rows].sort((a, b) => b.gp - a.gp);
-  const bestMargin = [...rows].filter((b) => b.net >= T.net * 0.02).sort((a, b) => b.afterMargin - a.afterMargin)[0];
-  const head = `Dari setiap Rp 100 penjualan, tersisa Rp ${fmtInt(Math.round(T.afterMargin))} setelah HPP dan beban penjualan.`;
+  const bestMargin = [...rows].filter((b) => b.net >= T.net * 0.02).sort((a, b) => (only ? b.margin - a.margin : b.afterMargin - a.afterMargin))[0], byNet = [...rows].sort((a, b) => b.net - a.net);
+  const head = only ? `Dari setiap Rp 100 penjualan, Rp ${fmtInt(Math.round(T.margin))} menjadi gross profit.` : `Dari setiap Rp 100 penjualan, tersisa Rp ${fmtInt(Math.round(T.afterMargin))} setelah HPP dan beban penjualan.`;
   const fact = (label, value, body) => (
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 16, color: MUTE }}>{label}</div>
@@ -172,17 +191,17 @@ function GpSummarySlide({ ds, accent, entity }) {
     </div>
   );
   return (
-    <V5Frame accent={accent} sub={`Accounting · gross profit · ${per} · sumber: SAP`} entity={entity} head={head} cols="1fr"
+    <V5Frame accent={accent} sub={`Accounting · gross profit · ${per} · sumber: ${srcOf(ds)}`} entity={entity} head={head} cols="1fr"
       foot={<div style={{ ...hairRow, padding: "18px 0 0", display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 32 }}>
-        {fact("Gross profit terbesar", byGp[0].name, `${rpShort(byGp[0].gp)} sebelum beban penjualan`)}
-        {fact("Sisa terbesar", byAfter[0].name, `${rpShort(byAfter[0].after)} setelah beban penjualan`)}
-        {fact("Margin sisa tertinggi", bestMargin.name, `${pct(bestMargin.afterMargin, 0)} dari net sales ${rpShort(bestMargin.net)}`)}
+        {fact("Gross profit terbesar", byGp[0].name, only ? `${rpShort(byGp[0].gp)}, ${pct((byGp[0].gp / T.gp) * 100, 0)} dari total` : `${rpShort(byGp[0].gp)} sebelum beban penjualan`)}
+        {only ? fact("Penjualan terbesar", byNet[0].name, `${rpShort(byNet[0].net)}, margin ${pct(byNet[0].margin, 0)}`) : fact("Sisa terbesar", byAfter[0].name, `${rpShort(byAfter[0].after)} setelah beban penjualan`)}
+        {fact(only ? "Margin tertinggi" : "Margin sisa tertinggi", bestMargin.name, `${pct(only ? bestMargin.margin : bestMargin.afterMargin, 0)} dari net sales ${rpShort(bestMargin.net)}`)}
       </div>}>
       <PrintCss />
       <GpCss />
       <div style={{ ...col(0, 1), padding: "14px 0 10px", position: "relative" }}>
         <div style={{ position: "absolute", right: 0, bottom: 10, zIndex: 2 }}><InfoBtn onClick={() => setOpen(true)} color={accent} /></div>
-        <Flow T={T} accent={accent} />
+        {only ? <FlowGp T={T} accent={accent} /> : <Flow T={T} accent={accent} />}
       </div>
       {open && <GpDetail ds={ds} per={per} accent={accent} onClose={() => setOpen(false)} />}
     </V5Frame>
@@ -212,32 +231,34 @@ export function squarify(items, W, H) {
 
 function GpBrandSlide({ ds, accent, entity }) {
   const [open, setOpen] = useState(false);
-  const T = ds.total, per = `${ds.monthLabel ? `Jan–${ds.monthLabel} ` : ""}${ds.year || ""}`.trim();
+  const T = ds.total, only = !!ds.noSelling, per = `${ds.monthLabel ? `Jan–${ds.monthLabel} ` : ""}${ds.year || ""}`.trim();
   const all = [...ds.brands.filter((b) => b.net > 0 && b.gp > 0)].sort((a, b) => b.gp - a.gp);
   const rest = all.length > TOP_N + 1 ? all.slice(TOP_N) : [], top = rest.length ? all.slice(0, TOP_N) : all;
   const sum = (k) => rest.reduce((a, b) => a + b[k], 0);
-  const tiles = squarify([...top, ...(rest.length ? [{ code: "_rest", name: `${rest.length} brand lain`, gp: sum("gp"), after: sum("after"), selling: sum("selling"), rest: true }] : [])].map((b) => ({ ...b, v: b.gp })).sort((a, b) => b.v - a.v), MAP_W, MAP_H);
-  const big = all[0], top3 = [...all].sort((a, b) => b.after - a.after).slice(0, 3), minus = ds.brands.filter((b) => b.net > 0 && b.after < 0);
-  const head = big.selling > big.gp * 0.5
+  const tiles = squarify([...top, ...(rest.length ? [{ code: "_rest", name: `${rest.length} brand lain`, gp: sum("gp"), after: sum("after"), selling: sum("selling"), net: sum("net"), rest: true }] : [])].map((b) => ({ ...b, v: b.gp })).sort((a, b) => b.v - a.v), MAP_W, MAP_H);
+  const big = all[0], top3 = [...all].sort((a, b) => b.after - a.after).slice(0, 3), minus = ds.brands.filter((b) => b.net > 0 && (only ? b.gp < 0 : b.after < 0)), top3gp = all.slice(0, 3);
+  const head = only
+    ? `${top3gp.slice(0, -1).map((b) => b.name).join(", ")}, dan ${top3gp[top3gp.length - 1].name} menyumbang ${pct((top3gp.reduce((a, b) => a + b.gp, 0) / T.gp) * 100, 0)} gross profit.`
+    : big.selling > big.gp * 0.5
     ? `${big.name} penyumbang gross profit terbesar, tetapi ${pct((big.selling / big.gp) * 100, 0)}-nya habis untuk beban penjualan.`
     : `${top3.map((b) => b.name).join(", ")} menyumbang ${pct((top3.reduce((a, b) => a + b.after, 0) / T.after) * 100, 0)} dari sisa setelah beban penjualan.`;
   const key = (c, t) => <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><i style={{ width: 18, height: 13, background: c, boxSizing: "border-box", border: `2px solid ${accent}`, display: "inline-block", borderRadius: 3 }} />{t}</span>;
   return (
-    <V5Frame accent={accent} sub={`Accounting · per brand · ${per} · sumber: SAP`} entity={entity} head={head} cols="1fr"
+    <V5Frame accent={accent} sub={`Accounting · per brand · ${per} · sumber: ${srcOf(ds)}`} entity={entity} head={head} cols="1fr"
       foot={<div style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 16.5, color: MUTE, paddingTop: 12 }}>
-        {key(accent, "Sisa")}{key(SELL_C, "Beban penjualan")}<span>Luas kotak = gross profit</span><InfoBtn onClick={() => setOpen(true)} color={accent} />
-        {minus.length > 0 && <span style={{ marginLeft: "auto", color: BAD, fontWeight: 700 }}>{minus.map((b) => `${b.name} minus ${rpShort(Math.abs(b.after))}`).join(", ")}: beban lebih besar dari gross profit</span>}
+        {!only && <>{key(accent, "Sisa")}{key(SELL_C, "Beban penjualan")}</>}<span>Luas kotak = gross profit{only ? ", persen = margin" : ""}</span><InfoBtn onClick={() => setOpen(true)} color={accent} />
+        {minus.length > 0 && <span style={{ marginLeft: "auto", color: BAD, fontWeight: 700 }}>{minus.map((b) => `${b.name} minus ${rpShort(Math.abs(only ? b.gp : b.after))}`).join(", ")}{only ? "" : ": beban lebih besar dari gross profit"}</span>}
       </div>}>
       <PrintCss /><GpCss />
       <div style={{ ...col(0, 1), padding: "16px 0 0", position: "relative" }}>
         <div style={{ position: "relative", width: "100%", height: "100%" }}>
           {tiles.map((b, i) => {
-            const share = Math.max(0, Math.min(1, b.after / b.gp)), inH = b.h - 5, fillH = inH * share, onFill = fillH >= 58;
+            const share = only ? 1 : Math.max(0, Math.min(1, b.after / b.gp)), inH = b.h - 5, fillH = inH * share, onFill = fillH >= 58;
             const fs = Math.min(26, Math.max(18, b.w / 7));
             return (
               <div key={b.code} style={{ position: "absolute", left: `${(b.x / MAP_W) * 100}%`, top: `${(b.y / MAP_H) * 100}%`, width: `calc(${(b.w / MAP_W) * 100}% - 5px)`, height: `calc(${(b.h / MAP_H) * 100}% - 5px)`, background: SELL_C, border: `2px solid ${accent}`, boxSizing: "border-box", borderRadius: 10, overflow: "hidden", opacity: b.rest ? 0.78 : 1 }}>
                 <div className="gp-rise" style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: `calc(${share * 100}% + 1px)`, background: accent, animationDelay: `${i * 0.06}s` }} />
-                {b.selling > b.gp * 0.5 && b.w > 220 && b.h > 200 && (
+                {!only && b.selling > b.gp * 0.5 && b.w > 220 && b.h > 200 && (
                   <div style={{ position: "absolute", left: 18, top: 14, color: "#1a1a1a" }}>
                     <div style={{ fontSize: 18, fontWeight: 600 }}>Beban penjualan</div>
                     <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1.2, lineHeight: 1.1 }}>{rpShort(b.selling)}</div>
@@ -246,7 +267,7 @@ function GpBrandSlide({ ds, accent, entity }) {
                 )}
                 <div style={{ position: "absolute", left: 14, right: 8, bottom: 9, color: onFill ? "#fff" : "#1a1a1a", lineHeight: 1.15 }}>
                   <div style={{ fontSize: Math.max(14.5, fs * 0.72), fontWeight: 650, overflowWrap: "anywhere" }}>{b.name}</div>
-                  <div style={{ fontSize: fs, fontWeight: 800, letterSpacing: -0.4, whiteSpace: "nowrap" }}>{rpShort(b.after)}</div>
+                  <div style={{ fontSize: fs, fontWeight: 800, letterSpacing: -0.4, whiteSpace: "nowrap" }}>{rpShort(only ? b.gp : b.after)}{only && b.net && b.w > 150 ? <span style={{ fontSize: Math.max(15, fs * 0.62), fontWeight: 600, marginLeft: 8 }}>{pct((b.gp / b.net) * 100, 0)}</span> : null}</div>
                 </div>
               </div>
             );
@@ -287,7 +308,7 @@ function GpTrendSlide({ all, accent, entity }) {
   return (
     <V5Frame accent={accent} sub={`Accounting · gross profit ${y0}–${y1}`} entity={entity} head={head} cols="1fr 1.05fr"
       foot={<div style={{ ...hairRow, padding: "12px 0 0", fontSize: 15, color: MUTE }}>
-        {src.length ? `${src.join(" dan ")} dari lembar analisa Accounting${noDist.length ? " (HPP distributor tidak diisi)" : ""}, ${yrs.filter((y) => !src.includes(y)).join(", ")} dari SAP.` : "Sumber: SAP."}
+        {src.length ? `${src.length === yrs.length ? "Sumber:" : `${src.join(" dan ")} dari`} lembar analisa Accounting${noDist.length ? " (HPP distributor tidak diisi)" : ""}${src.length === yrs.length ? "." : `, ${yrs.filter((y) => !src.includes(y)).join(", ")} dari SAP.`}` : "Sumber: SAP."}
       </div>}>
       <PrintCss /><GpCss />
       <div style={{ ...col(0, 2), display: "flex", flexDirection: "column" }}>

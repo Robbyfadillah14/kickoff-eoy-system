@@ -30,13 +30,15 @@ export default function GpBrandUpload({ form, setForm }) {
         return { name, matrix: matrixFrom(raw, fmt) };
       });
       const found = parseGpBrandSheets(sheets, { fileName: file.name, year: Number(form.year) || null });
-      // file gabungan (analisa 2024, 2025, 2026 dalam satu file): tahun lain ikut disimpan di laporan ini untuk slide antar tahun
-      const hist = Object.fromEntries(Object.entries(parseGpHistory(sheets)).filter(([y]) => Number(y) !== Number(form.year)));
-      const years = Object.keys(hist), next = years.length ? { gpHistory: { ...(form.gpHistory || {}), ...hist } } : {};
-      const keepSap = found?.noSelling && gp && !gp.noSelling; // data SAP tahun ini lebih lengkap: jangan ditimpa lembar analisa
+      // file gabungan (analisa 2024, 2025, 2026 dalam satu file): semua tahun disimpan di laporan ini dan dipakai slide. File terakhir yang diunggah yang berlaku
+      const hist = parseGpHistory(sheets);
+      const years = Object.keys(hist), merged = { ...(form.gpHistory || {}), ...hist };
+      if (found && !found.noSelling) delete merged[form.year]; // file SAP baru: kembali memakai data SAP untuk tahun ini
+      const next = { gpHistory: merged };
+      const keepSap = found?.noSelling && gp && !gp.noSelling; // data SAP lama tetap disimpan, tetapi slide memakai lembar analisa yang baru diunggah
       if (keepSap || (!found && years.length)) {
         setForm({ ...form, ...next, ...(keepSap && !gp.month && found.month ? { gpBrandData: { ...gp, month: found.month, monthLabel: found.monthLabel } } : {}) }); // periode kosong diisi dari file
-        messages.push({ level: "ok", text: `${file.name}: ${years.length ? `data ${years.join(" dan ")} terbaca untuk slide antar tahun. ` : ""}${keepSap ? `Data ${form.year} tetap memakai SAP yang sudah tersimpan karena lebih lengkap.` : ""}` });
+        messages.push({ level: "ok", text: `${file.name}: ${years.length ? `data ${years.join(", ")} terbaca dan dipakai di slide. ` : ""}${keepSap ? "Klik simpan laporan supaya slide berubah." : ""}` });
       } else if (!found) {
         messages.push({ level: "error", text: `${file.name}: lembar SAP "Cost Accounting Summary Report" atau lembar "analisa ${form.year}" tidak ditemukan.` });
       } else {
@@ -45,7 +47,7 @@ export default function GpBrandUpload({ form, setForm }) {
         if (!slim.year) slim.year = Number(form.year) || null;
         setForm({ ...form, ...next, gpBrandData: slim });
         const other = found.year && Number(form.year) && found.year !== Number(form.year);
-        messages.push({ level: other ? "error" : "ok", text: `${file.name}: terbaca ${found.brands.length} brand${found.monthLabel ? `, s.d. ${found.monthLabel} ${found.year}` : ""}.${other ? ` Perhatian: file ini tahun ${found.year}, tapi laporan yang dibuka tahun ${form.year}. Sebaiknya diunggah di laporan ${found.year}.` : ""}${years.length ? ` Data ${years.join(" dan ")} juga terbaca.` : ""}` });
+        messages.push({ level: other ? "error" : "ok", text: `${file.name}: terbaca ${found.brands.length} brand${found.monthLabel ? `, s.d. ${found.monthLabel} ${found.year}` : ""}.${other ? ` Perhatian: file ini tahun ${found.year}, tapi laporan yang dibuka tahun ${form.year}. Sebaiknya diunggah di laporan ${found.year}.` : ""}${years.length ? ` Data ${years.join(", ")} dipakai di slide.` : ""}` });
       }
     } catch (err) {
       console.error("Gagal membaca file:", err);

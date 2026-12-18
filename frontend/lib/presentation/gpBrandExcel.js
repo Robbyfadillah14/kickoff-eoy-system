@@ -63,7 +63,7 @@ function parseSap(m) {
 }
 
 /** nama kolom lembar analisa -> kode & nama brand di SAP, supaya brand yang sama bisa dibandingkan antar tahun */
-const ANALISA_BRAND = { alpha: ["ALPHA", "ALPHA METAL"], instrumen: ["HAIKOU", "HAIKOU"], inout: ["INOUT", "INOUT SG"], jackson: ["JACKSON", "JACKSON SAFETY"], mtive: ["MTIVE", "MOMENTIVE"], panasonic: ["PANA", "PANASONIC"], tesa: ["TESA", "TESA TAPE"], ugo: ["UGO", "UGO SAFETY"], ugotape: ["UGO TAPE", "UGO TAPE"] };
+const ANALISA_BRAND = { alpha: ["ALPHA", "ALPHA METAL"], instrumen: ["HAIKOU", "INSTRUMEN"], inout: ["INOUT", "INOUT SG"], jackson: ["JACKSON", "JACKSON SAFETY"], mtive: ["MTIVE", "MOMENTIVE"], panasonic: ["PANA", "PANASONIC"], tesa: ["TESA", "TESA TAPE"], ugo: ["UGO", "UGO SAFETY"], ugotape: ["UGO TAPE", "UGO TAPE"] };
 
 /**
  * Cadangan bila file tidak punya lembar SAP: lembar "analisa <tahun>" (brand = kolom). Tidak ada beban penjualan di sini,
